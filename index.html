@@ -115,6 +115,11 @@
         </div>
       </div>
 
+      <div id="tip" class="tip px-panel hidden">
+        <img id="tip-icon" class="tip-icon" src="" alt="">
+        <div class="tip-body"><b id="tip-title"></b><p id="tip-text"></p></div>
+        <i id="tip-bar" class="tip-bar"></i>
+      </div>
       <div id="banner" class="banner">
         <h2 id="banner-title"></h2>
         <p id="banner-sub"></p>
@@ -131,7 +136,8 @@
             <div class="logo-tag">COMPLEJO EXPERIMENTAL HELLFALL · SECTOR 7 · CONTENCIÓN FALLIDA</div>
           </div>
           <nav class="menu-buttons">
-            <button class="btn primary" data-go="play"><img src="assets/ui/icons/play.png" alt="">JUGAR</button>
+            <button class="btn primary continue hidden" id="btn-continue"><img src="assets/ui/icons/restart.png" alt=""><span>CONTINUAR<small id="continue-info"></small></span></button>
+            <button class="btn primary" data-go="play"><img src="assets/ui/icons/play.png" alt="">NUEVA PARTIDA</button>
             <button class="btn" data-go="archive"><img src="assets/ui/icons/stats.png" alt="">HISTORIA</button>
             <button class="btn" data-go="weapons"><img src="assets/ui/icons/arsenal.png" alt="">ARSENAL</button>
             <button class="btn" data-go="upgrades"><img src="assets/ui/icons/core.png" alt="">MEJORAS</button>
@@ -273,6 +279,8 @@
             <label class="row"><span>Anticipación de cámara hacia el cursor</span><input type="checkbox" data-set="cameraLead"></label>
             <label class="row"><span>Reducir destellos de daño</span><input type="checkbox" data-set="reduceFlash"></label>
             <label class="row"><span>Transmisiones de radio (historia)</span><input type="checkbox" data-set="radio"></label>
+            <label class="row"><span>Consejos de juego</span><input type="checkbox" data-set="tips"></label>
+            <div class="row"><span>Volver a ver los consejos ya mostrados</span><button class="btn small" id="btn-reset-tips"><img src="assets/ui/icons/restart.png" alt="">REPETIR</button></div>
             <label class="row"><span>Tamaño de la interfaz</span>
               <select data-set="uiScale">
                 <option value="0.85">Pequeño</option>
@@ -426,6 +434,7 @@
   <script src="js/upgrade.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/story.js"></script>
+  <script src="js/tips.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>

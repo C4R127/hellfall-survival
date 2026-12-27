@@ -66,6 +66,11 @@ y abre `http://localhost:8765`.
   16 registros de datos coleccionables que aparecen en el mapa, escenas al derrotar a cada jefe con su expediente
   y un final al vencer al Núcleo de Ruptura (después la partida continúa en modo infinito). Todo es saltable y
   se puede releer en **HISTORIA** (menú principal). Las transmisiones se pueden desactivar en Accesibilidad.
+- **Punto de control por sector**: al evacuar a un sector nuevo la partida se guarda; **CONTINUAR** la reanuda
+  en la zona segura de ese sector. Morir borra el punto de control.
+- **Consejos contextuales**: la primera vez que ocurre cada situación (moverse, esquivar, recargar, granadas,
+  habilidad, terminal, suelo peligroso, jefe, salud baja…) aparece un consejo que se cierra al hacer la acción.
+  Se pueden desactivar o repetir en Accesibilidad.
 - **Experiencia y niveles**: al subir de nivel eliges 1 de 3 mejoras (ofensivas, defensivas, movilidad,
   recursos y habilidades) con rarezas.
 - **Habilidades**: Dash, Shockwave, Escudo, Overdrive y Berserk, con tiempos de recarga.
@@ -130,6 +135,7 @@ hellfall-survival/
 │   ├── item.js         objetos recogibles
 │   ├── upgrade.js      mejoras, tienda, mejoras permanentes y logros
 │   ├── story.js        historia: escenas, radio, registros y final
+│   ├── tips.js         consejos contextuales de primera vez
 │   ├── ui.js           HUD, menús y pantallas
 │   ├── game.js         bucle, combate, render pixel-perfect e iluminación
 │   └── main.js         arranque

@@ -179,10 +179,61 @@
       this.hurtFlash = 0;
       const S = this.map.sector;
       this.particles.light(p.x, p.y, 600, '255,255,255', 1, 0.6);
+      this.saveCheckpoint();
       HF.Story.onEvacuate(next, () => this.ui.banner(S.code + ' · ' + S.name.toUpperCase(), 'Evacuación completada. Terminal de preparación activa', 3.2));
     }
 
-    newRun(sectorId) {
+    /* ---------------- punto de control por sector ---------------- */
+    saveCheckpoint() {
+      const r = this.run;
+      HF.SaveManager.data.checkpoint = {
+        version: 1,
+        date: Date.now(),
+        sector: this.map.sector.id,
+        wave: this.waves.wave,
+        bossesDefeated: this.waves.bossesDefeated,
+        pendingLevelUps: this.pendingLevelUps,
+        // recorded: si las estadísticas hasta aquí ya se sumaron al perfil (al cerrar la pestaña, no)
+        recorded: false,
+        base: r.base || null,
+        player: this.player.toSave(),
+        run: {
+          score: r.score, kills: r.kills, time: r.time, shots: r.shots, coinsEarned: r.coinsEarned, bosses: r.bosses,
+          bestCombo: r.bestCombo, damage: Math.round(r.damage), killsByType: { ...r.killsByType },
+          modulesBought: r.modulesBought, sectors: r.sectors || 1,
+        },
+      };
+      HF.SaveManager.save();
+      this.ui.toast('PUNTO DE CONTROL GUARDADO', 'info');
+    }
+    get checkpoint() { return HF.SaveManager.data.checkpoint || null; }
+    clearCheckpoint() {
+      if (!HF.SaveManager.data.checkpoint) return;
+      HF.SaveManager.data.checkpoint = null;
+      HF.SaveManager.save();
+    }
+    /** Reanuda la partida en el sector del último punto de control (zona segura con terminal activa). */
+    continueRun() {
+      const c = this.checkpoint;
+      if (!c) return;
+      this.newRun(c.sector, true);
+      this.player.fromSave(c.player);
+      Object.assign(this.run, JSON.parse(JSON.stringify(c.run)));
+      this.run.base = c.recorded === false ? JSON.parse(JSON.stringify(c.base))
+        : { ...JSON.parse(JSON.stringify(c.run)), wave: c.wave, coins: c.player.coins };
+      this.waves.wave = c.wave;
+      this.waves.bossesDefeated = c.bossesDefeated || 0;
+      this.waves.state = 'intermission';
+      this.waves.prep = true;
+      this.waves.timer = 7;
+      this.pendingLevelUps = c.pendingLevelUps || 0;
+      this.ui.renderSlots();
+      const S = this.map.sector;
+      this.ui.banner('PARTIDA REANUDADA', `${S.code} · ${S.name} · oleada ${c.wave + 1} · terminal activa`, 3);
+    }
+
+    newRun(sectorId, resuming) {
+      if (!resuming) this.clearCheckpoint();
       this.loadSector(sectorId || this.selectedSector || 's7');
       this.enemies.clear();
       this.projectiles.clear();
@@ -198,6 +249,7 @@
       this.pendingLevelUps = 0;
       this.time = 0;
       this.player = new HF.Player(this);
+      HF.Tips.reset(this.player);
       this.waves = new HF.WaveManager(this);
       this.respawnBarrels();
       this.cam.x = this.player.x; this.cam.y = this.player.y;
@@ -251,6 +303,7 @@
 
       const I = HF.Input;
       HF.Story.update(dt);
+      HF.Tips.update(dt, this);
       if (this.state === 'story') {
         if (I.pressed('pause')) HF.Story.skip();
         else if (I.pressed('ready') || I.pressed('interact') || I.pressed('dash')) HF.Story.next();
@@ -848,24 +901,30 @@
       const S = HF.SaveManager, d = S.data, r = this.run;
       const wave = this.waves ? this.waves.wave : 0;
       const prevBestScore = d.best.score, prevBestWave = d.best.wave;
+      // partida reanudada: lo anterior al punto de control ya se contabilizó
+      const b = r.base || { score: 0, kills: 0, time: 0, shots: 0, coinsEarned: 0, bosses: 0, damage: 0, killsByType: {}, wave: 0 };
+      const coresFor = (score, wv, bosses) => Math.floor(score / 1500) + wv * 2 + bosses * 10;
+      const coinCores = (coins) => Math.min(30, Math.floor(coins / 40));
       // las monedas sin gastar también cuentan (1 núcleo cada 40)
-      const cores = Math.floor(r.score / 1500) + wave * 2 + r.bosses * 10 + Math.min(30, Math.floor((this.player ? this.player.coins : 0) / 40));
+      const cores = Math.max(0, coresFor(r.score, wave, r.bosses) - coresFor(b.score, b.wave, b.bosses))
+        + Math.max(0, coinCores(this.player ? this.player.coins : 0) - coinCores(b.coins || 0));
       d.cores += cores;
+      if (d.checkpoint) d.checkpoint.recorded = true;
       d.best.score = Math.max(d.best.score, r.score);
       d.best.wave = Math.max(d.best.wave, wave);
       d.best.level = Math.max(d.best.level, this.player ? this.player.level : 0);
       d.best.time = Math.max(d.best.time, r.time);
       const st = d.stats;
-      st.games++;
-      st.kills += r.kills;
-      st.time += r.time;
-      st.bosses += r.bosses;
-      st.shots += r.shots;
+      if (!r.base) st.games++;
+      st.kills += r.kills - b.kills;
+      st.time += r.time - b.time;
+      st.bosses += r.bosses - b.bosses;
+      st.shots += r.shots - b.shots;
       st.coresEarned += cores;
-      st.coinsEarned += r.coinsEarned;
-      st.damageDealt += Math.round(r.damage);
+      st.coinsEarned += r.coinsEarned - b.coinsEarned;
+      st.damageDealt += Math.round(r.damage - b.damage);
       st.bestCombo = Math.max(st.bestCombo, r.bestCombo);
-      for (const k in r.killsByType) st.killsByType[k] = (st.killsByType[k] || 0) + r.killsByType[k];
+      for (const k in r.killsByType) st.killsByType[k] = (st.killsByType[k] || 0) + r.killsByType[k] - (b.killsByType[k] || 0);
       if (st.kills >= 1000) this.unlock('kills1000', true);
       if (r.score >= 50000) this.unlock('score50k', true);
       S.save();
@@ -879,6 +938,8 @@
     gameOver() {
       HF.Story.clearRadio();
       const data = this.recordRun(true);
+      data.lostCheckpoint = !!this.checkpoint;
+      this.clearCheckpoint();
       this.state = 'gameover';
       this.ui.showGameOver(data);
     }

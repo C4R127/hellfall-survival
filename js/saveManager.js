@@ -19,10 +19,12 @@
         master: 0.8, music: 0.45, sfx: 0.8, musicOn: true, sfxOn: true,
         sensitivity: 1, pointerLock: false, quality: 'high', showFps: false,
         shake: true, damageNumbers: true, bindings: null,
-        pixelScale: 'auto', fx: 'high', cameraLead: true, reduceFlash: false, uiScale: '1', radio: true,
+        pixelScale: 'auto', fx: 'high', cameraLead: true, reduceFlash: false, uiScale: '1', radio: true, tips: true,
       },
       achievements: {},
       story: { introSeen: false, endingSeen: false, logs: [], seenEnemies: [], dossiers: [] },
+      checkpoint: null,
+      tips: {},
     };
   }
 

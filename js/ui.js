@@ -45,9 +45,10 @@
         if (b && b !== this._hover) { this._hover = b; HF.Audio.play('ui', { vol: 0.25 }); }
       });
       $('btn-resume').onclick = () => game.resume();
-      $('btn-restart').onclick = () => this.confirm('¿Reiniciar la partida? Se guardarán las estadísticas de la actual.', () => { game.recordRun(false); game.newRun(); });
+      $('btn-restart').onclick = () => this.confirm(HF.SaveManager.data.checkpoint ? '¿Reiniciar la partida? Se guardarán las estadísticas y se borrará el punto de control.' : '¿Reiniciar la partida? Se guardarán las estadísticas de la actual.', () => { game.recordRun(false); game.newRun(); });
       $('btn-quit').onclick = () => this.confirm('¿Volver al menú principal? Se guardarán tus estadísticas.', () => game.quitToMenu());
       $('btn-again').onclick = () => game.newRun();
+      $('btn-continue').onclick = () => game.continueRun();
       $('btn-menu').onclick = () => game.quitToMenu();
       $('btn-shop-close').onclick = () => game.closeShop();
       $('btn-shop-next').onclick = () => game.startNextFromShop();
@@ -114,6 +115,12 @@
       $('m-best-wave').textContent = d.best.wave;
       $('m-best-score').textContent = U.fmtNum(d.best.score);
       $('m-cores').textContent = d.cores;
+      const c = d.checkpoint;
+      $('btn-continue').classList.toggle('hidden', !c);
+      if (c) {
+        const S = HF.SECTORS[c.sector];
+        $('continue-info').textContent = `${S.code} · ${S.name} · Oleada ${c.wave + 1} · Nivel ${c.player.level}`;
+      }
       this.showScreen('menu');
       this.renderControlsHint();
     },
@@ -239,7 +246,8 @@
       $('go-records').innerHTML =
         this.infoCell('trophy', 'MEJOR OLEADA', d.bestWave + (d.newWave ? ' <i>¡RÉCORD!</i>' : ''), d.newWave ? 'new' : '') +
         this.infoCell('trophy', 'MEJOR PUNTUACIÓN', U.fmtNum(d.bestScore) + (d.newScore ? ' <i>¡RÉCORD!</i>' : ''), d.newScore ? 'new' : '');
-      $('go-cores').innerHTML = `${img(ICON('core'))}+${d.cores} NÚCLEOS <small>(total ${HF.SaveManager.data.cores})</small>`;
+      $('go-cores').innerHTML = `${img(ICON('core'))}+${d.cores} NÚCLEOS <small>(total ${HF.SaveManager.data.cores})</small>`
+        + (d.lostCheckpoint ? '<div class="go-lost">El punto de control se ha perdido con la derrota.</div>' : '');
       this.showScreen('gameover');
     },
 
@@ -528,7 +536,12 @@
         b.className = 'btn small' + (open ? ' primary' : '');
         b.disabled = !open;
         b.innerHTML = open ? `${img(ICON('play'))}DESPLEGAR` : `${img(ICON('lock'))}BLOQUEADO`;
-        b.onclick = () => { g.selectedSector = id; g.newRun(id); };
+        b.onclick = () => {
+          const start = () => { g.selectedSector = id; g.newRun(id); };
+          const c = HF.SaveManager.data.checkpoint;
+          if (c) this.confirm(`Tienes una partida guardada (${HF.SECTORS[c.sector].code}, oleada ${c.wave + 1}). Empezar una nueva la borrará. ¿Continuar?`, start);
+          else start();
+        };
         card.querySelector('.sc-foot').appendChild(b);
         card.onmouseenter = () => { if (open && g.state === 'menu' && g.map.sector.id !== id) { g.selectedSector = id; g.loadSector(id); } };
         grid.appendChild(card);
@@ -672,6 +685,10 @@
         else if (!fs.checked && document.fullscreenElement) document.exitFullscreen?.();
       });
       document.addEventListener('fullscreenchange', () => { fs.checked = !!document.fullscreenElement; });
+      $('btn-reset-tips').onclick = () => {
+        HF.Tips.clearSeen();
+        this.toast('Los consejos se volverán a mostrar', 'info');
+      };
       $('btn-reset-keys').onclick = () => {
         S.settings.bindings = null;
         S.save();

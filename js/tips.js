@@ -1,0 +1,173 @@
+'use strict';
+/*
+ * Consejos contextuales para jugadores nuevos.
+ * Cada consejo aparece una sola vez, cuando la situación lo pide, y se cierra solo
+ * al realizar la acción que explica (o pasado un tiempo). Lo visto se guarda en
+ * SaveManager.data.tips y puede repetirse desde CONFIGURACIÓN > ACCESIBILIDAD.
+ */
+(function (HF) {
+  const $ = (id) => document.getElementById(id);
+  const key = (a) => `<kbd>${HF.Input.codeLabel(HF.Input.bindings[a][0])}</kbd>`;
+  const btn = (t) => `<kbd>${t}</kbd>`;
+
+  // when(g, p, s): la situación lo pide · done(g, p, s): el jugador ya lo ha hecho
+  // learn: si ya lo hace antes de que aparezca, se da por aprendido y no se muestra
+  const TIPS = [
+    {
+      id: 'move', learn: true, icon: 'play', title: 'MOVIMIENTO Y DISPARO', dur: 16,
+      text: () => `${key('up')}${key('left')}${key('down')}${key('right')} para moverte. Apunta con el ratón y mantén ${btn('Clic izq.')} para disparar.`,
+      when: (g, p, s) => s.age > 1.2,
+      done: (g, p, s) => s.moved > 160 && g.run.shots > 0,
+    },
+    {
+      id: 'terminal', icon: 'coin', title: 'ZONA SEGURA', dur: 20,
+      text: () => `La terminal parpadea en el minimapa. Acércate y pulsa ${key('interact')} para gastar monedas en armas, mejoras y habilidades. ${key('ready')} inicia la oleada.`,
+      when: (g) => g.waves.state === 'intermission' && g.waves.prep,
+      done: (g, p, s) => s.shopOpened || g.waves.state === 'active',
+    },
+    {
+      id: 'dash', learn: true, icon: 'dash', title: 'ESQUIVA', dur: 14,
+      text: () => `Mantén ${key('sprint')} para correr (gasta energía). ${key('dash')} hace un dash: eres invulnerable mientras dura.`,
+      when: (g, p, s) => g.waves.state === 'active' && s.age > 10,
+      done: (g, p) => p.dash.charges < p.dash.max,
+    },
+    {
+      id: 'reload', icon: 'ammo_light', title: 'RECARGA', dur: 9,
+      text: () => `${key('reload')} recarga en cualquier momento. La pistola tiene munición infinita; las demás armas gastan la reserva que ves abajo a la derecha.`,
+      when: (g, p) => p.weapon.reloading || p.weapon.mag <= p.weapon.magSize(p) * 0.25,
+    },
+    {
+      id: 'grenade', learn: true, icon: 'grenade', title: 'GRANADAS', dur: 14,
+      text: () => `${btn('Clic der.')} (o ${key('grenade')}) lanza una granada hacia el cursor. Daña en área y se recarga sola.`,
+      when: (g) => g.waves.state === 'active' && g.waves.wave >= 2,
+      done: (g, p) => p.grenade.t > 0,
+    },
+    {
+      id: 'weapons', learn: true, icon: 'arsenal', title: 'NUEVA ARMA', dur: 12,
+      text: () => `Cambia de arma con ${key('weapon1')}–${key('weapon6')} o con la rueda del ratón. Cada una gasta su propio tipo de munición.`,
+      when: (g, p) => Object.keys(p.weapons).length > 1,
+      done: (g, p) => p.current !== 'pistol',
+    },
+    {
+      id: 'ability', learn: true, icon: 'shockwave', title: 'HABILIDAD', dur: 14,
+      text: (g, p) => `${key('ability')} activa tu habilidad: <b>${p.abilityDef.name}</b>. ${p.abilityDef.desc}`,
+      when: (g, p) => g.waves.state === 'active' && g.waves.wave >= 3 && p.ability.t <= 0,
+      done: (g, p) => p.ability.t > 0,
+    },
+    {
+      id: 'intermission', icon: 'clock', title: 'DESCANSO', dur: 10,
+      text: () => `Respiro entre oleadas: recoge monedas y botiquines. ${key('ready')} adelanta la siguiente.`,
+      when: (g) => g.waves.state === 'intermission' && !g.waves.prep && g.waves.wave >= 1,
+      done: (g) => g.waves.state === 'active',
+    },
+    {
+      id: 'pool', icon: 'danger', title: 'SUELO PELIGROSO', dur: 7,
+      text: (g) => `<b>${g.map.poolKind.name}</b>: hace daño y te frena mientras estés dentro. Sal cuanto antes.`,
+      when: (g, p) => g.map.inToxic(p.x, p.y),
+    },
+    {
+      id: 'boss', icon: 'boss', title: 'JEFE', dur: 10,
+      text: () => `Las zonas marcadas en el suelo avisan de su próximo ataque. Sal de ellas o atraviésalas con ${key('dash')}.`,
+      when: (g) => g.boss && g.boss.alive,
+    },
+    {
+      id: 'lowhp', icon: 'hp', title: 'SALUD BAJA', dur: 9,
+      text: () => 'Los enemigos sueltan botiquines y la terminal vende curas. La armadura absorbe parte del daño antes que la salud.',
+      when: (g, p) => p.hp < p.maxHp * 0.35,
+    },
+    {
+      id: 'stamina', icon: 'up_stamina', title: 'SIN ENERGÍA', dur: 7,
+      text: () => 'Deja de correr un momento y la energía se recargará. El dash no la gasta.',
+      when: (g, p) => p.exhausted,
+    },
+    {
+      id: 'combo', icon: 'combo', title: 'COMBO', dur: 8,
+      text: () => 'Encadena bajas sin pausa para mantener el combo: multiplica los puntos de cada enemigo.',
+      when: (g) => g.combo >= 8,
+    },
+  ];
+  const ICON = (id) => HF.Assets.url('icon_' + id) || `assets/ui/icons/${id}.png`;
+
+  const Tips = {
+    TIPS,
+    cur: null,
+    t: 0,
+    gap: 0,
+    s: { age: 0, moved: 0, shopOpened: false, lx: 0, ly: 0 },
+    get on() { return HF.SaveManager.settings.tips !== false; },
+    get seen() { return HF.SaveManager.data.tips; },
+
+    /** Al empezar o reanudar una partida. */
+    reset(p) {
+      this.hide();
+      this.s = { age: 0, moved: 0, shopOpened: false, lx: p ? p.x : 0, ly: p ? p.y : 0 };
+      this.gap = 0;
+    },
+    /** Vuelve a mostrar todos los consejos. */
+    clearSeen() {
+      HF.SaveManager.data.tips = {};
+      HF.SaveManager.save();
+    },
+
+    show(tip, g) {
+      this.cur = tip;
+      this.t = tip.dur;
+      this.seen[tip.id] = 1;
+      HF.SaveManager.save();
+      const box = $('tip');
+      box.classList.remove('hidden', 'done');
+      box.style.animation = 'none';
+      void box.offsetWidth;
+      box.style.animation = '';
+      $('tip-icon').src = ICON(tip.id === 'ability' ? g.player.ability.id : tip.icon);
+      $('tip-title').textContent = tip.title;
+      $('tip-text').innerHTML = tip.text(g, g.player);
+      HF.Audio.play('switch');
+    },
+    hide() {
+      this.cur = null;
+      $('tip').classList.add('hidden');
+    },
+    complete() {
+      this.cur = null;
+      const box = $('tip');
+      box.classList.add('done');
+      $('tip-icon').src = ICON('check');
+      setTimeout(() => { if (!this.cur) box.classList.add('hidden'); }, 900);
+      this.gap = 2;
+    },
+
+    update(dt, g) {
+      const p = g.player, box = $('tip');
+      if (!p || !g.waves) return;
+      if (g.state === 'shop') this.s.shopOpened = true;
+      box.classList.toggle('paused', g.state !== 'playing');
+      if (g.state !== 'playing') return;
+      const s = this.s;
+      s.age += dt;
+      s.moved += Math.min(40, Math.hypot(p.x - s.lx, p.y - s.ly));
+      s.lx = p.x; s.ly = p.y;
+
+      if (this.cur) {
+        const tip = this.cur;
+        this.t -= dt;
+        $('tip-bar').style.width = Math.max(0, this.t / tip.dur * 100) + '%';
+        if (tip.done && tip.done(g, p, s)) this.complete();
+        else if (this.t <= 0) { this.hide(); this.gap = 2.5; }
+        return;
+      }
+      if (!this.on) return;
+      this.gap -= dt;
+      if (this.gap > 0) return;
+      const seen = this.seen;
+      for (const tip of TIPS) {
+        if (seen[tip.id]) continue;
+        // si el jugador ya lo hace por su cuenta, no hace falta explicárselo
+        if (tip.learn && tip.done(g, p, s)) { seen[tip.id] = 1; continue; }
+        if (tip.when(g, p, s)) { this.show(tip, g); break; }
+      }
+    },
+  };
+
+  HF.Tips = Tips;
+})(window.HF);

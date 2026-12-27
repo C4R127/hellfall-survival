@@ -309,3 +309,8 @@ input[type='range'] { accent-color: var(--red); width: 100%; }
 .dossier canvas { max-width: 100%; }
 .dossier h4 { font-family: var(--f-title); font-size: calc(12px * var(--ui)); color: #ff6a4a; margin: 6px 0; }
 .dossier p { font-size: calc(13px * var(--ui)); color: var(--muted); line-height: 1.4; text-align: left; }
+
+/* botón continuar con información de la partida guardada */
+.btn.continue span { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.btn.continue small { font-family: var(--f-body); font-weight: 400; font-size: calc(11px * var(--ui)); letter-spacing: 0; color: #ffcf9a; }
+.go-lost { margin-top: 6px; font-family: var(--f-body); font-size: calc(13px * var(--ui)); color: #ff8a7a; letter-spacing: 0; }

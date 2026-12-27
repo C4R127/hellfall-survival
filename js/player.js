@@ -312,6 +312,44 @@
       }
       return true;
     }
+    /* ---------------- punto de control ---------------- */
+    static get SAVE_FIELDS() {
+      return ['maxHp', 'hp', 'maxArmor', 'armor', 'armorAbsorb', 'speed', 'sprintMult', 'maxStamina', 'staminaRegen',
+        'dmgMult', 'rateMult', 'critChance', 'critMult', 'pierce', 'rangeMult', 'accuracyMult', 'extraProjectiles',
+        'dmgReduction', 'regen', 'evasion', 'magMult', 'reloadMult', 'ammoMult', 'dropMult', 'coinMult', 'xpMult',
+        'magnet', 'explosionMult', 'cdMult', 'level', 'xp', 'xpNext', 'coins'];
+    }
+    /** Estado persistente del personaje (sin posición ni temporizadores). */
+    toSave() {
+      const o = {};
+      for (const k of Player.SAVE_FIELDS) o[k] = this[k];
+      o.dash = { max: this.dash.max, cd: this.dash.cd };
+      o.grenade = { cd: this.grenade.cd, radius: this.grenade.radius, dmg: this.grenade.dmg };
+      o.ability = this.ability.id;
+      o.ammo = { ...this.ammo };
+      o.upgrades = { ...this.upgrades };
+      o.weapons = Object.values(this.weapons).map((w) => ({ id: w.id, level: w.level, mag: w.mag }));
+      o.current = this.current;
+      return o;
+    }
+    fromSave(o) {
+      for (const k of Player.SAVE_FIELDS) if (o[k] !== undefined) this[k] = o[k];
+      this.stamina = this.maxStamina;
+      this.dash.max = o.dash.max; this.dash.cd = o.dash.cd; this.dash.charges = o.dash.max;
+      Object.assign(this.grenade, o.grenade);
+      this.ability = { id: o.ability, t: 0, active: 0 };
+      this.upgrades = { ...o.upgrades };
+      this.weapons = {};
+      for (const w of o.weapons) {
+        if (!HF.WEAPONS[w.id]) continue;
+        this.addWeapon(w.id);
+        this.weapons[w.id].level = w.level;
+        this.weapons[w.id].mag = w.mag;
+      }
+      this.ammo = { ...this.ammo, ...o.ammo };
+      this.current = this.weapons[o.current] ? o.current : 'pistol';
+    }
+
     /** Arrastre externo hacia un punto (el dash permite escapar). */
     pull(x, y, force, t) { this.pullX = x; this.pullY = y; this.pullF = force; this.pullT = Math.max(this.pullT || 0, t); }
     heal(n) { this.hp = Math.min(this.maxHp, this.hp + n); }
