@@ -20,7 +20,7 @@
         sensitivity: 1, pointerLock: false, quality: 'high', showFps: false,
         shake: true, damageNumbers: true, bindings: null,
         pixelScale: 'auto', fx: 'high', cameraLead: true, reduceFlash: false, uiScale: '1', radio: true, tips: true,
-        arrows: true, hitDir: true, hitstop: true,
+        arrows: true, hitDir: true, hitstop: true, touchAim: 'auto',
       },
       achievements: {},
       story: { introSeen: false, endingSeen: false, logs: [], seenEnemies: [], dossiers: [] },

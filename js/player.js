@@ -134,11 +134,13 @@
       // movimiento
       let mx = (I.isDown('right') ? 1 : 0) - (I.isDown('left') ? 1 : 0);
       let my = (I.isDown('down') ? 1 : 0) - (I.isDown('up') ? 1 : 0);
+      const T = HF.Touch.on ? HF.Touch : null;
+      if (T && T.move.id !== null) { mx = T.move.x; my = T.move.y; } // joystick: también regula la velocidad
       const moving = mx || my;
-      if (moving) { const l = Math.hypot(mx, my); mx /= l; my /= l; }
+      if (moving) { const l = Math.max(1, Math.hypot(mx, my)); mx /= l; my /= l; }
 
       let speed = this.speed * (this.berserkActive ? 1.2 : 1);
-      if (I.isDown('sprint') && moving && !this.exhausted && this.stamina > 0) {
+      if ((I.isDown('sprint') || (T && T.sprint)) && moving && !this.exhausted && this.stamina > 0) {
         speed *= this.sprintMult;
         this.stamina -= 30 * dt;
         if (this.stamina <= 0) { this.stamina = 0; this.exhausted = true; }
@@ -155,7 +157,9 @@
         if (D.t >= D.cd) { D.t = 0; D.charges++; }
       }
       if (I.pressed('dash') && D.charges > 0 && D.active <= 0) {
-        const dx = moving ? mx : Math.cos(this.angle), dy = moving ? my : Math.sin(this.angle);
+        // en táctil el personaje mira al enemigo: sin joystick, el dash va hacia atrás
+        const da = moving ? Math.atan2(my, mx) : this.angle + (T && T.target ? Math.PI : 0);
+        const dx = Math.cos(da), dy = Math.sin(da);
         D.dx = dx; D.dy = dy; D.active = 0.16; D.charges--;
         if (D.charges === D.max - 1) D.t = 0;
         this.iframes = Math.max(this.iframes, 0.22);
@@ -192,8 +196,10 @@
       if (moving) this.walkPhase += dt * speed * 0.05;
 
       // apuntado
-      const mw = g.mouseWorld();
-      this.angle = Math.atan2(mw.y - this.y, mw.x - this.x);
+      if (!T) {
+        const mw = g.mouseWorld();
+        this.angle = Math.atan2(mw.y - this.y, mw.x - this.x);
+      }
 
       // armas
       for (let i = 0; i < 6; i++) if (I.pressed('weapon' + (i + 1))) this.switchTo(HF.WEAPON_ORDER[i]);
@@ -202,7 +208,8 @@
       if (I.pressed('prevWeapon')) this.cycleWeapon(-1);
       if (I.pressed('reload')) this.weapon.startReload(this);
       for (const id in this.weapons) this.weapons[id].update(id === this.current ? dt : 0, this);
-      if (I.mouse.left || I.mouse.leftPressed) this.weapon.tryFire(this, g);
+      if (T) T.aim(dt, this, g);
+      else if (I.mouse.left || I.mouse.leftPressed) this.weapon.tryFire(this, g);
 
       // granada (clic derecho o tecla)
       this.grenade.t -= dt;

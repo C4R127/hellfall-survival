@@ -170,6 +170,7 @@ window.HF = window.HF || {};
     bindings: JSON.parse(JSON.stringify(DEFAULT_BINDINGS)),
     down: new Set(),
     pressedCodes: new Set(),
+    taps: new Set(), // acciones lanzadas desde los botones táctiles
     mouse: { sx: 0, sy: 0, left: false, right: false, leftPressed: false, rightPressed: false },
     wheel: 0,
     pointerLock: false,
@@ -212,6 +213,7 @@ window.HF = window.HF || {};
         }
       });
       canvas.addEventListener('mousedown', (e) => {
+        if (HF.Touch.on) return;
         if (e.button === 0) { this.mouse.left = true; this.mouse.leftPressed = true; }
         if (e.button === 2) { this.mouse.right = true; this.mouse.rightPressed = true; }
         if (this.pointerLock && document.pointerLockElement !== canvas && HF.game && HF.game.state === 'playing') {
@@ -239,7 +241,9 @@ window.HF = window.HF || {};
       for (const c of codes) if (this.down.has(c)) return true;
       return false;
     },
+    tap(action) { this.taps.add(action); },
     pressed(action) {
+      if (this.taps.has(action)) return true;
       const codes = this.bindings[action];
       if (!codes) return false;
       for (const c of codes) if (this.pressedCodes.has(c)) return true;
@@ -247,6 +251,7 @@ window.HF = window.HF || {};
     },
     endFrame() {
       this.pressedCodes.clear();
+      this.taps.clear();
       this.mouse.leftPressed = false;
       this.mouse.rightPressed = false;
       this.wheel = 0;

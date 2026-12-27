@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#050608">
   <title>Hellfall: Survival</title>
   <meta name="description" content="Survival shooter top-down en pixel art, por oleadas, hecho con HTML5 Canvas y JavaScript.">
   <link rel="icon" type="image/png" href="assets/ui/icons/wave.png">
@@ -13,6 +16,7 @@
   <link rel="stylesheet" href="css/menu.css">
   <link rel="stylesheet" href="css/hud.css">
   <link rel="stylesheet" href="css/animations.css">
+  <link rel="stylesheet" href="css/touch.css">
 </head>
 <body>
   <div id="app">
@@ -101,6 +105,10 @@
         <div id="h-slots" class="slots"></div>
         <div class="coins"><img class="ico" src="assets/ui/icons/coin.png" alt=""><b id="h-coins" class="num">0</b></div>
       </div>
+
+      <div id="tc-reload"><img src="assets/ui/icons/up_reload.png" alt="Recargar"></div>
+      <div id="tc-pause"><img src="assets/ui/icons/pause.png" alt="Pausa"></div>
+      <button id="tc-action" class="btn primary hidden"><img src="assets/ui/icons/coin.png" alt="">ABRIR TERMINAL</button>
 
       <div id="boss-bar" class="boss-bar px-panel hidden">
         <div class="boss-head"><img class="ico" src="assets/ui/icons/boss.png" alt=""><span id="boss-name"></span><span id="boss-phase"></span></div>
@@ -295,6 +303,13 @@
             <p class="panel-desc">Los proyectiles enemigos se distinguen por su forma además de por su color: glóbulo (Tejedor), orbe con anillo (Guardián), astilla en estrella (Carcelero) y anillo hueco (Núcleo de Ruptura).</p>
           </div>
           <div class="tab-body hidden" data-body="controls">
+            <label class="row"><span>Pantalla táctil: apuntado</span>
+              <select data-set="touchAim">
+                <option value="auto">Automático</option>
+                <option value="dual">Joystick derecho</option>
+              </select>
+            </label>
+            <p class="panel-desc touch-help">En pantalla táctil el disparo siempre es automático. «Automático» apunta al enemigo más cercano; «Joystick derecho» te deja elegir la dirección.</p>
             <p class="panel-desc">Haz clic en una tecla para reasignarla (Esc cancela). Apuntar: ratón · Disparar: clic izquierdo · Granada: clic derecho · Cambiar arma: rueda.</p>
             <div id="bindings" class="bindings"></div>
             <button class="btn small" id="btn-reset-keys"><img src="assets/ui/icons/restart.png" alt="">RESTABLECER CONTROLES</button>
@@ -333,7 +348,7 @@
       <section id="screen-levelup" class="screen hidden dim">
         <div class="levelup-wrap">
           <h2 class="lu-title" id="lu-title">¡NIVEL 2!</h2>
-          <p class="lu-sub">Elige una mejora · teclas 1 · 2 · 3</p>
+          <p class="lu-sub">Elige una mejora<span class="no-touch"> · teclas 1 · 2 · 3</span></p>
           <div id="lu-cards" class="lu-cards"></div>
         </div>
       </section>
@@ -396,14 +411,15 @@
           <h2 id="story-title"></h2>
           <p id="story-text"></p>
           <div class="story-actions">
-            <button class="btn ghost small" id="story-skip"><img src="assets/ui/icons/back.png" alt="">SALTAR (ESC)</button>
-            <button class="btn primary small" id="story-next"><img src="assets/ui/icons/play.png" alt="">CONTINUAR (ENTER)</button>
+            <button class="btn ghost small" id="story-skip"><img src="assets/ui/icons/back.png" alt="">SALTAR<span class="no-touch">(ESC)</span></button>
+            <button class="btn primary small" id="story-next"><img src="assets/ui/icons/play.png" alt="">CONTINUAR<span class="no-touch">(ENTER)</span></button>
           </div>
         </div>
       </div>
     </div>
 
     <div id="toasts"></div>
+    <div id="rotate"><img src="assets/ui/icons/restart.png" alt="">GIRA EL DISPOSITIVO<br>Hellfall se juega en horizontal</div>
     <div id="loading" class="loading">
       <img src="assets/ui/logo/logo.png" alt="Hellfall: Survival" class="loading-logo">
       <div class="loading-bar-wrap"><i id="loading-bar"></i></div>
@@ -439,6 +455,7 @@
   <script src="js/story.js"></script>
   <script src="js/tips.js"></script>
   <script src="js/danger.js"></script>
+  <script src="js/touch.js"></script>
   <script src="js/game.js"></script>
   <script src="js/main.js"></script>
 </body>

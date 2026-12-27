@@ -140,7 +140,9 @@
     /** Punto del borde para un ángulo: elipse algo hundida en las diagonales, donde están los paneles del HUD. */
     edge(g, a) {
       const v = g.view, u = g.dpr / g.pixel * g.uiFactor; // px de interfaz → px lógicos
-      const rx = Math.max(60, v.w / 2 - 44 * u), ry = Math.max(50, v.h / 2 - 124 * u);
+      // en táctil los paneles están arriba y los pulgares abajo: la elipse es más estrecha
+      const [ex, ey] = !HF.Touch.on ? [44, 124] : innerHeight < 600 ? [190, 84] : [120, 76];
+      const rx = Math.max(60, v.w / 2 - ex * u), ry = Math.max(50, v.h / 2 - ey * u);
       const c = Math.cos(a), s = Math.sin(a);
       const k = Math.pow(Math.abs(c) ** 1.45 + Math.abs(s) ** 1.45, -1 / 1.45);
       return { x: v.w / 2 + c * rx * k, y: v.h / 2 + s * ry * k };

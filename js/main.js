@@ -31,6 +31,7 @@
     const game = new HF.Game(canvas);
     HF.game = game;
     HF.UI.init(game);
+    HF.Touch.init(game);
     HF.Story.init(game);
     HF.UI.showMenu();
 
@@ -39,7 +40,8 @@
       HF.Audio.applySettings(HF.SaveManager.settings);
       if (game.state === 'menu') HF.Audio.playMusic('menu');
     };
-    addEventListener('pointerdown', unlockAudio, { once: true });
+    // en iOS/Android el audio solo se desbloquea al soltar el dedo
+    for (const ev of ['pointerdown', 'pointerup', 'click']) addEventListener(ev, unlockAudio, { once: true });
     addEventListener('keydown', unlockAudio, { once: true });
 
     let errors = 0;

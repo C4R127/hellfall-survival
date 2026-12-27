@@ -337,7 +337,9 @@
         inter.classList.remove('hidden');
         const ready = HF.Input.codeLabel(HF.Input.bindings.ready[0]);
         const use = HF.Input.codeLabel(HF.Input.bindings.interact[0]);
-        this.setText(inter, W.prep
+        this.setText(inter, HF.Touch.on ? (W.prep
+          ? `ZONA SEGURA · TOCA AQUÍ PARA INICIAR LA OLEADA ${W.wave + 1}`
+          : `OLEADA ${W.wave + 1} EN ${Math.ceil(Math.max(0, W.timer))} S · TOCA PARA ADELANTAR`) : W.prep
           ? `ZONA SEGURA · TERMINAL [${use}] · [${ready}] OLEADA ${W.wave + 1}`
           : `OLEADA ${W.wave + 1} EN ${Math.ceil(Math.max(0, W.timer))} S · [${ready}] ADELANTAR`);
         inter.classList.toggle('prep', W.prep);

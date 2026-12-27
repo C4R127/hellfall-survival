@@ -165,8 +165,10 @@
               this.strafeT -= dt;
               if (this.strafeT <= 0) { this.strafeT = U.rand(1.2, 2.8); this.strafe *= -1; }
               let a;
-              if (dist > d.range[1]) a = toP;
-              else if (dist < d.range[0]) a = toP + Math.PI;
+              // los últimos de la oleada se acercan: si no, podían rondar lejos sin que acabara nunca
+              const near = g.waves.queue.length === 0 && g.aliveEnemies <= 3 && !(g.boss && g.boss.alive) ? 0.45 : 1;
+              if (dist > d.range[1] * near) a = toP;
+              else if (dist < d.range[0] * near) a = toP + Math.PI;
               else a = toP + (Math.PI / 2) * this.strafe;
               mvx = Math.cos(a) * spd; mvy = Math.sin(a) * spd;
               face = toP;

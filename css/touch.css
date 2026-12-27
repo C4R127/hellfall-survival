@@ -1,0 +1,134 @@
+/* ===== Controles táctiles (móvil y tablet). Solo se aplican con body.touch ===== */
+#tc-reload, #tc-pause, #tc-action, #rotate, .touch-only { display: none; }
+#game { touch-action: none; }
+body.touch { -webkit-touch-callout: none; overscroll-behavior: none; touch-action: manipulation; }
+body.touch .touch-only { display: inline; }
+body.touch .no-touch, body.touch .controls-hint, body.touch .skill .key, body.touch .lu-key { display: none; }
+body.touch #hud {
+  z-index: 0; /* los botones nunca quedan por encima de los menús */
+  --pad: 8px;
+  --tb: clamp(52px, 14.5vh, 84px);
+  inset: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* botones de acción: reutilizan los indicadores de enfriamiento del HUD */
+body.touch .hud-bc { position: static; transform: none; }
+body.touch .skill, body.touch #tc-reload, body.touch #tc-pause {
+  position: absolute; pointer-events: auto; touch-action: none;
+  width: var(--tb); height: var(--tb);
+}
+body.touch .skill:active, body.touch #tc-reload:active, body.touch #tc-pause:active { filter: brightness(1.5); }
+body.touch .skill .ico, body.touch #tc-reload img { width: 46% !important; height: auto !important; margin-top: -8px; }
+body.touch .skill .name { font-size: 7px; left: -10px; right: -10px; }
+body.touch #sk-ability .name { font-size: 6px; letter-spacing: -0.5px; }
+body.touch #sk-dash { width: calc(var(--tb) * 1.3); height: calc(var(--tb) * 1.3); right: 18px; bottom: 16px; }
+body.touch #sk-ability { right: calc(30px + var(--tb) * 1.3); bottom: 10px; }
+body.touch #sk-grenade { right: calc(30px + var(--tb) * 1.3); bottom: calc(18px + var(--tb)); }
+body.touch #tc-reload, body.touch #tc-pause {
+  display: grid; place-items: center;
+  border-style: solid; border-width: calc(var(--s) * 6);
+  border-image: url('../assets/ui/panels/panel_inset.png') 6 fill / calc(var(--s) * 6);
+}
+body.touch #tc-reload { width: calc(var(--tb) * 0.88); height: calc(var(--tb) * 0.88); right: 14px; bottom: calc(28px + var(--tb) * 1.3); }
+body.touch #tc-reload img { margin: 0; }
+body.touch #tc-pause { width: 46px; height: 46px; top: var(--pad); right: calc(var(--pad) + 134px); }
+body.touch #tc-pause img { width: 20px; height: 20px; }
+body.touch #tc-action { display: inline-flex; position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); pointer-events: auto; touch-action: none; min-height: 48px; }
+
+/* con joystick derecho, los botones le dejan la esquina */
+body.touch-dual #hud { --col: max(162px, calc(30px + var(--tb) * 1.88)); }
+body.touch-dual #sk-dash { width: var(--tb); height: var(--tb); right: var(--col); bottom: 74px; }
+body.touch-dual #sk-ability { right: var(--col); bottom: calc(82px + var(--tb)); }
+body.touch-dual #sk-grenade { right: calc(22px + var(--tb) * 0.88); bottom: 156px; }
+body.touch-dual #tc-reload { right: 14px; bottom: 156px; }
+
+/* paneles compactos: arriba estado y minimapa, abajo al centro el arma */
+body.touch .hud-bl { top: var(--pad); bottom: auto; width: 190px; gap: 4px; }
+body.touch .hud-bl .stat-row { grid-template-columns: auto 1fr 52px; gap: 6px; }
+body.touch .hud-bl .stat-row .val { font-size: 17px; }
+body.touch .hud-bl .stat-row.small { grid-template-columns: auto 1fr; }
+body.touch .hud-bl .stat-row.small .lbl { display: none; }
+body.touch .hud-bl .ico { width: 14px; height: 14px; }
+body.touch .hud-bl .lvl-badge b { font-size: 18px; }
+body.touch .hud-tl { top: calc(var(--pad) + 114px * var(--ui)); flex-wrap: wrap; max-width: 200px; gap: 4px; }
+body.touch .hud-tl .stat-chip b { font-size: 20px; }
+body.touch #h-score { min-width: 64px; }
+body.touch .hud-tl .ico { width: 12px; height: 12px; }
+body.touch .combo .px-bar { width: 80px; }
+body.touch #minimap { width: 108px; height: 80px; }
+body.touch .hud-tr .hud-box.small { position: absolute; right: 134px; top: 52px; white-space: nowrap; }
+body.touch .hud-tr .hud-box.small .lbl, body.touch .hud-tr .hud-box.small .ico { display: none; }
+body.touch .hud-tr .hud-box.small .stat-chip b { font-size: 20px; min-width: 22px; text-align: center; }
+body.touch .intermission { pointer-events: auto; touch-action: none; max-width: 190px; font-size: 9px; padding: 3px; }
+body.touch .hud-br { right: auto; left: 50%; transform: translateX(-50%); flex-direction: row; align-items: center; gap: 8px; bottom: 4px; }
+body.touch .hud-br .weapon-head, body.touch .hud-br .ammo-type { display: none; }
+body.touch #h-mag { font-size: 30px; }
+body.touch #h-reserve, body.touch .ammo .sep { font-size: 17px; margin: 0 1px; }
+body.touch .ammo-row { gap: 4px; min-width: 74px; }
+body.touch .slots { margin: 0; }
+body.touch .slot { width: clamp(32px, 5vw, 52px); height: clamp(32px, 5vw, 44px); pointer-events: auto; touch-action: none; }
+body.touch .slot:not(.owned) { display: none; }
+body.touch .slot img { width: 90%; }
+body.touch .slot b { display: none; }
+body.touch .coins { flex-direction: column; gap: 0; }
+body.touch .coins b { font-size: 18px; }
+body.touch .boss-bar { width: 34vw; }
+body.touch .radio { bottom: 66px; width: 42vw; }
+body.touch .radio-portrait { width: 34px; height: 34px; }
+body.touch .radio-head span { display: none; }
+body.touch .tip { left: 50%; top: var(--pad); width: 42vw; transform: translateX(-50%); animation: none; }
+body.touch #boss-bar:not(.hidden) ~ .tip { top: 54px; }
+body.touch #toasts { top: 88px; }
+
+@media (max-width: 700px) {
+  body.touch .slot { width: 29px; }
+  body.touch .hud-br { gap: 4px; }
+  body.touch .ammo-row { min-width: 62px; }
+}
+
+/* menús: caben en pantallas bajas y se desplazan con el dedo */
+body.touch .screen { align-items: safe center; padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); touch-action: pan-y; }
+body.touch .panel { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); touch-action: pan-y; }
+body.touch .btn { min-height: 40px; }
+body.touch .tab { padding: 11px 12px; }
+body.touch .lu-cards { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+body.touch .lu-sub { margin: 2px 0 10px; }
+body.touch .row input[type='checkbox'] { width: 28px; height: 28px; }
+body.touch .panel-foot { position: sticky; bottom: -8px; background: #0b0d12; margin-top: 10px; padding: 8px 0; z-index: 5; }
+
+@media (max-height: 520px) {
+  body.touch .menu-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; align-items: center; max-width: none; width: 100%; }
+  body.touch .logo-img { width: 100%; max-width: 360px; }
+  body.touch .menu-buttons { gap: 6px; }
+  body.touch #screen-menu .menu-buttons { grid-column: 2; grid-row: 1 / span 3; display: grid; grid-template-columns: 1fr 1fr; width: min(440px, 52vw); }
+  body.touch #btn-continue { grid-column: 1 / -1; }
+  body.touch #screen-menu { padding-left: max(20px, env(safe-area-inset-left)); }
+  body.touch #screen-pause .menu-buttons, body.touch #screen-gameover .menu-buttons { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
+  body.touch #screen-pause .panel, body.touch #screen-gameover .panel { width: min(620px, 100%); }
+  body.touch .info-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 0 2px; }
+  body.touch .info-grid > div { gap: 6px; }
+  body.touch .info-grid span { font-size: 7px; }
+  body.touch .info-grid b { font-size: 18px; }
+  body.touch .go-title { font-size: 26px !important; }
+  body.touch .panel h2 { font-size: 17px; }
+  body.touch #screen-sectors .panel-desc, body.touch .sc-desc { display: none; }
+  body.touch .sectors-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  body.touch .sector-card { gap: 3px; border-width: 12px; }
+  body.touch .sc-name { font-size: 10px; min-height: 26px; }
+  body.touch .sc-art { height: 72px; }
+  body.touch .sc-art canvas { max-height: 70px; }
+  body.touch .sc-info { font-size: 10px; }
+  body.touch .sc-info img { display: none; }
+  body.touch .sc-foot .btn { font-size: 10px; padding: 0; }
+  body.touch .lu-title { font-size: 22px; }
+  body.touch .lu-card { min-height: 0; gap: 5px; }
+  body.touch .banner { top: 27%; }
+  body.touch .banner h2 { font-size: 22px; }
+  body.touch .banner p { font-size: 9px; }
+}
+
+/* móvil en vertical */
+@media (orientation: portrait) and (max-width: 600px) {
+  body.touch #rotate { position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: #050608; text-align: center; font-family: var(--f-title); padding: 24px; line-height: 1.6; }
+  body.touch #rotate img { width: 48px; height: 48px; }
+}

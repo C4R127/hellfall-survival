@@ -60,11 +60,16 @@
       this.quality = s.quality;
       const fx = s.fx || 'high';
       this.fxLevel = fx === 'low' ? 0.4 : fx === 'medium' ? 0.7 : 1;
-      this.particles.density = this.fxLevel * (s.quality === 'low' ? 0.75 : 1);
+      // en móviles justos de potencia (ver Touch.adapt) se recortan partículas y luego la iluminación
+      const perf = HF.Touch.on ? HF.Touch.perfLevel : 0;
+      if (perf >= 1) this.fxLevel = Math.min(this.fxLevel, 0.4);
+      if (perf >= 2) this.quality = 'low';
+      this.particles.density = this.fxLevel * (this.quality === 'low' ? 0.75 : 1);
       HF.Input.sensitivity = s.sensitivity;
       HF.Input.pointerLock = s.pointerLock;
       HF.Input.setBindings(s.bindings);
       HF.Audio.applySettings(s);
+      HF.Touch.sync();
       this.resize();
     }
     /**
@@ -73,7 +78,10 @@
      */
     resize() {
       // escala de la interfaz: automática según el viewport × preferencia del usuario
-      const autoUi = U.clamp(Math.min(innerWidth / 1440, innerHeight / 860), 0.55, 1.3);
+      const touch = HF.Touch.on, phone = touch && Math.min(innerWidth, innerHeight) < 600;
+      const autoUi = touch
+        ? U.clamp(Math.min(innerWidth / 950, innerHeight / 460), 0.9, 1.15)
+        : U.clamp(Math.min(innerWidth / 1440, innerHeight / 860), 0.55, 1.3);
       const ui = Math.round(autoUi * Number((this.settings && this.settings.uiScale) || 1) * 20) / 20;
       document.documentElement.style.setProperty('--ui', String(ui));
       this.uiFactor = ui;
@@ -83,8 +91,8 @@
       this.canvas.width = pw;
       this.canvas.height = ph;
       const mode = this.settings ? this.settings.pixelScale : 'auto';
-      // objetivo: ~1000 unidades de mundo visibles en horizontal
-      const fitF = Math.max(1, Math.min(pw / 1000, ph / 560));
+      // objetivo: ~1000 unidades de mundo visibles en horizontal (algo más cerca en móvil)
+      const fitF = Math.max(1, phone ? Math.min(pw / 860, ph / 400) : Math.min(pw / 1000, ph / 560));
       const intF = Math.max(1, Math.round(fitF));
       let f;
       if (mode === 'fit') f = fitF;
@@ -142,6 +150,7 @@
     }
 
     mouseWorld() {
+      if (HF.Touch.on && this.player) return HF.Touch.aimPoint(this.player);
       const m = HF.Input.mouse;
       return { x: this.view.x + (m.sx * this.dpr) / this.pixel, y: this.view.y + (m.sy * this.dpr) / this.pixel };
     }
@@ -306,6 +315,7 @@
       const I = HF.Input;
       HF.Story.update(dt);
       HF.Tips.update(dt, this);
+      HF.Touch.frame(dt, this);
       if (this.state === 'story') {
         if (I.pressed('pause')) HF.Story.skip();
         else if (I.pressed('ready') || I.pressed('interact') || I.pressed('dash')) HF.Story.next();
@@ -440,7 +450,9 @@
       const p = this.player;
       if (!p) return;
       let ox = 0, oy = 0;
-      if (this.settings.cameraLead !== false) {
+      if (HF.Touch.on) { // en táctil se adelanta hacia donde caminas, no hacia el objetivo
+        ox = p.vx * 0.15; oy = p.vy * 0.15;
+      } else if (this.settings.cameraLead !== false) {
         const mw = this.mouseWorld();
         ox = (mw.x - p.x) * 0.18; oy = (mw.y - p.y) * 0.18;
         const ol = Math.hypot(ox, oy);
@@ -1012,12 +1024,13 @@
       lc.setTransform(1, 0, 0, 1, 0, 0);
       this.renderScreenFX(lc);
       HF.Danger.render(lc, this);
+      if (HF.Touch.on) HF.Touch.render(lc, this);
 
       // presentación: escalado entero con vecino más cercano
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(L, 0, 0, L.width * this.pixel, L.height * this.pixel);
-      if (this.state === 'playing' || this.state === 'dying') this.renderCrosshair(ctx);
+      if (!HF.Touch.on && (this.state === 'playing' || this.state === 'dying')) this.renderCrosshair(ctx);
       if (this.settings.showFps) HF.PixelFont.draw(ctx, this.fps + ' FPS', this.canvas.width - 8, this.canvas.height - 18 * Math.ceil(this.pixel), '#7aff9a', { align: 'right', scale: Math.ceil(this.pixel) });
     }
 
@@ -1145,7 +1158,7 @@
       const T = this.map.terminal;
       if (this.waves.state === 'intermission' && this.waves.prep) {
         const near = this.nearTerminal();
-        const label = near ? `[${HF.Input.codeLabel(HF.Input.bindings.interact[0])}] ABRIR TERMINAL` : 'TERMINAL DE PREPARACIÓN';
+        const label = near && HF.Touch.on ? 'TERMINAL LISTA' : near ? `[${HF.Input.codeLabel(HF.Input.bindings.interact[0])}] ABRIR TERMINAL` : 'TERMINAL DE PREPARACIÓN';
         HF.PixelFont.draw(ctx, label, T.x, T.y - 52, near ? '#3affaa' : '#7fbfa0', { align: 'center' });
       }
     }

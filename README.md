@@ -36,6 +36,16 @@ y abre `http://localhost:8765`.
 | Iniciar / adelantar oleada | Enter |
 | Pausa | Esc / P |
 
+### Móvil y tablet
+
+Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón o teclado). Se juega en horizontal.
+
+- **Joystick izquierdo**: aparece donde apoyas el pulgar; empújalo más allá del borde para correr.
+- **Apuntado y disparo automáticos** al enemigo más cercano con línea de visión. En *Configuración → Controles* se puede
+  activar un segundo joystick para elegir hacia dónde apuntar; el disparo sigue siendo automático.
+- **Botones**: dash, granada, habilidad, recargar y pausa. Las armas se cambian tocándolas en la barra inferior.
+- Si el dispositivo no mantiene 40 FPS, el juego reduce partículas e iluminación por su cuenta.
+
 ## Contenido
 
 - **Bucle de oleadas** con dificultad creciente: más enemigos, más vida, daño y velocidad, élites,
@@ -116,7 +126,7 @@ La dirección artística y la auditoría están en [docs/ART_DIRECTION.md](docs/
 ```text
 hellfall-survival/
 ├── index.html
-├── css/        style.css · menu.css · hud.css · animations.css
+├── css/        style.css · menu.css · hud.css · animations.css · touch.css
 ├── js/
 │   ├── utils.js        matemáticas, Object Pool, Spatial Hash, Input reasignable
 │   ├── saveManager.js  guardado en LocalStorage
@@ -140,6 +150,7 @@ hellfall-survival/
 │   ├── story.js        historia: escenas, radio, registros y final
 │   ├── tips.js         consejos contextuales de primera vez
 │   ├── danger.js       flechas de enemigos, dirección del daño y micropausa
+│   ├── touch.js        joysticks, apuntado automático y botones táctiles
 │   ├── ui.js           HUD, menús y pantallas
 │   ├── game.js         bucle, combate, render pixel-perfect e iluminación
 │   └── main.js         arranque

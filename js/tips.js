@@ -86,6 +86,20 @@
       when: (g) => g.combo >= 8,
     },
   ];
+  // los mismos consejos explicados para pantalla táctil
+  const TOUCH = {
+    move: () => (HF.Touch.dual
+      ? 'Joystick izquierdo para moverte y derecho para elegir a quién apuntas. El disparo es automático.'
+      : 'Arrastra el pulgar izquierdo para moverte. Apuntas y disparas automáticamente al enemigo más cercano.'),
+    terminal: () => 'La terminal parpadea en el minimapa. Acércate y toca <b>ABRIR TERMINAL</b> para gastar monedas. Toca el aviso de arriba a la derecha para iniciar la oleada.',
+    dash: () => 'Empuja el joystick más allá del borde para correr (gasta energía). El botón <b>DASH</b> te hace invulnerable mientras dura.',
+    reload: () => 'Se recarga solo. También puedes tocar el botón de recarga. La pistola tiene munición infinita.',
+    grenade: () => 'El botón <b>GRANADA</b> la lanza al enemigo que tienes marcado. Daña en área y se recarga sola.',
+    weapons: () => 'Toca un arma en la barra de abajo para cambiar. Si te quedas sin munición, se cambia sola.',
+    ability: (g, p) => `Toca el botón de tu habilidad: <b>${p.abilityDef.name}</b>. ${p.abilityDef.desc}`,
+    intermission: () => 'Respiro entre oleadas: recoge monedas y botiquines. Toca el aviso de arriba a la derecha para adelantar la siguiente.',
+    boss: () => 'Las zonas marcadas en el suelo avisan de su próximo ataque. Sal de ellas o atraviésalas con el <b>DASH</b>.',
+  };
   const ICON = (id) => HF.Assets.url('icon_' + id) || `assets/ui/icons/${id}.png`;
 
   const Tips = {
@@ -121,7 +135,7 @@
       box.style.animation = '';
       $('tip-icon').src = ICON(tip.id === 'ability' ? g.player.ability.id : tip.icon);
       $('tip-title').textContent = tip.title;
-      $('tip-text').innerHTML = tip.text(g, g.player);
+      $('tip-text').innerHTML = (HF.Touch.on && TOUCH[tip.id] || tip.text)(g, g.player);
       HF.Audio.play('switch');
     },
     hide() {
