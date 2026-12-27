@@ -112,8 +112,26 @@
       const playing = g.state === 'playing';
       if (!playing && (this.move.id !== null || this.aimS.id !== null)) this.release();
       $('tc-action').classList.toggle('hidden', !(playing && g.nearTerminal()));
+      this.lanes(g);
       if (playing) this.adapt(dt, g);
     },
+    /**
+     * En pantallas pequeñas los mensajes comparten la franja superior y se turnan:
+     * avisos y cartel central > radio (solo junto a la terminal, donde el botón ocupa su sitio) > consejos.
+     * Lo que espera no gasta su tiempo, así que ningún mensaje se pierde.
+     */
+    lanes(g) {
+      const c = document.body.classList;
+      const live = g.state === 'playing' || g.state === 'dying';
+      this.busy = live && (g.ui.bannerT > 0 || $('toasts').childElementCount > 0);
+      this.radioTop = live && g.nearTerminal();
+      c.toggle('tl-live', live);
+      c.toggle('tl-boss', !$('boss-bar').classList.contains('hidden'));
+      c.toggle('tl-busy', this.busy);
+      c.toggle('tl-radio', this.radioTop);
+    },
+    get holdRadio() { return this.on && this.busy && this.radioTop; },
+    get holdTip() { return this.on && (this.busy || (this.radioTop && !$('radio').classList.contains('hidden'))); },
     /** Si el dispositivo no llega a 40 FPS de forma sostenida, reduce efectos (no cambia los ajustes guardados). */
     adapt(dt, g) {
       if (this.perfLevel >= 2) return;

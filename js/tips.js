@@ -162,9 +162,10 @@
       s.moved += Math.min(40, Math.hypot(p.x - s.lx, p.y - s.ly));
       s.lx = p.x; s.ly = p.y;
 
+      const hold = HF.Touch.holdTip; // en móvil espera a que se vaya el mensaje que ocupa su sitio
       if (this.cur) {
         const tip = this.cur;
-        this.t -= dt;
+        if (!hold) this.t -= dt;
         $('tip-bar').style.width = Math.max(0, this.t / tip.dur * 100) + '%';
         if (tip.done && tip.done(g, p, s)) this.complete();
         else if (this.t <= 0) { this.hide(); this.gap = 2.5; }
@@ -172,7 +173,7 @@
       }
       if (!this.on) return;
       this.gap -= dt;
-      if (this.gap > 0) return;
+      if (this.gap > 0 || hold) return;
       const seen = this.seen;
       for (const tip of TIPS) {
         if (seen[tip.id]) continue;

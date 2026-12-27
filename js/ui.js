@@ -134,6 +134,7 @@
       this.hpLag = 1;
       this.hideBoss();
       this.el.toasts.innerHTML = '';
+      this.toastWait.length = 0;
       this.renderSlots();
       this.updateKeyLabels();
     },
@@ -267,7 +268,17 @@
       b.classList.add('show');
       this.bannerT = dur;
     },
+    toastWait: [],
+    /** En pantalla táctil caben pocos avisos a la vez: el resto espera su turno. */
+    toastRoom() {
+      if (!HF.Touch.on || !document.body.classList.contains('in-game')) return true;
+      return this.el.toasts.children.length < (this.el['boss-bar'].classList.contains('hidden') ? 2 : 1);
+    },
     toast(msg, type = 'info') {
+      if (!this.toastRoom()) {
+        if (!this.toastWait.some((w) => w[0] === msg)) this.toastWait.push([msg, type]);
+        return;
+      }
       const t = document.createElement('div');
       t.className = 'toast ' + type;
       const icon = type === 'ability' && this.game && this.game.player ? this.game.player.ability.id : TOAST_ICON[type] || 'danger';
@@ -277,7 +288,10 @@
       box.appendChild(t);
       while (box.children.length > 4) box.firstChild.remove();
       setTimeout(() => t.classList.add('out'), 2600);
-      setTimeout(() => t.remove(), 3000);
+      setTimeout(() => {
+        t.remove();
+        if (this.toastWait.length && this.toastRoom()) this.toast(...this.toastWait.shift());
+      }, 3000);
     },
     hurt(k) { if (this.game) this.game.hurtFlash = Math.max(this.game.hurtFlash, k); },
     flashWeapon() {

@@ -214,7 +214,8 @@
       }
       // radio
       const box = $('radio');
-      if (!this.cur && this.queue.length && this.game.state === 'playing') {
+      const hold = HF.Touch.holdRadio;
+      if (!this.cur && !hold && this.queue.length && this.game.state === 'playing') {
         this.cur = this.queue.shift();
         this.cur.t = 0;
         const sp = SPEAKERS[this.cur.speaker];
@@ -227,7 +228,7 @@
         HF.Audio.play('switch');
       }
       if (this.cur) {
-        if (this.game.state === 'playing' || this.game.state === 'dying') this.cur.t += dt;
+        if (!hold && (this.game.state === 'playing' || this.game.state === 'dying')) this.cur.t += dt;
         const c = this.cur;
         $('radio-text').textContent = c.text.slice(0, Math.floor(c.t * 60));
         if (c.t > c.dur) { this.cur = null; box.classList.add('hidden'); }
