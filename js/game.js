@@ -76,6 +76,7 @@
       const autoUi = U.clamp(Math.min(innerWidth / 1440, innerHeight / 860), 0.55, 1.3);
       const ui = Math.round(autoUi * Number((this.settings && this.settings.uiScale) || 1) * 20) / 20;
       document.documentElement.style.setProperty('--ui', String(ui));
+      this.uiFactor = ui;
       const dpr = Math.min(window.devicePixelRatio || 1, 3);
       this.dpr = dpr;
       const pw = Math.max(1, Math.floor(innerWidth * dpr)), ph = Math.max(1, Math.floor(innerHeight * dpr));
@@ -250,6 +251,7 @@
       this.time = 0;
       this.player = new HF.Player(this);
       HF.Tips.reset(this.player);
+      HF.Danger.reset();
       this.waves = new HF.WaveManager(this);
       this.respawnBarrels();
       this.cam.x = this.player.x; this.cam.y = this.player.y;
@@ -316,10 +318,10 @@
       if (this.state === 'playing') {
         if (I.pressed('ready') && this.waves.state === 'intermission') this.waves.skipIntermission();
         if (I.pressed('interact') && this.nearTerminal()) this.openShop();
-        this.update(dt);
+        this.update(HF.Danger.step(dt));
       } else if (this.state === 'dying') {
         this.deathT -= dt;
-        this.update(dt * 0.3);
+        this.update(HF.Danger.step(dt) * 0.3);
         if (this.deathT <= 0) this.gameOver();
       } else if (this.state === 'menu') {
         this.time += dt;
@@ -427,6 +429,7 @@
       if (this.boss) this.boss.animate(dt);
       this.updateAmbient(dt);
       this.hurtFlash = Math.max(0, this.hurtFlash - dt * 3);
+      HF.Danger.update(dt);
 
       if (this.pendingLevelUps > 0 && this.state === 'playing') this.openLevelUp('playing');
       this.updateCamera(dt);
@@ -588,7 +591,7 @@
             const ex = h.x + Math.cos(h.a) * h.len, ey = h.y + Math.sin(h.a) * h.len;
             const vx = ex - h.x, vy = ey - h.y, L2 = vx * vx + vy * vy;
             const k = U.clamp(((p.x - h.x) * vx + (p.y - h.y) * vy) / L2, 0, 1);
-            if (U.dist(p.x, p.y, h.x + vx * k, h.y + vy * k) < h.w + p.r * 0.5) { h.hit = true; p.takeDamage(h.dmg, { x: h.x + vx * k, y: h.y + vy * k, source: 'beam' }); }
+            if (U.dist(p.x, p.y, h.x + vx * k, h.y + vy * k) < h.w + p.r * 0.5) { h.hit = true; p.takeDamage(h.dmg, { x: h.x + vx * k, y: h.y + vy * k, dir: U.angleTo(p.x, p.y, h.x, h.y), source: 'beam' }); }
           }
           if (h.t >= h.delay + h.life) this.hazards.splice(i, 1);
         } else if (h.kind === 'acid') {
@@ -639,12 +642,13 @@
       this.shake(U.clamp(14 - dp / 60, 2, 14));
       HF.FX.explosion(x, y, R, o.energy ? 'energy' : 'fire');
 
-      const ed = o.enemyDmg ?? 1;
+      const ed = o.enemyDmg ?? 1, killsBefore = this.run.kills;
       this.forEachEnemyInRadius(x, y, R, (e, d) => {
         const f = 1 - U.clamp(d / (R + e.r), 0, 1);
         const a = U.angleTo(x, y, e.x, e.y);
         this.damageEnemy(e, dmg * (0.45 + 0.55 * f) * ed, { crit: o.crit, kx: Math.cos(a) * 500 * f, ky: Math.sin(a) * 500 * f, stagger: true, x: e.x, y: e.y, weapon: o.weapon });
       });
+      if (this.run.kills - killsBefore >= 3) HF.Danger.stop(this, 0.06);
       if (p && p.alive && o.hurtPlayer && dp < R + p.r) {
         const f = 1 - U.clamp(dp / (R + p.r), 0, 1);
         // el daño de tus propias explosiones no escala con tus mejoras de daño (máx. 10)
@@ -689,6 +693,7 @@
       if (this.combo === 50) this.unlock('combo50');
       const pts = Math.round(d.score * (e.elite ? 3 : 1) * this.comboMult);
       r.score += pts;
+      if (e.elite) HF.Danger.stop(this, 0.06);
       if (e.elite) P.text(e.x, e.y - 20, 'ÉLITE +' + pts, '#ffbe28', 14, 0.9);
       this.player.gainXp(d.xp * (e.elite ? 3 : 1) * (e.summoned ? 0.5 : 1));
       if (!e.summoned || Math.random() < 0.4) this.dropLoot(e);
@@ -704,6 +709,7 @@
       this.waves.bossesDefeated++;
       this.waves.queue.length = 0;
       this.shake(18);
+      HF.Danger.stop(this, 0.2, true);
       HF.Audio.play('explosion');
       HF.Audio.play('roar');
       this.particles.spawn('ring', b.x, b.y, 0, 0, 1, 500, '#ffb060', { add: true });
@@ -839,6 +845,8 @@
       if (this.combo >= 5) this.particles.text(this.player.x, this.player.y - 40, 'COMBO PERDIDO', '#ff5a4a', 13);
       this.combo = 0;
       this.player.hitThisWave = true;
+      HF.Danger.onHurt(this, amount, opts);
+      if (amount >= this.player.maxHp * 0.15) HF.Danger.stop(this, 0.07);
       this.shake(6);
       this.ui.hurt(1);
       HF.Audio.play('hurt');
@@ -848,6 +856,7 @@
       const p = this.player;
       this.state = 'dying';
       this.deathT = 1.8;
+      HF.Danger.stop(this, 0.14, true);
       HF.Audio.stopMusic();
       HF.Audio.play('death');
       this.shake(16);
@@ -1002,6 +1011,7 @@
       this.renderWorldPrompts(lc);
       lc.setTransform(1, 0, 0, 1, 0, 0);
       this.renderScreenFX(lc);
+      HF.Danger.render(lc, this);
 
       // presentación: escalado entero con vecino más cercano
       ctx.setTransform(1, 0, 0, 1, 0, 0);

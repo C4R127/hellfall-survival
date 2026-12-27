@@ -71,6 +71,9 @@ y abre `http://localhost:8765`.
 - **Consejos contextuales**: la primera vez que ocurre cada situación (moverse, esquivar, recargar, granadas,
   habilidad, terminal, suelo peligroso, jefe, salud baja…) aparece un consejo que se cierra al hacer la acción.
   Se pueden desactivar o repetir en Accesibilidad.
+- **Indicadores de peligro**: flechas hacia los enemigos fuera de pantalla (con forma propia para élites y jefes; si
+  quedan 5 o menos se señalan todos), arco que indica de dónde vino el daño y micropausa en los golpes fuertes.
+  Cada uno se puede desactivar en Accesibilidad.
 - **Experiencia y niveles**: al subir de nivel eliges 1 de 3 mejoras (ofensivas, defensivas, movilidad,
   recursos y habilidades) con rarezas.
 - **Habilidades**: Dash, Shockwave, Escudo, Overdrive y Berserk, con tiempos de recarga.
@@ -136,6 +139,7 @@ hellfall-survival/
 │   ├── upgrade.js      mejoras, tienda, mejoras permanentes y logros
 │   ├── story.js        historia: escenas, radio, registros y final
 │   ├── tips.js         consejos contextuales de primera vez
+│   ├── danger.js       flechas de enemigos, dirección del daño y micropausa
 │   ├── ui.js           HUD, menús y pantallas
 │   ├── game.js         bucle, combate, render pixel-perfect e iluminación
 │   └── main.js         arranque

@@ -188,6 +188,7 @@
       this.vx = this.vy = 0;
       HF.Audio.play('roar');
       g.shake(12);
+      HF.Danger.stop(g, 0.1, true);
       g.particles.spawn('ring', this.x, this.y, 0, 0, 0.6, 300, '#ff5a3a', { add: true });
       g.particles.light(this.x, this.y, 400, this.def.color, 1, 0.5);
       const p = g.player;

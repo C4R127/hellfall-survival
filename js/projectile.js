@@ -132,7 +132,7 @@
       const rr = this.r + p.r - 3;
       if (U.dist2(this.x, this.y, p.x, p.y) > rr * rr) return false;
       if (p.dash.active > 0) return false; // atraviesa durante el dash
-      p.takeDamage(this.dmg, { x: this.x, y: this.y, source: 'proj_' + this.type });
+      p.takeDamage(this.dmg, { x: this.x, y: this.y, dir: Math.atan2(-this.vy, -this.vx), source: 'proj_' + this.type });
       g.particles.burst(this.x, this.y, 6, { type: 'dot', speed: [40, 160], life: [0.2, 0.4], size: [1, 2], color: this.color });
       return true;
     }
