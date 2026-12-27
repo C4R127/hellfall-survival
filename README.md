@@ -126,7 +126,7 @@ La dirección artística y la auditoría están en [docs/ART_DIRECTION.md](docs/
 ```text
 hellfall-survival/
 ├── index.html
-├── css/        style.css · menu.css · hud.css · animations.css · touch.css
+├── css/        fonts.css · style.css · menu.css · hud.css · animations.css · touch.css
 ├── js/
 │   ├── utils.js        matemáticas, Object Pool, Spatial Hash, Input reasignable
 │   ├── saveManager.js  guardado en LocalStorage
@@ -154,7 +154,7 @@ hellfall-survival/
 │   ├── ui.js           HUD, menús y pantallas
 │   ├── game.js         bucle, combate, render pixel-perfect e iluminación
 │   └── main.js         arranque
-├── assets/     sprites/, tilesets/, ui/, audio/, manifest.json, manifest.js (generados)
+├── assets/     sprites/, tilesets/, ui/, audio/, fonts/ (licencia OFL), manifest.json, manifest.js (generados)
 ├── tools/      build-assets.js + lib/ (PNG, rasterizador) + art/ (modelos) + preview/
 └── docs/       ART_DIRECTION.md, VISUAL_REPORT.md
 ```

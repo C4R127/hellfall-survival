@@ -1,0 +1,6 @@
+/* Tipografías del juego, incluidas en el proyecto (licencia SIL OFL 1.1, ver assets/fonts/). */
+@font-face { font-family: 'Silkscreen'; font-weight: 400; font-display: swap; src: url('../assets/fonts/silkscreen-400.woff2') format('woff2'); }
+@font-face { font-family: 'Silkscreen'; font-weight: 700; font-display: swap; src: url('../assets/fonts/silkscreen-700.woff2') format('woff2'); }
+/* fuente variable: un solo archivo para los pesos 400 a 600 */
+@font-face { font-family: 'Pixelify Sans'; font-weight: 400 600; font-display: swap; src: url('../assets/fonts/pixelify-sans.woff2') format('woff2'); }
+@font-face { font-family: 'VT323'; font-weight: 400; font-display: swap; src: url('../assets/fonts/vt323-400.woff2') format('woff2'); }
