@@ -10,8 +10,11 @@
 
   /** Charcos/zonas de peligro por tipo. dps = daño por segundo; slow = multiplicador de velocidad. Mecánicas propias: pools.js. */
   const POOL_KINDS = {
-    toxic: { name: 'Zona contaminada', dps: 8.5, slow: 0.85, bubble: '#b6ff5a', light: '120,255,90', shine: '#c8ff7a' },
-    magma: { name: 'Escoria fundida', dps: 12, slow: 0.8, bubble: '#ffb040', light: '255,130,40', shine: '#ffe9a0' },
+    toxic: {
+      name: 'Gas inflamable', dps: 8.5, slow: 0.85, gas: { fuse: 0.7, burn: 3, rest: 7, dps: 14, share: 0.12, bossDps: 60, playerDps: 16 },
+      bubble: '#b6ff5a', light: '120,255,90', shine: '#c8ff7a',
+    },
+    magma: { name: 'Mareas de escoria', dps: 12, slow: 0.8, tide: { low: 0.7, high: 1.45, times: [6, 1.4, 1.2, 4.6, 1.8] }, bubble: '#ffb040', light: '255,130,40', shine: '#ffe9a0' },
     cryo: { name: 'Hielo', dps: 0, slow: 1, grip: 1.7, solid: true, bubble: '#c8f0ff', light: '140,210,255', shine: '#e8faff' },
     rift: {
       name: 'Grietas gemelas', dps: 0, slow: 1, portal: { cost: 5, cd: 2, iframes: 0.6 }, bubble: '#e0a0ff', light: '190,90,255', shine: '#f0c8ff',
@@ -101,6 +104,7 @@
     B.consoles(30, 2, 4, 1); B.consoles(42, 53, 4, 1); B.consoles(2, 18, 1, 3); B.consoles(73, 35, 1, 3);
     for (const v of [[3, 3], [3, 52], [72, 3], [72, 52], [21, 8], [21, 47], [54, 8], [54, 47], [3, 37], [72, 18], [38, 3], [30, 52]]) B.vent(...v);
     B.pool(19, 27.5, 93); B.pool(57, 27.5, 93); B.pool(38, 4.5, 69); B.pool(38, 51.5, 69);
+    B.pool(31, 24, 70); B.pool(45, 32, 70); // junto al centro, en diagonal
     for (const [x, y] of [[9, 8], [9, 45], [64, 8], [64, 45], [30, 27], [46, 27], [38, 20], [38, 36]]) B.light('cold', x, y, 220);
     for (const [x, y] of [[24, 17], [52, 17], [24, 39], [52, 39]]) B.light('alarm', x, y);
     for (const b of [[21, 14], [54, 14], [21, 41], [54, 41], [31, 13], [45, 13], [31, 42], [45, 42], [8, 27], [68, 27]]) B.barrel(...b);

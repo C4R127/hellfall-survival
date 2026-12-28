@@ -23,3 +23,10 @@
 - Quien cruza sale fuera de la grieta; un enemigo queda aturdido un instante al salir.
 - Los empujones (explosiones, escopeta) llegan más lejos sobre el hielo.
 - Los Espejismos del Arconte cuentan como jefe.
+
+## Segundo bloque (aprobado): Laboratorios, Fundición y más hielo
+
+- **Laboratorios · gas inflamable.** Los disparos del jugador y cualquier explosión prenden la zona contaminada. Chisporrotea 0,7 s (aviso), arde 3 s y daña a todos, jefe incluido. Después queda consumida e inofensiva 7 s y el gas vuelve.
+- **Fundición · mareas de escoria.** Los charcos crecen y encogen por turnos. Antes de subir se marca el borde al que llegarán. Como hasta ahora, solo dañan al jugador.
+- **Criogenia:** dos placas más junto al centro, en diagonal, sin tocar la terminal ni la salida.
+- **Límite:** la Fundición ya era el sector más duro del Acto I; las mareas no deben hacerla más difícil.

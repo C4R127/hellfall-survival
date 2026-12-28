@@ -3667,6 +3667,16 @@
    "tile": 64,
    "frames": 4
   },
+  "liquid_toxic_burn": {
+   "path": "assets/tilesets/liquids/toxic_burn.png",
+   "tile": 64,
+   "frames": 4
+  },
+  "liquid_toxic_spent": {
+   "path": "assets/tilesets/liquids/toxic_spent.png",
+   "tile": 64,
+   "frames": 4
+  },
   "liquid_void": {
    "path": "assets/tilesets/liquids/void.png",
    "tile": 64,

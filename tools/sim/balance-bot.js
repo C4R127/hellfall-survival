@@ -107,7 +107,7 @@
           const fx = p.x + Math.cos(a) * 46, fy = p.y + Math.sin(a) * 46;
           if (!map.isFreeCircle(fx, fy, p.r + 2)) continue;
           // el hielo solo incomoda; por una grieta se cruza si el peligro aprieta
-          const pool = !map.inToxic(fx, fy) ? 0 : map.poolKind.grip ? 0.3 : map.poolKind.portal ? (danger > 4 && p.hp > 30 && p.portalT <= 0 ? -0.6 : 1.5) : 1.5;
+          const pool = !map.inToxic(fx, fy) ? (HF.Pools.rising(map, fx, fy) ? 1 : 0) : map.poolKind.grip ? 0.3 : map.poolKind.portal ? (danger > 4 && p.hp > 30 && p.portalT <= 0 ? -0.6 : 1.5) : 1.5;
           const score = Math.cos(a - want) - pool;
           if (score > bestScore) { bestScore = score; bestA = a; }
         }

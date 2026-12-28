@@ -168,6 +168,7 @@
       if (!this.map || this.map.sector.id !== id) this.map = new HF.GameMap(id);
       else this.map.clearDecals();
       this.map.flowTile = -1;
+      HF.Pools.reset(this.map);
       const d = HF.SaveManager.data;
       if (!d.unlockedSectors.includes(id)) { d.unlockedSectors.push(id); HF.SaveManager.save(); }
       if (d.unlockedSectors.length >= 2) this.unlock('evac');
@@ -258,6 +259,7 @@
       this.boss = null;
       this.map.clearDecals();
       this.map.flowTile = -1;
+      HF.Pools.reset(this.map);
       this.run = this.freshRun();
       this.combo = 0; this.comboT = 0;
       this.pendingLevelUps = 0;
@@ -360,6 +362,7 @@
       if (this.state === 'playing') this.run.time += dt;
 
       map.updateFlow(p.x, p.y);
+      HF.Pools.update(dt, this);
       if (p.alive) p.update(dt);
 
       // rejilla espacial + auras de escudo
@@ -729,6 +732,7 @@
       const dp = p ? U.dist(x, y, p.x, p.y) : 0;
       this.shake(U.clamp(14 - dp / 60, 2, 14));
       HF.FX.explosion(x, y, R, o.energy ? 'energy' : 'fire');
+      HF.Pools.ignite(this, x, y, R * 0.6);
 
       const ed = o.enemyDmg ?? 1, killsBefore = this.run.kills;
       this.forEachEnemyInRadius(x, y, R, (e, d) => {
@@ -1142,11 +1146,13 @@
       const A = HF.Assets, t = this.time, map = this.map;
       // líquidos: cuatro fotogramas con desfase por charco
       for (const p of map.toxic) {
-        const f = p.frames[Math.floor(t * 4 + p.x) % p.frames.length];
-        if (p.x0 < v.x + v.w && p.y0 < v.y + v.h && p.x0 + f.width > v.x && p.y0 + f.height > v.y) ctx.drawImage(f, p.x0, p.y0);
+        const m = (p.high || p.r) + 10; // margen de su tamaño máximo
+        if (p.x + m < v.x || p.x - m > v.x + v.w || p.y + m < v.y || p.y - m > v.y + v.h) continue;
+        const k = HF.Pools.look(p), f = k.frames[Math.floor(t * 4 + p.x) % k.frames.length];
+        ctx.drawImage(f, k.x0, k.y0);
       }
       if (map.poolKind.pulse) this.renderPulse(ctx, v);
-      if (map.poolKind.portal) HF.Pools.render(ctx, this, v);
+      HF.Pools.render(ctx, this, v);
       // pantallas murales con texto que parpadea
       for (const s of map.wallScreens || []) {
         if (s.x < v.x - 20 || s.x > v.x + v.w || s.y < v.y - 20 || s.y > v.y + v.h) continue;

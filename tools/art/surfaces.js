@@ -243,6 +243,8 @@ function wallTile(styleName, mask, variant) {
 /* ================= LÍQUIDOS ANIMADOS ================= */
 const LIQUIDS = {
   toxic: ['#14300a', '#1e4a0c', '#2c6810', '#3e8a16', '#58b020', '#8ade3c'],
+  toxic_burn: ['#4a1004', '#8a2606', '#d04c0a', '#f8841a', '#ffb83c', '#fff0a0'],
+  toxic_spent: ['#0c0e0a', '#13160f', '#1a1e14', '#22271a', '#2c3220', '#3c442c'],
   magma: ['#3a0a04', '#7a1c06', '#b83a08', '#e8680e', '#ff9c28', '#ffdc70'],
   cryo: ['#12303e', '#1c4a60', '#2a6884', '#408cac', '#68b8d0', '#b8eef8'],
   rift: ['#1c0834', '#34105c', '#541c8c', '#7c34bc', '#b060f0', '#ecb8ff'],

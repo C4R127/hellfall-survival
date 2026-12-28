@@ -197,6 +197,7 @@
         const crit = Math.random() < s.crit;
         g.damageEnemy(cur, s.dmg * (crit ? p.critMult : 1) * (1 - i * 0.08), { crit, kx: 0, ky: 0, x: cur.x, y: cur.y, weapon: this.id, slow: 1.2 });
         HF.FX.zap(cur.x, cur.y);
+        HF.Pools.ignite(g, cur.x, cur.y);
         px = cur.x; py = cur.y;
         let next = null, nd = this.def.chainRange * this.def.chainRange;
         g.hash.query(px, py, this.def.chainRange, chainTmp);

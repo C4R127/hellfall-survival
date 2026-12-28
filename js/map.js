@@ -294,16 +294,26 @@
       this.canvas.getContext('2d').drawImage(c, 0, 0);
     }
 
-    /** Líquido animado: recorta la textura del sector con el contorno irregular del charco. */
+    /** Líquido animado del charco y su orilla oscura sobre el suelo. */
     buildPool(t, ctx) {
-      const liquid = HF.Assets.atlas('liquid_' + t.liquid), N = liquid.tile;
-      const R = t.r + 8, size = R * 2;
-      t.x0 = Math.round(t.x - R); t.y0 = Math.round(t.y - R);
+      if (!this.poolKind.tide) Object.assign(t, this.poolFrames(t, t.r, t.liquid, ctx));
+      HF.Pools.buildLooks(this, t);
+    }
+    /**
+     * Fotogramas de un charco de radio r: recorta la textura con un contorno irregular.
+     * shore: dónde va la orilla oscura (un contexto del suelo, o true para llevarla en los propios fotogramas).
+     */
+    poolFrames(t, r, liquidId, shore) {
+      const liquid = HF.Assets.atlas('liquid_' + liquidId), N = liquid.tile;
+      const R = Math.ceil(r) + 8, size = R * 2;
+      const x0 = Math.round(t.x - R), y0 = Math.round(t.y - R);
       const mask = U.makeCanvas(size, size), m = mask.getContext('2d');
       const rim = U.makeCanvas(size, size), q = rim.getContext('2d');
       for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-        const dx = x + 0.5 - R, dy = y + 0.5 - R, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
-        const edge = t.r * (0.8 + 0.12 * Math.sin(a * 5 + t.x) + 0.06 * Math.sin(a * 11));
+        const dx = x + 0.5 - R, dy = y + 0.5 - R, d = Math.hypot(dx, dy);
+        if (d > r + 6) continue;
+        const a = Math.atan2(dy, dx);
+        const edge = r * (0.8 + 0.12 * Math.sin(a * 5 + t.x) + 0.06 * Math.sin(a * 11));
         if (d < edge) {
           m.fillRect(x, y, 1, 1);
           // sombra que la orilla superior izquierda proyecta sobre el líquido (el hielo sobresale: canto iluminado)
@@ -314,12 +324,13 @@
           }
           if (e < 5 && dx + dy < 0) { q.fillStyle = e < 2.5 ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.28)'; q.fillRect(x, y, 1, 1); }
           else if (e < 1.5) { q.fillStyle = t.shine; q.fillRect(x, y, 1, 1); }
-        } else if (d < edge + 6) {
-          ctx.fillStyle = d < edge + 2 ? 'rgba(4,2,2,0.8)' : 'rgba(4,2,2,0.4)';
-          ctx.fillRect(t.x0 + x, t.y0 + y, 1, 1);
+        } else if (shore && d < edge + 6) {
+          const c = shore === true ? q : shore, ox = shore === true ? 0 : x0, oy = shore === true ? 0 : y0;
+          c.fillStyle = d < edge + 2 ? 'rgba(4,2,2,0.8)' : 'rgba(4,2,2,0.4)';
+          c.fillRect(ox + x, oy + y, 1, 1);
         }
       }
-      t.frames = Array.from({ length: liquid.frames }, (_, f) => {
+      const frames = Array.from({ length: liquid.frames }, (_, f) => {
         const c = U.makeCanvas(size, size), x = c.getContext('2d');
         for (let j = 0; j < size; j += N) for (let i = 0; i < size; i += N) x.drawImage(liquid.img, f * N, 0, N, N, i, j, N, N);
         x.globalCompositeOperation = 'destination-in';
@@ -328,6 +339,7 @@
         x.drawImage(rim, 0, 0);
         return c;
       });
+      return { frames, x0, y0 };
     }
 
     /** Minimapa: un píxel por tile. */
@@ -426,8 +438,9 @@
       }
       return true;
     }
+    /** Charco activo en ese punto (el gas consumido no cuenta). */
     poolAt(x, y) {
-      for (const t of this.toxic) if ((x - t.x) ** 2 + (y - t.y) ** 2 < (t.r * 0.85) ** 2) return t;
+      for (const t of this.toxic) if (t.gas !== 'spent' && (x - t.x) ** 2 + (y - t.y) ** 2 < (t.r * 0.85) ** 2) return t;
       return null;
     }
     /** 'on' = daña · 'warn' = a punto de activarse · 'off' = se puede cruzar. */
@@ -437,10 +450,7 @@
       const k = t % (p.on + p.off);
       return k >= p.off ? 'on' : k > p.off - 0.7 ? 'warn' : 'off';
     }
-    inToxic(x, y) {
-      for (const t of this.toxic) if ((x - t.x) ** 2 + (y - t.y) ** 2 < (t.r * 0.85) ** 2) return true;
-      return false;
-    }
+    inToxic(x, y) { return this.poolAt(x, y) !== null; }
   }
 
   GameMap.TILE = { FLOOR, WALL, CRATE, PILLAR, CONSOLE, GENERATOR, TERMINAL };

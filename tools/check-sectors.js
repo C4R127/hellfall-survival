@@ -37,6 +37,13 @@ for (const id of HF.SECTOR_ORDER) {
   if (g.inToxic(g.playerStart.x, g.playerStart.y)) bad('hay un charco en la salida del jugador');
   if (!g.stencils.length) bad('sin rótulo en el suelo');
 
+  // las mareas, en su punto más alto, no deben invadir muros ni objetos
+  const tide = HF.POOL_KINDS[S.pool] && HF.POOL_KINDS[S.pool].tide;
+  if (tide) for (const t of g.toxic) {
+    const R = t.r * tide.high;
+    for (let a = 0; a < 64; a++) if (g.solidAt(t.x + Math.cos(a / 64 * Math.PI * 2) * R, t.y + Math.sin(a / 64 * Math.PI * 2) * R)) { bad(`la marea del charco ${t.x / T},${t.y / T} llega a un muro u objeto`); break; }
+  }
+
   // pasos de una sola casilla en los muros: las criaturas grandes no caben
   const wall = (x, y) => g.tileAt(x, y) === 1, tight = [];
   for (let y = 2; y < 54; y++) for (let x = 2; x < 74; x++) {

@@ -256,7 +256,8 @@
         this.toxicT -= dt;
         if (this.toxicT <= 0) {
           this.toxicT = 0.35;
-          this.takeDamage(k.dps * 0.35, { env: true, iframes: 0, source: 'pool_map' });
+          const t = map.poolAt(this.x, this.y);
+          this.takeDamage(HF.Pools.dps(map, t) * 0.35, { env: true, iframes: 0, source: t.gas === 'burn' ? 'pool_fire' : 'pool_map' });
           g.particles.burst(this.x, this.y, 3, { type: 'dot', speed: [20, 60], life: [0.3, 0.6], size: [1, 2], color: k.bubble });
         }
       }

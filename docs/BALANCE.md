@@ -60,6 +60,18 @@ mismas semillas y el perfil medio (`skill: 0.5, fresh: true`):
 La dificultad se mantiene y ninguna oleada se atasca. En La Brecha los enemigos cruzan unas 34 veces por partida; el bot, solo una: las usa
 como salida de emergencia, así que no mide lo que puede aprovecharlas una persona.
 
+## Gas inflamable, mareas de escoria y más hielo
+
+Mismo método y perfil. Laboratorios y Criogenia con 10 partidas por versión; Fundición con 20, porque ya era el sector más duro del Acto I:
+
+| Sector | Daño recibido por partida | Duración media, oleadas 1–9 | Muertes |
+| --- | --- | --- | --- |
+| Laboratorios | 215 → 202 | 38 → 41 s | 1 → 0 |
+| Fundición | 305 → 325 | 44 → 45 s | 10 → 10 |
+| Criogenia (dos placas más) | 190 → 201 | 39 → 42 s | 0 → 0 |
+
+En la Fundición los charcos quitan lo mismo que antes (unos 9 de vida por partida).
+
 ## Pendiente
 
 Falta medir el Acto II con los mismos perfiles. Hasta ahora el bot solo ha comprobado que sus sectores y jefes funcionan, no que su

@@ -66,12 +66,13 @@
       arrive: [['varga', 'K-7, ¿me recibes? Estás en el Sector 7. Salen de las rejillas de ventilación: no te alejes de la terminal central.']],
       waves: {
         2: [['reyes', 'Aquí Atalaya, mando de superficie. Tu escuadra no responde. Sobrevive y mantén la señal activa.']],
+        3: [['varga', 'Ese gas verde es inflamable, K-7. Un disparo basta para prenderlo. Procura que estén dentro ellos, no tú.']],
         5: [['varga', 'Cada cinco oleadas la terminal recibe suministros del montacargas. Úsala.']],
         7: [['varga', 'Los Errantes eran personal del laboratorio. No dudes. Ellos ya no pueden.']],
       },
     },
     foundry: {
-      arrive: [['varga', 'La Fundición. No pises la escoria: atraviesa las botas en segundos.']],
+      arrive: [['varga', 'La Fundición. La escoria sube y baja por mareas: cuando el borde se encienda, apártate.']],
       waves: {
         2: [['reyes', 'Detecto artillería en tu sector. Algo está usando los hornos para fabricar munición.']],
         6: [['varga', 'VULCANO-3 sigue encendido. Si la anomalía lo controla, ya sé de dónde salen los Colosos.']],

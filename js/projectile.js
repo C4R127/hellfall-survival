@@ -61,6 +61,8 @@
         } else if (this.checkPlayer(g)) return false;
       }
 
+      if (this.owner === 'player') HF.Pools.ignite(g, this.x, this.y);
+
       // estelas (solo visuales)
       if (this.type === 'rocket' || this.type === 'plasma' || this.type === 'orb' || this.type === 'rift') {
         this.trailT -= dt;

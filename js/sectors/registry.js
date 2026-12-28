@@ -14,7 +14,7 @@
   /**
    * def = {
    *   id, act, code, name, desc            identificación y textos del menú
-   *   hazard: { id, name, dps, slow, bubble, light, shine, tip?, pulse?: {on, off}, grip?, portal? }   charcos (grip y portal: ver pools.js)
+   *   hazard: { id, name, dps, slow, bubble, light, shine, tip?, pulse?: {on, off}, grip?, portal?, gas?, tide? }   charcos (mecánicas propias: ver pools.js)
    *   fauna: [tipos]                       criaturas frecuentes (ver EARLY en waveManager.js)
    *   layout(B), zone(tx, ty), wall(tx, ty), floors, nearWall, poolFloor, props, pipes?
    *   accent, lamp, darkness, seed

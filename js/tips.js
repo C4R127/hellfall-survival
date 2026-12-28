@@ -63,7 +63,17 @@
     {
       id: 'pool', icon: 'danger', title: 'SUELO PELIGROSO', dur: 7,
       text: (g) => `<b>${g.map.poolKind.name}</b>: ${g.map.poolKind.tip || 'hace daño y te frena mientras estés dentro. Sal cuanto antes.'}`,
-      when: (g, p) => g.map.poolKind.dps > 0 && g.map.inToxic(p.x, p.y),
+      when: (g, p) => g.map.poolKind.dps > 0 && !g.map.poolKind.gas && !g.map.poolKind.tide && g.map.inToxic(p.x, p.y),
+    },
+    {
+      id: 'gas', icon: 'danger', title: 'GAS INFLAMABLE', dur: 10,
+      text: () => 'Daña y frena, pero un disparo o una explosión lo prende. Atrae enemigos dentro y préndelo: quema a todos, también a ti. Luego queda limpio unos segundos.',
+      when: (g, p) => g.map.poolKind.gas && g.map.toxic.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.r + 90),
+    },
+    {
+      id: 'tide', icon: 'danger', title: 'MAREAS DE ESCORIA', dur: 9,
+      text: () => 'La escoria sube y baja. El círculo encendido marca hasta dónde va a llegar: apártate, y cruza cuando se retire.',
+      when: (g, p) => g.map.poolKind.tide && g.map.toxic.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.high + 60),
     },
     {
       id: 'ice', icon: 'up_speed', title: 'HIELO', dur: 9,
