@@ -7,6 +7,7 @@
  *   BalanceBot.run({ sector: 's7', maxWave: 40, skill: 1 })  → métricas
  *
  * skill (0..1) controla reflejos: precisión, frecuencia de esquiva y uso del dash.
+ * maxMinutes: límite de tiempo de juego por partida (60). Un recorrido por los dos actos necesita más.
  * tree: 'full' compra todo el árbol de mejoras; power: 'flame' | 'cryo' | 'turret' equipa ese poder.
  * No modifica el guardado: durante la simulación SaveManager.save queda anulado.
  */
@@ -224,7 +225,7 @@
         };
         const p0 = () => g.player;
         let lastHp = p0().hp + p0().armor;
-        const MAX_FRAMES = 60 * 60 * 60;
+        const MAX_FRAMES = 60 * 60 * (opts.maxMinutes ?? 60);
         const yieldNow = () => new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); });
         while (frames++ < MAX_FRAMES) {
           if (frames % 2000 === 0) { this.status = { wave: g.waves.wave, frames }; await yieldNow(); }

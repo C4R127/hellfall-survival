@@ -86,7 +86,7 @@ Sin nada comprado, el juego es idéntico al anterior (misma partida del bot, fot
 | Árbol + Criopulso | 3265 | 349 |
 | Árbol + Torreta | 3265 | 299 |
 
-La primera versión de la Llamarada lo dejaba en 216 y el Criopulso en 513: se bajó el daño de la Llamarada (22 → 14 por golpe) y de la
+La primera versión de la Llamarada lo dejaba en 216 y el Criopulso en 513: se bajó la Llamarada (22 → 14 por golpe, quemadura 18 → 10 y recarga 14 → 18 s) y el daño de la
 Torreta (12 → 10), y se acortó la recarga del Criopulso (18 → 15 s).
 
 **Con el primer poder recién desbloqueado.** 10 partidas de 10 oleadas en la Fundición, el sector más duro del Acto I:
@@ -112,10 +112,46 @@ Partidas de 10 oleadas (`skill: 0.5, fresh: true`) antes y después; 10 por vers
 La primera versión del vacío quitaba 143 de vida por partida: se bajó su daño (15 → 9 por segundo) y su tirón, y el bot aprendió a
 contrarrestarlo. El bot no se esconde en la estática ni quema cultivos a propósito, así que no mide ese provecho.
 
+## Partidas completas y Acto II
+
+37 partidas desde la oleada 1, atravesando los sectores en orden (`maxWave: 80, maxMinutes: 150`). «Progreso» lleva todas las armas, unas
+2–3 mejoras de cada en los primeros pasos del árbol y el Criopulso. «Veterano», el árbol completo y la Llamarada.
+
+| Perfil | Partidas | Muere en Acto I | Llega al Acto II | Lo termina |
+| --- | --- | --- | --- | --- |
+| Novato, sin mejoras (`skill 0.5`) | 10 | 10 (7 en la Fundición) | 0 | 0 |
+| Medio, sin mejoras (`skill 0.8`) | 9 | 9 (5 en la Fundición) | 0 | 0 |
+| Progreso (`skill 0.5`) | 13 | 7 | 6 | 0 (5 mueren en Cuarentena) |
+| Veterano (`skill 0.8`) | 5 | 0 | 5 | 2 (2 mueren; 1 se cortó en la oleada 68) |
+
+No se cuentan 4 partidas que el límite de tiempo de la medición cortó a medias (3 de veterano y 1 de progreso).
+
+**Daño recibido por oleada normal y pelea con el jefe**, perfil veterano:
+
+| Sector | Oleadas | Daño por oleada | Jefe: duración | Jefe: daño |
+| --- | --- | --- | --- | --- |
+| Laboratorios | 1–9 | 2 | 41 s | 9 |
+| Fundición | 11–19 | 31 | 43 s | 34 |
+| Criogenia | 21–29 | 32 | 29 s | 15 |
+| La Brecha | 31–39 | 57 | 29 s | 18 |
+| Cuarentena | 41–49 | 107 | 43 s | 31 |
+| Cisterna | 51–59 | 113 | 29 s | 37 |
+| Atalaya | 61–69 | 182 | 48 s | 45 |
+| Umbral | 71–79 | 227 | 41 s | 141 |
+
+Conclusiones:
+
+- **La dificultad la marca el número de oleada, no el sector.** Con las mismas 6 partidas guardadas en la oleada 40 (perfil progreso, dos veces
+  cada una), el daño por oleada es 248 en Cuarentena, 246 en Laboratorios, 238 en la Cisterna y 241 en La Brecha.
+- **Los jefes son un respiro.** Desde Criogenia su pelea quita menos que una oleada normal: el daño del jugador crece mucho más que su vida
+  (+4 % por oleada). Prueba en una copia con +9 %: 45 → 54 s en Cuarentena, 31 → 51 s en Atalaya y 42 → 61 s en Umbral, sin más muertes.
+- **Las monedas sobran.** El veterano entra en Cuarentena con unas 4.800 sin gastar y en Umbral con unas 22.000.
+- **Tus propias explosiones** son la primera fuente de daño en el Acto II, pero unos dos tercios son cohetes que el bot dispara demasiado
+  cerca. Es un defecto del bot más que del juego.
+
+Muestra pequeña, sobre todo en los dos últimos sectores (5 y 3 partidas): sirve para ver tendencias, no diferencias finas.
+
 ## Pendiente
 
-El Acto II solo se ha medido empezando en cada sector desde la oleada 1. Falta medirlo llegando desde el Acto I, con el arsenal y la
-dificultad de las oleadas 41 en adelante.
-
-La economía final sigue dejando monedas de sobra en partidas muy largas. Además, conviene validar estas cifras jugando
-de verdad: el bot es mejor esquivando que una persona.
+La economía final deja monedas de sobra en partidas muy largas. Además, conviene validar estas cifras jugando de verdad: el bot es mejor
+esquivando que una persona.
