@@ -15,7 +15,7 @@
   const U = HF.U;
   const $ = (id) => document.getElementById(id);
   const VERSION = 'coop-2';                       // debe coincidir en los dos: cámbiala si cambian los mensajes
-  const RULES = { crowd: 1.35, bossHp: 1.5, down: 20, revive: 3, reviveR: 46, cards: 20, shop: 60 };
+  const RULES = { crowd: 1.35, crowdLate: 1.7, bossHp: 1.5, down: 20, revive: 3, reviveR: 46, cards: 20, shop: 60 };
   const BOSS_ID = 65535;
   const PROJ = ['bullet', 'pellet', 'plasma', 'rocket', 'grenade', 'acid', 'orb', 'rift', 'boss'];
   const STATES = ['idle', 'hurt', 'chase', 'search', 'latched', 'attack'];
@@ -31,6 +31,8 @@
 
   const Coop = {
     RULES,
+    /** Enemigos extra en la oleada n: igual hasta la 20 y creciendo hasta el Acto II. */
+    crowd(n) { return U.lerp(RULES.crowd, Math.max(RULES.crowd, RULES.crowdLate), U.clamp((n - 20) / 21, 0, 1)); },
     role: null,        // null | 'host' | 'guest'
     linked: false,     // hay alguien al otro lado
     out: [], shots: [], drops: [], dangers: [],
@@ -562,17 +564,16 @@
       const g = this.g, m = g.mate, PX = HF.PX;
       if (!m) return;
       const x = Math.round(m.x), y = Math.round(m.y);
-      lc.fillStyle = '#7ff6ff';
       if (m.alive) {
         const w = 26;
         lc.fillStyle = '#05040a'; lc.fillRect(x - w / 2 - 1, y - 31, w + 2, 5);
-        lc.fillStyle = '#7ff6ff'; lc.fillRect(x - w / 2, y - 30, Math.max(1, Math.round(w * U.clamp(m.hp / m.maxHp, 0, 1))), 3);
+        lc.fillStyle = '#ffd04a'; lc.fillRect(x - w / 2, y - 30, Math.max(1, Math.round(w * U.clamp(m.hp / m.maxHp, 0, 1))), 3);
         return;
       }
       if (m.down <= 0) return;
       // caído: círculo donde hay que ponerse y progreso
       const blink = Math.floor(g.time * 4) % 2;
-      lc.fillStyle = blink ? '#7ff6ff' : '#ff5a4a';
+      lc.fillStyle = blink ? '#ffd04a' : '#ff5a4a';
       PX.ring(lc, x, y, RULES.reviveR, 2);
       if (this.reviveT > 0) { lc.fillStyle = '#7affc8'; const n = 40, k = Math.round(n * this.reviveT / RULES.revive); for (let i = 0; i < k; i++) { const a = -Math.PI / 2 + i / n * U.TAU; lc.fillRect(Math.round(x + Math.cos(a) * 34) - 2, Math.round(y + Math.sin(a) * 34) - 2, 4, 4); } }
     },
@@ -581,7 +582,7 @@
       const g = this.g, m = g.mate, v = g.view;
       if (!m || (m.x > v.x && m.x < v.x + v.w && m.y > v.y && m.y < v.y + v.h)) return;
       const a = U.angleTo(v.x + v.w / 2, v.y + v.h / 2, m.x, m.y), p = HF.Danger.edge(g, a), x = Math.round(p.x), y = Math.round(p.y);
-      const c = m.alive || Math.floor(g.time * 4) % 2 ? '#7ff6ff' : '#ff5a4a';
+      const c = m.alive || Math.floor(g.time * 4) % 2 ? '#ffd04a' : '#ff5a4a';
       for (const [s, col] of [[13, '#05040a'], [9, c]]) {
         lc.fillStyle = col;
         for (let k = 0; k < s; k++) { const w = (s - k) * 0.8, cx = x + Math.cos(a) * (k - 4), cy = y + Math.sin(a) * (k - 4); PX_line(lc, cx - Math.sin(a) * w * 0.6, cy + Math.cos(a) * w * 0.6, cx + Math.sin(a) * w * 0.6, cy - Math.cos(a) * w * 0.6); }

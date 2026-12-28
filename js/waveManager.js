@@ -97,7 +97,9 @@
         for (const t in w) add(t, (budget * (w[t] / total)) / cost[t]);
       }
 
-      if (this.g.mate) for (const t in counts) counts[t] = Math.round(counts[t] * HF.Coop.RULES.crowd);
+      // en cooperativo hay más enemigos; al crecer con las oleadas también aparecen más deprisa, para no alargarlas
+      const crowd = this.g.mate ? HF.Coop.crowd(n) : 1, rush = this.g.mate ? crowd / HF.Coop.RULES.crowd : 1;
+      if (crowd > 1) for (const t in counts) counts[t] = Math.round(counts[t] * crowd);
       const list = [];
       for (const t in counts) for (let i = 0; i < counts[t]; i++) list.push(t);
       U.shuffle(list);
@@ -109,8 +111,8 @@
         n, isBoss, mods, elite, list,
         total: list.length + (isBoss ? 1 : 0),
         interval: Math.max(0.8, 2.2 - n * 0.07),
-        group: Math.min(8, 3 + Math.floor(n / 2.5)),
-        maxAlive: Math.min(80, 28 + n * 3) + (this.g.mate ? 15 : 0),
+        group: Math.round(Math.min(8, 3 + Math.floor(n / 2.5)) * rush),
+        maxAlive: Math.min(80, 28 + n * 3) + (this.g.mate ? Math.round(15 + 95 * (rush - 1)) : 0),
         patterns: n < 3 ? ['groups', 'frontal'] : n < 6 ? ['groups', 'frontal', 'lateral', 'circular'] : ['groups', 'frontal', 'lateral', 'circular', 'surround', 'combined'],
       };
     }

@@ -442,12 +442,14 @@
     }
 
     /* ---------------- presentación ---------------- */
+    /** El compañero lleva otro uniforme para no confundiros. */
+    get skin() { return this.isMate ? 'mate' : 'player'; }
     /** Actualiza los animadores (capa visual; no modifica la lógica). */
     animate(dt) {
       if (!this.legsAnim) { this.legsAnim = new HF.Animator(); this.torsoAnim = new HF.Animator(); this.deathAnim = new HF.Animator(); this.legDir = 2; }
       const A = HF.Assets;
       if (!this.alive) {
-        this.deathAnim.set('player_death', 'death');
+        this.deathAnim.set(this.skin + '_death', 'death');
         this.deathAnim.update(dt);
         return;
       }
@@ -455,10 +457,10 @@
       const sprinting = sp > this.speed * 1.15;
       if (sp > 25) this.legDir = A.dirIndex(Math.atan2(this.vy, this.vx), 8);
       else this.legDir = A.dirIndex(this.angle, 8);
-      this.legsAnim.set('player_legs', sp > 25 ? (sprinting ? 'run' : 'walk') : 'idle');
+      this.legsAnim.set(this.skin + '_legs', sp > 25 ? (sprinting ? 'run' : 'walk') : 'idle');
       this.legsAnim.update(dt, sp > 25 ? Math.min(1.6, sp / this.speed) : 1);
 
-      const sheet = 'player_' + this.current, w = this.weapon;
+      const sheet = this.skin + '_' + this.current, w = this.weapon;
       this.shootT = Math.max(0, (this.shootT || 0) - dt);
       if (this.hurtFlash > 0.08) { this.torsoAnim.set(sheet, 'hurt'); }
       else if (w.reloading) { this.torsoAnim.set(sheet, 'reload'); this.torsoAnim.progress(1 - w.reloadT / w.reloadMax); }

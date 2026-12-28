@@ -66,18 +66,21 @@ const mine = (models) => Object.keys(models).filter((_, i) => i % shards === sha
 const SECTIONS = {
 /* ======================= PROTAGONISTA ======================= */
 player() {
-buildSheet('player_legs', 'sprites/player/legs.png', 8, 32, 32,
+// el compañero del cooperativo usa las mismas hojas con otro uniforme
+for (const [id, dir, dress] of [['player', 'sprites/player/', (p) => p], ['mate', 'sprites/player/mate/', PL.mateSuit]]) {
+buildSheet(id + '_legs', dir + 'legs.png', 8, 32, 32,
   { idle: { frames: 1, fps: 1, loop: true }, walk: { frames: 6, fps: 11, loop: true }, run: { frames: 6, fps: 15, loop: true } },
-  (c, a, f) => render(PL.legs(a, f), { w: 32, h: 32, angle: dirAngle(c, 8) }));
+  (c, a, f) => render(dress(PL.legs(a, f)), { w: 32, h: 32, angle: dirAngle(c, 8) }));
 for (const w of Object.keys(PL.WEAPONS)) {
   const W = PL.WEAPONS[w]();
-  buildSheet('player_' + w, `sprites/player/torso_${w}.png`, 32, 48, 48,
+  buildSheet(id + '_' + w, `${dir}torso_${w}.png`, 32, 48, 48,
     { idle: { frames: 2, fps: 1.6, loop: true }, shoot: { frames: 2, fps: 22, loop: false }, reload: { frames: 4, fps: 6, loop: false }, hurt: { frames: 1, fps: 1, loop: false } },
-    (c, a, f) => render(PL.torso(w, a, f), { w: 48, h: 48, angle: dirAngle(c, 32) }),
+    (c, a, f) => render(dress(PL.torso(w, a, f)), { w: 48, h: 48, angle: dirAngle(c, 32) }),
     { muzzle: W.muzzle });
 }
-buildSheet('player_death', 'sprites/player/death.png', 8, 48, 48, { death: { frames: PL.DEATH_FRAMES, fps: 10, loop: false } },
-  (c, a, f) => render(PL.death(f), { w: 48, h: 48, angle: dirAngle(c, 8) }));
+buildSheet(id + '_death', dir + 'death.png', 8, 48, 48, { death: { frames: PL.DEATH_FRAMES, fps: 10, loop: false } },
+  (c, a, f) => render(dress(PL.death(f)), { w: 48, h: 48, angle: dirAngle(c, 8) }));
+}
 },
 
 /* ======================= ENEMIGOS ======================= */

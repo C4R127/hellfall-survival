@@ -206,4 +206,10 @@ function death(f) {
   ];
 }
 
-module.exports = { WEAPONS, POSES, LEG_ANIMS, DEATH_FRAMES, torso, legs, death };
+/** Uniforme del compañero en cooperativo: mismo modelo, blindaje dorado en vez de azul. */
+const MATE_ARMOR = ['#3a2604', '#6e4a08', '#a8760e', '#dca01c', '#ffc83a', '#ffeca0'];
+const MATE_HELMET = ['#2e1e06', '#5a3c0a', '#8e6210', '#c48a18', '#f4b830', '#ffe48a'];
+const MATE_RAMPS = new Map([[C.armor, MATE_ARMOR], [C.armorLight, MATE_ARMOR], [C.helmet, MATE_HELMET]]);
+const mateSuit = (prims) => prims.map((p) => (MATE_RAMPS.has(p.ramp) ? { ...p, ramp: MATE_RAMPS.get(p.ramp) } : p));
+
+module.exports = { mateSuit, WEAPONS, POSES, LEG_ANIMS, DEATH_FRAMES, torso, legs, death };

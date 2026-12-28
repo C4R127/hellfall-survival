@@ -1945,6 +1945,274 @@
     }
    }
   },
+  "mate_death": {
+   "path": "assets/sprites/player/mate/death.png",
+   "fw": 48,
+   "fh": 48,
+   "dirs": 8,
+   "anims": {
+    "death": {
+     "row": 0,
+     "frames": 8,
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "mate_launcher": {
+   "path": "assets/sprites/player/mate/torso_launcher.png",
+   "fw": 48,
+   "fh": 48,
+   "dirs": 32,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 1.6,
+     "loop": true
+    },
+    "shoot": {
+     "row": 2,
+     "frames": 2,
+     "fps": 22,
+     "loop": false
+    },
+    "reload": {
+     "row": 4,
+     "frames": 4,
+     "fps": 6,
+     "loop": false
+    },
+    "hurt": {
+     "row": 8,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    }
+   },
+   "meta": {
+    "muzzle": [
+     21,
+     3.6
+    ]
+   }
+  },
+  "mate_legs": {
+   "path": "assets/sprites/player/mate/legs.png",
+   "fw": 32,
+   "fh": 32,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1,
+     "loop": true
+    },
+    "walk": {
+     "row": 1,
+     "frames": 6,
+     "fps": 11,
+     "loop": true
+    },
+    "run": {
+     "row": 7,
+     "frames": 6,
+     "fps": 15,
+     "loop": true
+    }
+   }
+  },
+  "mate_pistol": {
+   "path": "assets/sprites/player/mate/torso_pistol.png",
+   "fw": 48,
+   "fh": 48,
+   "dirs": 32,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 1.6,
+     "loop": true
+    },
+    "shoot": {
+     "row": 2,
+     "frames": 2,
+     "fps": 22,
+     "loop": false
+    },
+    "reload": {
+     "row": 4,
+     "frames": 4,
+     "fps": 6,
+     "loop": false
+    },
+    "hurt": {
+     "row": 8,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    }
+   },
+   "meta": {
+    "muzzle": [
+     15,
+     1.6
+    ]
+   }
+  },
+  "mate_plasma": {
+   "path": "assets/sprites/player/mate/torso_plasma.png",
+   "fw": 48,
+   "fh": 48,
+   "dirs": 32,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 1.6,
+     "loop": true
+    },
+    "shoot": {
+     "row": 2,
+     "frames": 2,
+     "fps": 22,
+     "loop": false
+    },
+    "reload": {
+     "row": 4,
+     "frames": 4,
+     "fps": 6,
+     "loop": false
+    },
+    "hurt": {
+     "row": 8,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    }
+   },
+   "meta": {
+    "muzzle": [
+     21.5,
+     1.8
+    ]
+   }
+  },
+  "mate_rifle": {
+   "path": "assets/sprites/player/mate/torso_rifle.png",
+   "fw": 48,
+   "fh": 48,
+   "dirs": 32,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 1.6,
+     "loop": true
+    },
+    "shoot": {
+     "row": 2,
+     "frames": 2,
+     "fps": 22,
+     "loop": false
+    },
+    "reload": {
+     "row": 4,
+     "frames": 4,
+     "fps": 6,
+     "loop": false
+    },
+    "hurt": {
+     "row": 8,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    }
+   },
+   "meta": {
+    "muzzle": [
+     23.5,
+     1.8
+    ]
+   }
+  },
+  "mate_shotgun": {
+   "path": "assets/sprites/player/mate/torso_shotgun.png",
+   "fw": 48,
+   "fh": 48,
+   "dirs": 32,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 1.6,
+     "loop": true
+    },
+    "shoot": {
+     "row": 2,
+     "frames": 2,
+     "fps": 22,
+     "loop": false
+    },
+    "reload": {
+     "row": 4,
+     "frames": 4,
+     "fps": 6,
+     "loop": false
+    },
+    "hurt": {
+     "row": 8,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    }
+   },
+   "meta": {
+    "muzzle": [
+     22,
+     1.4
+    ]
+   }
+  },
+  "mate_tesla": {
+   "path": "assets/sprites/player/mate/torso_tesla.png",
+   "fw": 48,
+   "fh": 48,
+   "dirs": 32,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 1.6,
+     "loop": true
+    },
+    "shoot": {
+     "row": 2,
+     "frames": 2,
+     "fps": 22,
+     "loop": false
+    },
+    "reload": {
+     "row": 4,
+     "frames": 4,
+     "fps": 6,
+     "loop": false
+    },
+    "hurt": {
+     "row": 8,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    }
+   },
+   "meta": {
+    "muzzle": [
+     22.5,
+     1.8
+    ]
+   }
+  },
   "muzzle_electric": {
    "path": "assets/sprites/effects/muzzle_electric.png",
    "fw": 28,
