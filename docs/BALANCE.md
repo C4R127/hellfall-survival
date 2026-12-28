@@ -168,8 +168,22 @@ Dos bots (`skill: 0.5`, sin mejoras) en dos navegadores conectados por la red, d
 | +50 % · +60 % | 5 | 2 |
 | **+35 % · +50 %** (elegido) | 6 | 6 |
 
-Entre las dos pruebas el bot también aprendió a despejar antes de reanimar, así que la mejora no se debe solo a los números. En los demás
-sectores se ha comprobado que los ocho jefes funcionan en los dos ordenadores, no su dificultad para dos.
+Entre las dos pruebas el bot también aprendió a despejar antes de reanimar, así que la mejora no se debe solo a los números.
+
+**Sectores siguientes.** Las mismas partidas guardadas a la entrada de cada sector, con uno o dos bots. Con un +35 % fijo, dos lo superaban casi
+todo, así que desde la oleada 21 los enemigos extra crecen hasta un +70 % en la 41 y el ritmo de aparición y el máximo simultáneo suben a la vez:
+
+| Sector (mejoras) | Uno solo | Dos, +35 % | Dos, +35 → 70 % | Daño por oleada a cada uno: solo · +35 % · ahora |
+| --- | --- | --- | --- | --- |
+| Criogenia (parciales) | 7/12 | 6/6 | 6/6 | 125 · 65 · 67 |
+| La Brecha (parciales) | 4/8 | 6/6 | 6/6 | 169 · 91 · 108 |
+| Cuarentena (parciales) | 3/12 | 5/6 | 3/6 | 248 · 112 · 184 |
+| Cuarentena (árbol completo) | 8/8 | 5/5 | 5/5 | 110 · 47 · 84 |
+| Cisterna (árbol completo) | 8/8 | 5/5 | 5/5 | 129 · 54 · 94 |
+| Atalaya (árbol completo) | 5/5 | 5/5 | 5/5 | 168 · 99 · 127 |
+| Umbral (árbol completo) | 6/6 | 5/6 | 3/6 | 216 · 145 · 197 |
+
+La duración de las oleadas no cambia (como mucho, 6 s más). Los bots esquivan mejor que una persona y no se pierden de vista.
 
 ## Pendiente
 

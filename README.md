@@ -45,6 +45,7 @@ Para dos jugadores, cada uno en su ordenador y con la misma versión del juego:
 2. El otro abre **COOPERATIVO**, escribe el código y pulsa **UNIRSE**. No hay otra forma de entrar.
 3. Quien creó la sala elige sector.
 
+- Te ves de azul y a tu compañero con armadura dorada. Hay más enemigos que en solitario, y cada vez más a partir del tercer sector.
 - Si uno cae, el otro tiene 20 s para reanimarlo quedándose 3 s a su lado; si no, vuelve en la siguiente oleada. La partida acaba si caéis los dos.
 - La experiencia, las monedas, las cajas de armas y los registros cuentan para ambos. No hay fuego amigo.
 - Las cartas (20 s) y la terminal (60 s) detienen el juego para los dos. Cada uno usa su árbol, su poder y gana sus núcleos.
