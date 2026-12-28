@@ -30,3 +30,12 @@
 - **Fundición · mareas de escoria.** Los charcos crecen y encogen por turnos. Antes de subir se marca el borde al que llegarán. Como hasta ahora, solo dañan al jugador.
 - **Criogenia:** dos placas más junto al centro, en diagonal, sin tocar la terminal ni la salida.
 - **Límite:** la Fundición ya era el sector más duro del Acto I; las mareas no deben hacerla más difícil.
+
+## Tercer bloque (aprobado): escoria para todos y Acto II
+
+- **Fundición:** la escoria también daña a los enemigos. La Forja es inmune: está hecha de ella.
+- **Cuarentena · cultivo vivo.** Cura a los enemigos de dentro, y los heridos cercanos se refugian en él una vez. Las balas no lo afectan; las explosiones y la Llamarada lo queman 3 s y queda calcinado 14 s.
+- **Atalaya · estática.** Deja de dañar. Dentro no hay minimapa ni flechas y se anda más lento, pero ni los Artilleros ni los proyectiles rastreadores localizan al jugador.
+- **Umbral · vacío.** Atrae a jugador y enemigos, curva los proyectiles de todos y se traga los que llegan al centro, que daña. Andando se puede salir y el dash escapa siempre.
+- **Jefes:** no se curan ni sufren estos peligros, salvo el fuego del cultivo y el del gas.
+- La Cisterna ya tenía mecánica propia (pulsos eléctricos) y no cambia.

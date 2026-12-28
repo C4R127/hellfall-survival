@@ -82,6 +82,9 @@
       }
       if (map.poolKind.dps && map.inToxic(p.x, p.y)) { const t = map.poolAt(p.x, p.y); const dx = p.x - t.x, dy = p.y - t.y, d = Math.hypot(dx, dy) || 1; tx += dx / d * 3; ty += dy / d * 3; danger += 3; }
 
+      const well = map.poolKind.well && HF.Pools.wellAt(map, p.x, p.y);
+      if (well) { tx -= Math.cos(well.a) * (0.6 + well.f * 2); ty -= Math.sin(well.a) * (0.6 + well.f * 2); danger += well.f; } // contrarresta el tirón
+
       // ---------- objetivos (recoger objetos útiles cuando es seguro) ----------
       if (danger < 1.2) {
         let best = null, bd = 1e9;
@@ -108,7 +111,7 @@
           const fx = p.x + Math.cos(a) * 46, fy = p.y + Math.sin(a) * 46;
           if (!map.isFreeCircle(fx, fy, p.r + 2)) continue;
           // el hielo solo incomoda; por una grieta se cruza si el peligro aprieta
-          const pool = !map.inToxic(fx, fy) ? (HF.Pools.rising(map, fx, fy) ? 1 : 0) : map.poolKind.grip ? 0.3 : map.poolKind.portal ? (danger > 4 && p.hp > 30 && p.portalT <= 0 ? -0.6 : 1.5) : 1.5;
+          const pool = !map.inToxic(fx, fy) ? (HF.Pools.rising(map, fx, fy) ? 1 : map.poolKind.well && HF.Pools.wellAt(map, fx, fy) ? 0.4 : 0) : map.poolKind.grip || map.poolKind.jam ? 0.3 : map.poolKind.portal ? (danger > 4 && p.hp > 30 && p.portalT <= 0 ? -0.6 : 1.5) : 1.5;
           const score = Math.cos(a - want) - pool;
           if (score > bestScore) { bestScore = score; bestA = a; }
         }

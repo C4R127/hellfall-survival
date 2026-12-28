@@ -445,6 +445,12 @@
       const k = cw / m.pw;
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, cw, ch);
+      if (g.player.jammed) { // estática: sin señal
+        const rnd = U.mulberry32(Math.floor(g.time * (g.settings.reduceFlash ? 2 : 12)));
+        ctx.fillStyle = '#101014'; ctx.fillRect(0, 0, cw, ch);
+        for (let i = 0; i < 260; i++) { const c = 60 + Math.floor(rnd() * 140); ctx.fillStyle = `rgb(${c},${c},${c + 8})`; ctx.fillRect(Math.floor(rnd() * cw), Math.floor(rnd() * ch), 2 + Math.floor(rnd() * 14), 2); }
+        return;
+      }
       ctx.drawImage(m.mini, 0, 0, cw, ch);
       for (const t of m.toxic) {
         const r = Math.round(t.r * k), x = Math.round(t.x * k), y = Math.round(t.y * k);

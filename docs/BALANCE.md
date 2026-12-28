@@ -98,10 +98,24 @@ Torreta (12 → 10), y se acortó la recarga del Criopulso (18 → 15 s).
 | Criopulso | 315 | 3 |
 | Torreta | 245 | 3 |
 
+## Escoria para todos y peligros del Acto II
+
+Partidas de 10 oleadas (`skill: 0.5, fresh: true`) antes y después; 10 por versión, y 20 en Cuarentena:
+
+| Sector | Daño recibido por partida | Duración media, oleadas 1–9 | Muertes |
+| --- | --- | --- | --- |
+| Fundición (la escoria quema a los enemigos) | 318 → 327 | 45 → 45 s | 6 → 4 |
+| Cuarentena (cultivo) | 285 → 275 | 49 → 50 s | 6 → 6 |
+| Atalaya (estática) | 291 → 304 | 51 → 51 s | 1 → 0 |
+| Umbral (vacío) | 207 → 211 | 45 → 46 s | 0 → 1 |
+
+La primera versión del vacío quitaba 143 de vida por partida: se bajó su daño (15 → 9 por segundo) y su tirón, y el bot aprendió a
+contrarrestarlo. El bot no se esconde en la estática ni quema cultivos a propósito, así que no mide ese provecho.
+
 ## Pendiente
 
-Falta medir el Acto II con los mismos perfiles. Hasta ahora el bot solo ha comprobado que sus sectores y jefes funcionan, no que su
-dificultad sea la adecuada.
+El Acto II solo se ha medido empezando en cada sector desde la oleada 1. Falta medirlo llegando desde el Acto I, con el arsenal y la
+dificultad de las oleadas 41 en adelante.
 
 La economía final sigue dejando monedas de sobra en partidas muy largas. Además, conviene validar estas cifras jugando
 de verdad: el bot es mejor esquivando que una persona.

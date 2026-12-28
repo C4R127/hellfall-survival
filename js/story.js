@@ -75,6 +75,7 @@
       arrive: [['varga', 'La Fundición. La escoria sube y baja por mareas: cuando el borde se encienda, apártate.']],
       waves: {
         2: [['reyes', 'Detecto artillería en tu sector. Algo está usando los hornos para fabricar munición.']],
+        4: [['varga', 'La escoria no distingue, K-7. Si los llevas hasta un charco, arderán igual que tú.']],
         6: [['varga', 'VULCANO-3 sigue encendido. Si la anomalía lo controla, ya sé de dónde salen los Colosos.']],
       },
     },

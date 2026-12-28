@@ -134,7 +134,7 @@
     render(lc, g) {
       const p = g.player;
       if (!p || !p.alive || (g.state !== 'playing' && g.state !== 'paused')) return;
-      if (g.settings.arrows !== false) this.renderArrows(lc, g);
+      if (g.settings.arrows !== false && !p.jammed) this.renderArrows(lc, g);
       if (g.settings.hitDir !== false) this.renderHits(lc, g);
     },
     /** Punto del borde para un ángulo: elipse algo hundida en las diagonales, donde están los paneles del HUD. */

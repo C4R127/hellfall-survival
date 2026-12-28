@@ -124,7 +124,8 @@
       this.summons = 0;
       this.stuckT = 0;
       this.portalT = 0;       // espera para volver a cruzar una grieta
-      this.portalGoal = null; // grieta por la que vio irse al jugador
+      this.goal = null;       // punto al que va antes que al jugador: una grieta o un cultivo { x, y, t }
+      this.sheltered = false; // ya se ha refugiado una vez en un cultivo
       this.openT = 0;    // Baluarte: tiempo con el escudo apartado
       this.blockT = 0;
       this.guardHp = this.maxHp * 0.6;
@@ -170,7 +171,7 @@
       let mvx = 0, mvy = 0, face = null;
 
       const chaseDir = () => {
-        if (this.portalGoal) return U.angleTo(this.x, this.y, this.portalGoal.x, this.portalGoal.y);
+        if (this.goal) return U.angleTo(this.x, this.y, this.goal.x, this.goal.y);
         if (this.hasLos) return toP;
         const fd = g.map.flowDir(this.x, this.y);
         return fd === null ? toP : fd;
@@ -208,7 +209,7 @@
               else a = toP + (Math.PI / 2) * this.strafe;
               mvx = Math.cos(a) * spd; mvy = Math.sin(a) * spd;
               face = toP;
-              if (this.atkT <= 0 && dist < d.range[1] + 120) this.setState('attack', d.windup);
+              if (this.atkT <= 0 && dist < d.range[1] + 120 && !(p.jammed && d.behavior === 'artillery')) this.setState('attack', d.windup);
             } else {
               const a = chaseDir();
               mvx = Math.cos(a) * spd; mvy = Math.sin(a) * spd;
@@ -368,6 +369,7 @@
           break;
         }
         case 'artillery': {
+          if (p.jammed) { g.particles.text(this.x, this.y - 28, '¿?', '#ffd24a', 13); break; } // la estática lo ha dejado sin blanco
           // proyectil de escoria en parábola hacia la posición prevista del jugador
           const lead = 0.55;
           const tx = p.x + p.vx * lead, ty = p.y + p.vy * lead;

@@ -83,6 +83,7 @@
       this.recoilKick = 0;
       this.walkPhase = 0;
       this.toxicT = 0;
+      this.jammed = false; // dentro de la estática: sin minimapa, pero fuera del radar
       this.portalT = 0; // espera para volver a cruzar una grieta
       this.latched = 0; // Parásitos enganchados
       this.alive = true;

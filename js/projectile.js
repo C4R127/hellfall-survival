@@ -37,9 +37,10 @@
 
     /** Devuelve false cuando el proyectil debe eliminarse. */
     update(dt, g) {
+      if (HF.Pools.bend(this, dt, g)) return false;
       if (this.type === 'grenade') return this.updateGrenade(dt, g);
 
-      if (this.homing && this.owner === 'enemy') {
+      if (this.homing && this.owner === 'enemy' && !g.player.jammed) {
         const p = g.player;
         const want = U.angleTo(this.x, this.y, p.x, p.y);
         this.angle += U.clamp(U.angleDiff(this.angle, want), -this.homing * dt, this.homing * dt);

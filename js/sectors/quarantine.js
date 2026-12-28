@@ -35,7 +35,11 @@
     },
     nearWall: ['ward_drain'], poolFloor: 'ward_blood',
     props: { pillar: 'prop_ward_pillar', crate2x2: 'prop_iso_tank', crate2x1: 'prop_ward_bed' },
-    hazard: { id: 'culture', name: 'Cultivo vivo', dps: 9, slow: 0.72, bubble: '#ff7a60', light: '255,60,50', shine: '#ffb09a' },
+    hazard: {
+      id: 'culture', name: 'Cultivo vivo', dps: 9, slow: 0.72,
+      gas: { fire: true, heal: { flat: 4, share: 0.09, seek: 300 }, fuse: 0.5, burn: 3, rest: 14, dps: 14, share: 0.14, bossDps: 60, playerDps: 16 },
+      bubble: '#ff7a60', light: '255,60,50', shine: '#ffb09a',
+    },
 
     boss: {
       id: 'squad', name: 'EL PELOTÓN', hp: 6200, speed: 76, r: 42, dmg: 26, blood: '#c03020', color: '255,150,80', family: 'crimson',
@@ -76,6 +80,7 @@
       arrive: [['reyes', 'Atalaya a K-7. El montacargas ha caído: tendrás que subir a pie. Lo primero es Cuarentena. Sigue mi voz y no te desvíes.']],
       waves: {
         2: [['reyes', 'Tu escuadra pasó por ahí. Once operadores. Ninguno salió. No busques sus placas: no hay tiempo.']],
+        3: [['archive', 'Norma de esterilización 5-C: «El cultivo regenera el tejido herido. Las balas no le hacen nada; el fuego sí. Granadas autorizadas en planta».']],
         5: [['archive', 'Transmisión recuperada · Unidad 7: «Atalaya nos ordena quitarnos el casco y esperar juntos. ¿Por qué iba a pedirnos eso?»']],
         8: [['reyes', 'Se mueve algo en el ala sur. Oigo muchos pasos, K-7… y un solo latido.']],
       },

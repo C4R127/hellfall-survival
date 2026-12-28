@@ -134,6 +134,6 @@ function squad(anim, f, rage) {
 
 module.exports = {
   floors, walls, props,
-  liquids: { culture: ['#2a0406', '#4a070a', '#70100f', '#9a1a16', '#c43a2c', '#f0907a'] },
+  liquids: { culture: ['#2a0406', '#4a070a', '#70100f', '#9a1a16', '#c43a2c', '#f0907a'], culture_spent: ['#0c0908', '#141010', '#1d1716', '#272020', '#332a28', '#463a36'] },
   bosses: { squad: { fn: squad, file: 'squad', size: 112, anims: { idle: 4, move: 4, windup: 2, attack: 2, hurt: 1, death: 8 }, fps: { idle: 5, move: 7, windup: 6, attack: 12, hurt: 1, death: 8 } } },
 };

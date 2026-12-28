@@ -69,17 +69,32 @@
     {
       id: 'pool', icon: 'danger', title: 'SUELO PELIGROSO', dur: 7,
       text: (g) => `<b>${g.map.poolKind.name}</b>: ${g.map.poolKind.tip || 'hace daño y te frena mientras estés dentro. Sal cuanto antes.'}`,
-      when: (g, p) => g.map.poolKind.dps > 0 && !g.map.poolKind.gas && !g.map.poolKind.tide && g.map.inToxic(p.x, p.y),
+      when: (g, p) => g.map.poolKind.dps > 0 && !g.map.poolKind.gas && !g.map.poolKind.tide && !g.map.poolKind.well && g.map.inToxic(p.x, p.y),
     },
     {
       id: 'gas', icon: 'danger', title: 'GAS INFLAMABLE', dur: 10,
       text: () => 'Daña y frena, pero un disparo o una explosión lo prende. Atrae enemigos dentro y préndelo: quema a todos, también a ti. Luego queda limpio unos segundos.',
-      when: (g, p) => g.map.poolKind.gas && g.map.toxic.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.r + 90),
+      when: (g, p) => g.map.poolKind.gas && !g.map.poolKind.gas.fire && g.map.toxic.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.r + 90),
     },
     {
       id: 'tide', icon: 'danger', title: 'MAREAS DE ESCORIA', dur: 9,
-      text: () => 'La escoria sube y baja. El círculo encendido marca hasta dónde va a llegar: apártate, y cruza cuando se retire.',
+      text: () => 'La escoria sube y baja. El círculo encendido marca hasta dónde va a llegar: apártate, y cruza cuando se retire. A ellos también los quema.',
       when: (g, p) => g.map.poolKind.tide && g.map.toxic.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.high + 60),
+    },
+    {
+      id: 'culture', icon: 'up_regen', title: 'CULTIVO VIVO', dur: 11,
+      text: () => 'Cura a los enemigos, y los heridos corren a refugiarse en él. A ti te daña. Las balas no le afectan: <b>quémalo</b> con granadas, barriles o la Llamarada.',
+      when: (g, p) => g.map.poolKind.gas && g.map.poolKind.gas.fire && g.map.toxic.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.r + 130),
+    },
+    {
+      id: 'static', icon: 'danger', title: 'ESTÁTICA', dur: 10,
+      text: () => 'Dentro te mueves más lento y pierdes el minimapa y las flechas. A cambio, los <b>Artilleros</b> y los misiles rastreadores no pueden localizarte.',
+      when: (g, p) => g.map.poolKind.jam && g.map.toxic.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.r + 60),
+    },
+    {
+      id: 'void', icon: 'danger', title: 'VACÍO', dur: 10,
+      text: () => 'Tira de todo lo que se acerca, y el centro daña a todos. También <b>curva las balas</b>, las tuyas y las suyas. Un dash siempre te saca.',
+      when: (g, p) => g.map.poolKind.well && HF.Pools.wellAt(g.map, p.x, p.y),
     },
     {
       id: 'ice', icon: 'up_speed', title: 'HIELO', dur: 9,

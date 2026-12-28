@@ -14,7 +14,7 @@
       name: 'Gas inflamable', dps: 8.5, slow: 0.85, gas: { fuse: 0.7, burn: 3, rest: 7, dps: 14, share: 0.12, bossDps: 60, playerDps: 16 },
       bubble: '#b6ff5a', light: '120,255,90', shine: '#c8ff7a',
     },
-    magma: { name: 'Mareas de escoria', dps: 12, slow: 0.8, tide: { low: 0.7, high: 1.45, times: [6, 1.4, 1.2, 4.6, 1.8] }, bubble: '#ffb040', light: '255,130,40', shine: '#ffe9a0' },
+    magma: { name: 'Mareas de escoria', dps: 12, slow: 0.8, tide: { low: 0.7, high: 1.45, times: [6, 1.4, 1.2, 4.6, 1.8] }, hurts: { dps: 8, share: 0.14 }, bubble: '#ffb040', light: '255,130,40', shine: '#ffe9a0' },
     cryo: { name: 'Hielo', dps: 0, slow: 1, grip: 1.7, solid: true, bubble: '#c8f0ff', light: '140,210,255', shine: '#e8faff' },
     rift: {
       name: 'Grietas gemelas', dps: 0, slow: 1, portal: { cost: 5, cd: 2, iframes: 0.6 }, bubble: '#e0a0ff', light: '190,90,255', shine: '#f0c8ff',

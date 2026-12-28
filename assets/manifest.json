@@ -3701,6 +3701,11 @@
    "tile": 64,
    "frames": 4
   },
+  "liquid_culture_spent": {
+   "path": "assets/tilesets/liquids/culture_spent.png",
+   "tile": 64,
+   "frames": 4
+  },
   "liquid_magma": {
    "path": "assets/tilesets/liquids/magma.png",
    "tile": 64,

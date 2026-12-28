@@ -61,14 +61,14 @@ Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón
   desbloquean al alcanzarlos:
   - *Acto I · El descenso*
   - **Sector 7 · Laboratorios de contención**: gas inflamable: un disparo o una explosión lo prende y quema a todos, tú incluido; después queda limpio unos segundos. Jefe: El Carcelero.
-  - **Sector 9 · Fundición**: mareas de escoria que suben y bajan por turnos; un círculo encendido avisa de hasta dónde llegarán. Fauna: Artilleros. Jefe: La Forja Viviente.
+  - **Sector 9 · Fundición**: mareas de escoria que suben y bajan por turnos; un círculo encendido avisa de hasta dónde llegarán. También queman a los enemigos. Fauna: Artilleros. Jefe: La Forja Viviente.
   - **Sector 12 · Criogenia**: placas de hielo donde todos patinan, tú y los enemigos (no dañan; el dash devuelve el control). Fauna: Espectros. Jefe: Arconte del Vacío.
   - **Sector 0 · La Brecha**: tres parejas de grietas gemelas: entras por una y sales por la otra a cambio de 5 de vida. Los enemigos también cruzan, salvo el Coloso y los jefes. Fauna: Parásitos y Espectros. Jefe: Núcleo de Ruptura.
   - *Acto II · El ascenso*
-  - **Sector 5 · Cuarentena**: salas de aislamiento y cultivo vivo. Fauna: Incineradores y Baluartes. Jefe: El Pelotón.
+  - **Sector 5 · Cuarentena**: salas de aislamiento con cultivo vivo, que cura a los enemigos; solo se quema con explosiones o con la Llamarada. Fauna: Incineradores y Baluartes. Jefe: El Pelotón.
   - **Sector 3 · Cisterna**: agua que se electrifica por pulsos (avisa antes). Fauna: Parásitos y Repetidores. Jefe: El Leviatán.
-  - **Sector 1 · Atalaya**: búnker de superficie con estática. Fauna: Artilleros y Baluartes. Jefe: El Centinela.
-  - **Umbral · El otro lado**: anillos de piedra sobre el vacío. Fauna: Espectros y Repetidores. Jefe: La Señal.
+  - **Sector 1 · Atalaya**: búnker de superficie con zonas de estática: dentro no tienes minimapa, pero ni los Artilleros ni los misiles rastreadores te localizan. Fauna: Artilleros y Baluartes. Jefe: El Centinela.
+  - **Umbral · El otro lado**: pozos de vacío que atraen a todos, curvan las balas y dañan en el centro. Fauna: Espectros y Repetidores. Jefe: La Señal.
 - **11 enemigos** con IA por estados (IDLE, CHASE, ATTACK, HURT, SEARCH, DEATH), navegación con flow field y variante
   élite: Errante, Acechador (salta), Coloso (golpe de área), Tejedor (a distancia), Incinerador (explota),
   Guardián (invoca y protege), **Espectro** (se teletransporta junto a ti), **Artillero** (bombardeo de área
@@ -158,7 +158,7 @@ hellfall-survival/
 │   ├── sectors/        registry.js (alta de sectores) y un módulo por sector del Acto II
 │   ├── map.js          construcción del mapa de un sector, tilesets, flow field y línea de visión
 │   ├── collision.js    colisiones círculo/tile y círculo/círculo
-│   ├── pools.js        peligros del suelo con mecánica propia: gas, mareas, hielo y grietas gemelas
+│   ├── pools.js        peligros del suelo con mecánica propia: gas y cultivo, mareas, hielo, grietas, estática y vacío
 │   ├── particle.js     partículas pixeladas, animaciones de hoja, textos y rayos
 │   ├── fx.js           efectos de alto nivel (fogonazos, impactos, explosiones…)
 │   ├── projectile.js   proyectiles

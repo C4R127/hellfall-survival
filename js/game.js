@@ -742,7 +742,7 @@
       const dp = p ? U.dist(x, y, p.x, p.y) : 0;
       this.shake(U.clamp(14 - dp / 60, 2, 14));
       HF.FX.explosion(x, y, R, o.energy ? 'energy' : 'fire');
-      HF.Pools.ignite(this, x, y, R * 0.6);
+      HF.Pools.ignite(this, x, y, R * 0.6, true);
 
       const ed = o.enemyDmg ?? 1, killsBefore = this.run.kills;
       this.forEachEnemyInRadius(x, y, R, (e, d) => {
@@ -1115,6 +1115,7 @@
       this.renderWorldPrompts(lc);
       lc.setTransform(1, 0, 0, 1, 0, 0);
       this.renderScreenFX(lc);
+      if (this.player && this.player.jammed) HF.Pools.renderScreenNoise(lc, this);
       HF.Danger.render(lc, this);
       if (HF.Touch.on) HF.Touch.render(lc, this);
 

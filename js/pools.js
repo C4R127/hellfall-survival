@@ -3,9 +3,14 @@
  * Peligros del suelo con mecánica propia. Se activan con campos de POOL_KINDS (ver sectors.js):
  *   grip     hielo: agarre del jugador (el suelo normal es 16); cuanto menor, más patina
  *   portal   grietas gemelas: { cost, cd, iframes }. Cada charco lleva `pair` y sale por su `link`
- *   gas      gas inflamable: { fuse, burn, rest, dps }. Cada charco pasa por null → fuse → burn → spent
+ *   gas      charco que arde: { fuse, burn, rest, dps }. Cada uno pasa por null → fuse → burn → spent
+ *              fire: solo lo prenden las explosiones y la Llamarada (las balas no)
+ *              heal: { flat, share, seek }. Mientras vive cura a los enemigos; los heridos a menos de `seek` van a él
  *   tide     mareas: { low, high, times: [bajo, aviso, sube, alto, baja] }. Cambian el radio de cada charco
- * El hielo y las grietas no afectan a los jefes ni a sus copias; las grietas tampoco dejan pasar a las criaturas pesadas.
+ *   hurts    { dps, share }: también daña a los enemigos (dps + share × su vida máxima, por segundo)
+ *   jam      estática: dentro no hay minimapa ni flechas, pero ni los Artilleros ni lo que rastrea te localizan
+ *   well     vacío: { range, pull, bend }. Atrae hasta range × radio, curva los proyectiles y se los traga en el centro
+ * Ninguno daña ni cura a los jefes, salvo el fuego. El hielo y las grietas no afectan a los jefes ni a sus copias; las grietas tampoco dejan pasar a las criaturas pesadas.
  */
 (function (HF) {
   const U = HF.U;
@@ -30,10 +35,10 @@
 
     /* ---------------- gas inflamable ---------------- */
     reset(map) { for (const t of map.toxic) { t.gas = null; t.gasT = 0; t.tick = 0; } },
-    /** Una chispa en (x, y) con radio R prende los charcos que toca. */
-    ignite(g, x, y, R = 0) {
+    /** Una chispa en (x, y) con radio R prende los charcos que toca. fire: es fuego o explosión, no una bala. */
+    ignite(g, x, y, R = 0, fire = false) {
       const G = g.map.poolKind.gas;
-      if (!G) return;
+      if (!G || (G.fire && !fire)) return;
       for (const t of g.map.toxic) {
         if (t.gas || (x - t.x) ** 2 + (y - t.y) ** 2 > (t.r * 0.8 + R) ** 2) continue;
         t.gas = 'fuse'; t.gasT = G.fuse;
@@ -43,7 +48,7 @@
     updateGas(dt, g) {
       const G = g.map.poolKind.gas, P = g.particles;
       for (const t of g.map.toxic) {
-        if (!t.gas) continue;
+        if (!t.gas) { if (G.heal) this.healIn(t, dt, g, G.heal); continue; }
         t.gasT -= dt;
         if (t.gas === 'burn') {
           t.tick -= dt;
@@ -67,6 +72,27 @@
           for (let i = 0; i < 4; i++) HF.FX.smoke(t.x + U.rand(-0.5, 0.5) * t.r, t.y + U.rand(-0.5, 0.5) * t.r);
         } else t.gas = null;
       }
+    },
+    /** Cultivo vivo: regenera a los enemigos que tiene dentro. */
+    healIn(t, dt, g, H) {
+      t.tick -= dt;
+      if (t.tick > 0) return;
+      t.tick = 0.4;
+      g.forEachEnemyInRadius(t.x, t.y, t.r * 0.85, (e, d) => {
+        if (e.isBoss || e.hp >= e.maxHp || d > t.r * 0.85) return;
+        e.hp = Math.min(e.maxHp, e.hp + (H.flat + e.maxHp * H.share) * 0.4);
+        g.particles.text(e.x, e.y - e.r - 6, '+', '#ff9a8a', 12, 0.5);
+        g.particles.spawn('ring', t.x, t.y, 0, 0, 0.4, t.r * 0.8, '#ff6a5a', { layer: -1 });
+      });
+    },
+    /** Un herido con un cultivo cerca y a la vista va a curarse (una sola vez). */
+    seekCulture(e, g, H) {
+      if (e.goal && e.hp >= e.maxHp * 0.9) e.goal = null;
+      if (e.sheltered || e.goal || e.hp > e.maxHp * 0.45 || e.def.range || e.def.hidden || (e.state !== 'chase' && e.state !== 'search')) return;
+      const t = g.map.toxic.find((q) => !q.gas && U.dist2(q.x, q.y, e.x, e.y) < H.seek * H.seek && g.map.los(e.x, e.y, q.x, q.y));
+      if (!t) return;
+      e.sheltered = true;
+      e.goal = { x: t.x, y: t.y, t: 4 };
     },
     renderGas(ctx, g, v) {
       for (const t of g.map.toxic) {
@@ -134,6 +160,104 @@
       return !!map.poolKind.tide && map.toxic.some((t) => t.warn && (x - t.x) ** 2 + (y - t.y) ** 2 < (t.high * 0.85) ** 2);
     },
 
+    /* ---------------- daño a los enemigos ---------------- */
+    hurtEnemies(dt, g) {
+      const map = g.map, H = map.poolKind.hurts;
+      map.hurtT = (map.hurtT || 0) - dt;
+      if (map.hurtT > 0) return;
+      map.hurtT = 0.3;
+      g.enemies.forEach((e) => {
+        if (!e.alive || e.invulnerable || e.def.hidden || e.state === 'latched') return;
+        const t = map.poolAt(e.x, e.y);
+        if (!t) return;
+        g.damageEnemy(e, (H.dps + e.maxHp * H.share) * 0.3, { x: e.x, y: e.y, quiet: true });
+        g.particles.burst(e.x, e.y, 3, { type: 'dot', speed: [20, 70], life: [0.3, 0.6], size: [1, 2], color: t.bubble, add: true });
+      });
+    },
+
+    /* ---------------- estática ---------------- */
+    renderJam(ctx, g, v) {
+      const step = Math.floor(g.time * (g.settings.reduceFlash ? 2 : 15));
+      for (const t of g.map.toxic) {
+        if (!visible(t, t.r, v)) continue;
+        const rnd = U.mulberry32(step * 97 + Math.round(t.x)), R = t.r * 0.8;
+        for (let k = 0; k < t.r * 0.5; k++) { // líneas de ruido, como un televisor sin señal
+          const y = (rnd() * 2 - 1) * R, w = Math.sqrt(R * R - y * y), x = (rnd() * 2 - 1) * w, n = Math.min(3 + rnd() * 12, w - x);
+          ctx.fillStyle = rnd() < 0.4 ? '#ffffff' : rnd() < 0.5 ? '#8a8a98' : '#17171c';
+          ctx.fillRect(Math.round(t.x + x), Math.round(t.y + y), Math.max(1, Math.round(n)), 1);
+        }
+      }
+    },
+    /** Interferencia en los bordes de la pantalla mientras estás dentro. */
+    renderScreenNoise(lc, g) {
+      const calm = g.settings.reduceFlash, W = lc.canvas.width, H = lc.canvas.height;
+      const rnd = U.mulberry32(Math.floor(g.time * (calm ? 1.5 : 20)) + 5);
+      lc.globalAlpha = calm ? 0.25 : 0.5;
+      for (let k = 0; k < 230; k++) {
+        const x = rnd() * W, y = rnd() * H, d = Math.hypot((x / W - 0.5) * 2, (y / H - 0.5) * 2);
+        if (d < 0.62 + rnd() * 0.3) continue;
+        lc.fillStyle = rnd() < 0.5 ? '#c8ccd8' : '#0a0a0e';
+        lc.fillRect(Math.round(x), Math.round(y), 4 + Math.round(rnd() * 26), rnd() < 0.8 ? 1 : 2);
+      }
+      lc.globalAlpha = 1;
+    },
+
+    /* ---------------- vacío ---------------- */
+    /** Tirón del vacío en un punto: { a: hacia dónde, f: 0..1, d, t } o null. */
+    wellAt(map, x, y) {
+      const W = map.poolKind.well;
+      for (const t of map.toxic) {
+        const R = t.r * W.range, d2 = (x - t.x) ** 2 + (y - t.y) ** 2;
+        if (d2 < R * R) { const d = Math.sqrt(d2); return { a: Math.atan2(t.y - y, t.x - x), f: 1 - d / R, d, t }; }
+      }
+      return null;
+    },
+    drag(e, map, force, dt) {
+      const w = this.wellAt(map, e.x, e.y);
+      if (!w || w.d < 6) return;
+      const s = Math.min(w.d, force * (0.35 + 0.65 * w.f) * dt);
+      e.x += Math.cos(w.a) * s; e.y += Math.sin(w.a) * s;
+    },
+    /** Curva un proyectil. Devuelve true si el vacío se lo traga. */
+    bend(pr, dt, g) {
+      const W = g.map.poolKind.well;
+      if (!W) return false;
+      const w = this.wellAt(g.map, pr.x, pr.y);
+      if (!w) return false;
+      if (pr.type === 'grenade') { pr.vx += Math.cos(w.a) * 700 * w.f * dt; pr.vy += Math.sin(w.a) * 700 * w.f * dt; return false; }
+      if (w.d < w.t.r * 0.32) {
+        if (pr.explode) pr.detonate(g);
+        else g.particles.spawn('dot', pr.x, pr.y, 0, 0, 0.25, 3, w.t.shine, { add: true });
+        return true;
+      }
+      const turn = W.bend * w.f * dt;
+      pr.angle = Math.atan2(pr.vy, pr.vx);
+      pr.angle += U.clamp(U.angleDiff(pr.angle, w.a), -turn, turn);
+      pr.vx = Math.cos(pr.angle) * pr.speed; pr.vy = Math.sin(pr.angle) * pr.speed;
+      return false;
+    },
+    renderWells(ctx, g, v) {
+      const W = g.map.poolKind.well, time = g.time;
+      for (const t of g.map.toxic) {
+        const R = t.r * W.range;
+        if (!visible(t, R, v)) continue;
+        // borde del tirón y brazos en espiral que caen hacia el centro
+        ctx.fillStyle = t.bubble; ctx.globalAlpha = 0.45;
+        for (let k = 0, n = Math.round(R / 4); k < n; k++) { const a = k / n * U.TAU + time * 0.15; ctx.fillRect(Math.round(t.x + Math.cos(a) * R), Math.round(t.y + Math.sin(a) * R), 2, 2); }
+        for (let arm = 0; arm < 5; arm++) for (let k = 0; k < 13; k++) {
+          const f = (k / 13 + time * 0.22) % 1, d = R * (1 - f), a = arm / 5 * U.TAU + f * 2.6 + time * 0.25;
+          if (d < t.r * 0.25) continue;
+          ctx.globalAlpha = Math.min(1, f * 2.5 + 0.25);
+          ctx.fillStyle = f > 0.55 ? '#ffffff' : t.bubble;
+          const s = f > 0.4 ? 3 : 2;
+          ctx.fillRect(Math.round(t.x + Math.cos(a) * d), Math.round(t.y + Math.sin(a) * d), s, s);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#010104'; HF.PX.disc(ctx, t.x, t.y, Math.round(t.r * 0.3));
+        ctx.fillStyle = t.shine; HF.PX.ring(ctx, t.x, t.y, Math.round(t.r * 0.32), 1);
+      }
+    },
+
     /* ---------------- comunes ---------------- */
     /** Aspecto que debe dibujarse: { frames, x0, y0 }. Los charcos sin mecánica usan siempre el mismo. */
     look(t) {
@@ -145,7 +269,7 @@
       const K = map.poolKind;
       if (K.gas) {
         t.looks = { 0: t };
-        t.makeLook = (k) => map.poolFrames(t, t.r, 'toxic_' + k);
+        t.makeLook = (k) => map.poolFrames(t, t.r, k === 'burn' ? 'toxic_burn' : t.liquid + '_spent');
       }
       if (K.tide) {
         t.base = t.r;
@@ -158,12 +282,15 @@
     update(dt, g) {
       if (g.map.poolKind.gas) this.updateGas(dt, g);
       if (g.map.poolKind.tide) this.syncTide(g.map, g.time);
+      if (g.map.poolKind.hurts) this.hurtEnemies(dt, g);
     },
     render(ctx, g, v) {
       const K = g.map.poolKind;
       if (K.portal) this.renderPortals(ctx, g, v);
       if (K.gas) this.renderGas(ctx, g, v);
       if (K.tide) this.renderTide(ctx, g, v);
+      if (K.jam) this.renderJam(ctx, g, v);
+      if (K.well) this.renderWells(ctx, g, v);
     },
 
     /* ---------------- grietas gemelas ---------------- */
@@ -199,7 +326,9 @@
     },
     updatePlayer(p, dt, g) {
       p.portalT -= dt;
-      const P = g.map.poolKind.portal;
+      const K = g.map.poolKind, P = K.portal;
+      p.jammed = !!K.jam && g.map.inToxic(p.x, p.y);
+      if (K.well && p.dash.active <= 0) this.drag(p, g.map, K.well.pull, dt); // el dash escapa siempre
       if (!P || p.portalT > 0 || !p.alive || g.state !== 'playing') return;
       const t = this.mouth(g.map, p.x, p.y);
       if (!t) return;
@@ -215,17 +344,20 @@
       g.cam.x += p.x - from.x; g.cam.y += p.y - from.y;
       HF.Audio.play('summon', { pitch: 1.4 });
       g.enemies.forEach((e) => {
-        if (this.canCross(e) && e.hasLos && U.dist(e.x, e.y, from.x, from.y) < FOLLOW_R) e.portalGoal = { x: t.x, y: t.y, t: 3.5 };
+        if (this.canCross(e) && e.hasLos && U.dist(e.x, e.y, from.x, from.y) < FOLLOW_R) e.goal = { x: t.x, y: t.y, t: 3.5 };
       });
     },
     updateEnemy(e, dt, g) {
       e.portalT -= dt;
-      if (e.portalGoal && (e.portalGoal.t -= dt) <= 0) e.portalGoal = null;
-      if (!g.map.poolKind.portal || e.portalT > 0 || e.state === 'attack' || !this.canCross(e)) return;
+      if (e.goal && (e.goal.t -= dt) <= 0) e.goal = null;
+      const K = g.map.poolKind;
+      if (K.gas && K.gas.heal) this.seekCulture(e, g, K.gas.heal);
+      if (K.well && !e.def.hidden) this.drag(e, g.map, Math.min(K.well.pull, e.speed * 0.7), dt); // los frena, pero no los atrapa
+      if (!K.portal || e.portalT > 0 || e.state === 'attack' || !this.canCross(e)) return;
       const t = this.mouth(g.map, e.x, e.y);
       if (!t || !this.cross(e, Math.atan2(e.vy, e.vx), g, t)) return;
       e.vx = e.vy = e.kx = e.ky = 0;
-      e.portalGoal = null;
+      e.goal = null;
       e.stuckT = 0; e.losT = 0;
       e.setState('hurt', 0.4); // sale aturdido: da tiempo a reaccionar
     },

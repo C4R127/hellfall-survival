@@ -60,6 +60,9 @@ for (const id of HF.SECTOR_ORDER) {
   for (const n of [...S.nearWall, S.poolFloor]) if (!floors.has(n)) bad(`falta el suelo ${n}`);
   for (const w of walls) atlas('walls_' + w);
   for (const t of g.toxic) atlas('liquid_' + t.liquid);
+  const K = HF.POOL_KINDS[S.pool] || {};
+  if (K.gas) { atlas('liquid_toxic_burn'); for (const t of g.toxic) atlas(`liquid_${t.liquid}_spent`); }
+  if (K.well) for (const [n, p] of [['la salida', g.playerStart], ['la terminal', g.terminal]]) if (HF.Pools.wellAt(g, p.x, p.y)) bad(`un vacío alcanza ${n}`);
   if (!HF.POOL_KINDS[S.pool]) bad(`peligro «${S.pool}» sin definir`);
   else if (HF.POOL_KINDS[S.pool].portal) { // cada grieta con una única gemela y salida libre en todas direcciones
     Object.assign(g, { flow: new Uint16Array(76 * 56), queue: new Int32Array(76 * 56) });

@@ -35,7 +35,7 @@
     },
     nearWall: ['umbral_c'], poolFloor: 'umbral_c',
     props: { pillar: 'prop_monolith', crate2x2: 'prop_masks' },
-    hazard: { id: 'void', name: 'Vacío', dps: 15, slow: 0.85, bubble: '#c8f4ff', light: '130,200,255', shine: '#d8f8ff' },
+    hazard: { id: 'void', name: 'Vacío', dps: 9, slow: 0.9, well: { range: 2.6, pull: 100, bend: 2.4 }, hurts: { dps: 6, share: 0.08 }, bubble: '#c8f4ff', light: '130,200,255', shine: '#d8f8ff' },
 
     boss: {
       id: 'signal', name: 'LA SEÑAL', hp: 7600, speed: 84, r: 40, dmg: 27, blood: '#e0f0ff', color: '255,90,230', family: 'energy',
@@ -91,6 +91,7 @@
       arrive: [['varga', 'Has cruzado. No te fíes de lo que reconozcas: este sitio está hecho con recuerdos nuestros. Yo sujeto la puerta.']],
       waves: {
         2: [['signal', 'Este pasillo es del Sector 7. Lo he construido con el miedo de cuarenta y tres personas. ¿Te gusta?']],
+        3: [['varga', 'Esos pozos tiran de todo lo que pasa cerca: de ti, de ellos y de las balas. Apunta contando con la curva. Un dash te saca.']],
         5: [['varga', 'Ya entiendo lo que es. No quería invadirnos. Oyó nuestra frecuencia en un lugar sin nadie y contestó. No sabe parar de contestar.']],
         8: [['signal', 'Tu baliza, K-7. Seis horas transmitiendo sin descanso. Por ella te encontré. Por ella sigo aquí.']],
       },

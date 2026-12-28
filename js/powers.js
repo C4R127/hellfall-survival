@@ -23,7 +23,7 @@
   const POWERS = {
     flame: {
       id: 'flame', name: 'Llamarada', color: '#ff9a3a', cd: 18, dur: 2.4,
-      desc: 'Cono de fuego durante 2,4 s: quema, rodea escudos y prende gas y barriles.',
+      desc: 'Cono de fuego durante 2,4 s: quema, rodea escudos y prende gas, cultivos y barriles.',
       use(p) { p.special.tickT = 0; HF.Audio.play('shoot_launcher', { vol: 0.7, pitch: 0.7 }); },
       tick(p, g, dt) {
         const S = p.special, F = FLAME, P = g.particles, a = p.angle, ox = p.x + Math.cos(a) * 20, oy = p.y + Math.sin(a) * 20;
@@ -47,7 +47,7 @@
           e.burnT = F.burn; e.burnDps = F.burnDps * p.dmgTotal;
         });
         for (const b of g.barrels) if (b.alive && inCone(b.x, b.y, b.r)) g.hitBarrel(b, 9);
-        for (let d = 40, max = reach(g, p.x, p.y, a, F.range); d <= max; d += 50) HF.Pools.ignite(g, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, d * 0.3);
+        for (let d = 40, max = reach(g, p.x, p.y, a, F.range); d <= max; d += 50) HF.Pools.ignite(g, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, d * 0.3, true);
       },
     },
     cryo: {

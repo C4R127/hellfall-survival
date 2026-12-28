@@ -34,7 +34,7 @@
     },
     nearWall: ['bunker_grate'], poolFloor: 'yard_b',
     props: { pillar: 'prop_radar', crate2x2: 'prop_ammo_pallet', crate2x1: 'prop_sandbags_h', crate1x2: 'prop_sandbags_v' },
-    hazard: { id: 'static', name: 'Estática', dps: 11, slow: 0.62, bubble: '#ffffff', light: '200,205,225', shine: '#ffffff' },
+    hazard: { id: 'static', name: 'Estática', dps: 0, slow: 0.75, jam: true, bubble: '#ffffff', light: '200,205,225', shine: '#ffffff' },
 
     boss: {
       id: 'sentinel', name: 'EL CENTINELA', hp: 6800, speed: 60, r: 44, dmg: 28, blood: '#3a3632', color: '255,200,70', family: 'oil',
@@ -83,6 +83,7 @@
       arrive: [['signal', 'Bienvenido a Atalaya, operador. Pasa, no hay nadie. Hace horas que no hay nadie.']],
       waves: {
         2: [['archive', 'Última grabación del Cte. Reyes, 11:31: «Si oyes mi voz después de este mensaje, no soy yo. No la sigas. No abras nada que te pida».']],
+        3: [['archive', 'Manual del Artillero, pág. 4: «Con interferencia no hay blanco. Si el objetivo entra en la estática, alto el fuego». Dentro tampoco verás tú el mapa.']],
         5: [['signal', 'Cerrasteis la puerta y me quedé a este lado. Perdí la voz de ella. La de él también servía.']],
         7: [['varga', 'K-7, te oigo. Va a usar la antena del puesto. Cada radio encendida del mundo será una Brecha.']],
       },
