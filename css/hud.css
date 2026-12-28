@@ -147,7 +147,7 @@
 .tip { position: absolute; left: var(--pad); top: 34%; padding-bottom: calc(var(--s) * 5) !important; width: min(calc(330px * var(--ui)), 34vw); display: flex; gap: 10px; align-items: flex-start; animation: toastIn 0.2s steps(4); }
 .tip.paused { visibility: hidden; }
 .tip-icon { width: calc(var(--s) * 12); height: calc(var(--s) * 12); flex: none; }
-.tip-body b { display: block; font-family: var(--f-title); font-size: calc(10px * var(--ui)); letter-spacing: 2px; color: var(--yellow); }
+.tip-body > b { display: block; font-family: var(--f-title); font-size: calc(10px * var(--ui)); letter-spacing: 2px; color: var(--yellow); }
 #tip-text { font-size: calc(14px * var(--ui)); line-height: 1.45; margin-top: 4px; text-shadow: 2px 2px 0 var(--ink); }
 #tip-text kbd { font-size: calc(14px * var(--ui)); margin-right: 3px; }
 #tip-text b { color: #ffcf9a; }
