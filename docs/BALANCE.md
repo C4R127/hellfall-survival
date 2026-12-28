@@ -151,6 +151,14 @@ Conclusiones:
 
 Muestra pequeña, sobre todo en los dos últimos sectores (5 y 3 partidas): sirve para ver tendencias, no diferencias finas.
 
+## Fundición más suave y jefes tardíos más resistentes
+
+- **Oleadas 11–20:** 20 % menos enemigos (el salto era de 63 en la oleada 9 a 89 en la 11) y 25 % menos daño de Acechadores y Tejedores. Bajar solo
+  el daño no cambiaba nada. Retomando las mismas partidas guardadas a la entrada de la Fundición, sin mejoras, mueren 11 de 46 en vez de 28 de 47, y el
+  daño por oleada baja de 106 a 76.
+- **Jefes:** su vida sube un 4 % por oleada hasta la 20 y un 10 % después. Con el perfil veterano duran 52 s en La Brecha, 57 en Cuarentena, 51 en
+  Atalaya y 50 en Umbral (antes, entre 29 y 48), y no muere nadie en esas pruebas.
+
 ## Pendiente
 
 La economía final deja monedas de sobra en partidas muy largas. Además, conviene validar estas cifras jugando de verdad: el bot es mejor

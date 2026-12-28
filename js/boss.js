@@ -39,7 +39,9 @@
       this.alive = true;
       this.tier = tier;
       this.name = d.name + (tier > 1 ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI'][Math.min(5, tier - 1)] : '');
-      this.maxHp = d.hp * (1 + 0.7 * (tier - 1)) * (1 + 0.04 * HF.U.clamp(g.waves.wave - 10, 0, 100));
+      // +4 % por oleada hasta la 20 y +10 % después: el daño del jugador crece deprisa y los últimos caían en medio minuto
+      const w = g.waves.wave;
+      this.maxHp = d.hp * (1 + 0.7 * (tier - 1)) * (1 + 0.04 * HF.U.clamp(w - 10, 0, 10) + 0.1 * HF.U.clamp(w - 20, 0, 90));
       this.hp = this.maxHp;
       this.r = d.r;
       this.mass = 20;

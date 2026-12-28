@@ -46,6 +46,8 @@
         dmg: 1 + 0.04 * (n - 1),
         speed: 1 + Math.min(0.35, 0.012 * (n - 1)),
       };
+      // segundo sector: el primer muro para quien aún no tiene mejoras
+      if (n > 10 && n <= 20) mods.soft = { stalker: 0.75, spitter: 0.75 };
       const elite = n < 7 ? 0 : Math.min(0.28, 0.025 * (n - 6));
       const counts = {};
       const add = (t, c) => { counts[t] = (counts[t] || 0) + Math.round(c); };
@@ -74,7 +76,7 @@
         add('stalker', n * 0.3);
         if (n >= 20) add('spitter', n * 0.15);
       } else {
-        const budget = 30 + n * 5.5;
+        const budget = (30 + n * 5.5) * (n <= 20 ? 0.8 : 1); // el segundo sector no salta de golpe de 60 a 90 enemigos
         const w = {
           crawler: 1, stalker: 0.55, spitter: 0.35, bloater: 0.3,
           warlock: Math.min(0.14, 0.05 + n * 0.004), brute: Math.min(0.2, 0.06 + n * 0.005),

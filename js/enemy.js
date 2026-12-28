@@ -90,7 +90,7 @@
       this.maxHp = d.hp * mods.hp * (e ? 2.6 : 1);
       this.hp = this.maxHp;
       this.speed = d.speed * mods.speed * (e ? 1.08 : 1) * U.rand(0.9, 1.1);
-      this.dmg = d.dmg * mods.dmg * (e ? 1.4 : 1);
+      this.dmg = d.dmg * mods.dmg * (e ? 1.4 : 1) * ((mods.soft && mods.soft[type]) || 1);
       this.r = d.r * (e ? 1.25 : 1);
       this.scale = e ? 1.25 : 1;
       this.mass = d.mass * (e ? 1.6 : 1);
