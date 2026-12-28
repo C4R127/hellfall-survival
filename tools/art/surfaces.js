@@ -246,10 +246,36 @@ const LIQUIDS = {
   magma: ['#3a0a04', '#7a1c06', '#b83a08', '#e8680e', '#ff9c28', '#ffdc70'],
   cryo: ['#12303e', '#1c4a60', '#2a6884', '#408cac', '#68b8d0', '#b8eef8'],
   rift: ['#1c0834', '#34105c', '#541c8c', '#7c34bc', '#b060f0', '#ecb8ff'],
+  rift_teal: ['#04241f', '#083e38', '#0e6258', '#189080', '#38c8b0', '#b0fff0'],
+  rift_amber: ['#2c1604', '#502a06', '#80480c', '#b87014', '#eca030', '#ffe6a0'],
 };
 const LIQUID_FRAMES = 4, LIQUID_SIZE = 64;
+/** Hielo sólido: placa lisa con vetas, grietas fijas y un brillo que la recorre. */
+function ice(ramp) {
+  const N = LIQUID_SIZE, im = new Img(N * LIQUID_FRAMES, N), r = rng(1207);
+  const a = valueNoise(r, N, 4), b = valueNoise(r, N, 12), crack = new Set();
+  const mod = (v) => ((Math.round(v) % N) + N) % N;
+  for (let i = 0; i < 4; i++) {
+    let x = r() * N, y = r() * N, d = r() * Math.PI * 2;
+    for (let s = 0, n = 16 + r() * 18; s < n; s++) {
+      crack.add(mod(y) * N + mod(x));
+      if (r() < 0.22) d += (r() - 0.5) * 1.8;
+      x += Math.cos(d); y += Math.sin(d);
+    }
+  }
+  for (let f = 0; f < LIQUID_FRAMES; f++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let k = 3 + Math.round((a(x, y) * 0.7 + b(x, y) * 0.3 - 0.5) * 2.4);
+    const band = (x + y) % N; // reflejo diagonal
+    if ((band < 5 || (band > 8 && band < 10)) && a(x + 9, y) > 0.42) k += 1;
+    if (crack.has(y * N + x)) k = 5; else if (crack.has(mod(y - 1) * N + x)) k = 1;
+    if (((x * 7 + y * 13 + f * 16) % N) === 0 && b(x, y) > 0.68) k = 5;
+    im.set(f * N + x, y, hex(ramp[Math.max(1, Math.min(5, k))]));
+  }
+  return im;
+}
 /** Hoja horizontal de fotogramas de 64 × 64 que encajan entre sí en todas direcciones. */
 function liquid(id) {
+  if (id === 'cryo') return ice(LIQUIDS.cryo);
   const ramp = LIQUIDS[id], N = LIQUID_SIZE, im = new Img(N * LIQUID_FRAMES, N), r = rng(id.length * 91 + 7);
   const a = valueNoise(r, N, 5), b = valueNoise(r, N, 9), c = valueNoise(r, N, 18);
   const bubbles = Array.from({ length: 7 }, () => [r() * N, r() * N, 1.5 + r() * 2.5, Math.floor(r() * LIQUID_FRAMES)]);

@@ -109,7 +109,7 @@
         vent: (x, y) => vents.push([x, y]),
         light: (kind, x, y, r) => LIGHTS[kind](x, y, r),
         glow: (color, x, y, r = 210, o = {}) => L.push({ x: x * T, y: y * T, r, color, a: 0.52, phase: rng() * 6, ...o }),
-        pool: (x, y, r) => this.toxic.push({ x: x * T, y: y * T, r }),
+        pool: (x, y, r, pair) => this.toxic.push({ x: x * T, y: y * T, r, pair }),
         barrel: (x, y) => this.barrelSpots.push({ x: x * T + 16, y: y * T + 16 }),
         stencil: (id, x, y) => this.stencils.push([id, x * T, y * T]),
       };
@@ -144,7 +144,12 @@
 
       const kind = HF.POOL_KINDS[S.pool];
       this.poolKind = kind;
-      for (const t of this.toxic) L.push({ x: t.x, y: t.y, r: t.r * 2.1, color: kind.light, a: 0.42, pulse: true, phase: rng() * 6 });
+      for (const t of this.toxic) {
+        const look = (kind.pairs && kind.pairs[t.pair]) || kind;
+        t.bubble = look.bubble; t.light = look.light; t.shine = look.shine; t.liquid = look.liquid || S.pool;
+        if (kind.portal) t.link = this.toxic.find((o) => o !== t && o.pair === t.pair) || null;
+      }
+      for (const t of this.toxic) L.push({ x: t.x, y: t.y, r: t.r * 2.1, color: t.light, a: 0.42, pulse: true, phase: rng() * 6 });
       L.push({ x: 38 * T, y: 28 * T, r: 170, color: '60,255,170', a: 0.45, pulse: true, phase: 0 });
       for (const gg of this.generators) L.push({ x: gg.x, y: gg.y, r: 150, color: '255,200,60', a: 0.45, pulse: true, phase: rng() * 6 });
     }
@@ -291,7 +296,7 @@
 
     /** Líquido animado: recorta la textura del sector con el contorno irregular del charco. */
     buildPool(t, ctx) {
-      const liquid = HF.Assets.atlas('liquid_' + this.sector.pool), N = liquid.tile;
+      const liquid = HF.Assets.atlas('liquid_' + t.liquid), N = liquid.tile;
       const R = t.r + 8, size = R * 2;
       t.x0 = Math.round(t.x - R); t.y0 = Math.round(t.y - R);
       const mask = U.makeCanvas(size, size), m = mask.getContext('2d');
@@ -301,10 +306,14 @@
         const edge = t.r * (0.8 + 0.12 * Math.sin(a * 5 + t.x) + 0.06 * Math.sin(a * 11));
         if (d < edge) {
           m.fillRect(x, y, 1, 1);
-          // sombra que la orilla superior izquierda proyecta sobre el líquido
+          // sombra que la orilla superior izquierda proyecta sobre el líquido (el hielo sobresale: canto iluminado)
           const e = edge - d;
+          if (this.poolKind.solid) {
+            if (e < 2.5) { q.fillStyle = dx + dy < 0 ? t.shine : '#2a6884'; q.fillRect(x, y, 1, 1); }
+            continue;
+          }
           if (e < 5 && dx + dy < 0) { q.fillStyle = e < 2.5 ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.28)'; q.fillRect(x, y, 1, 1); }
-          else if (e < 1.5) { q.fillStyle = this.poolKind.shine; q.fillRect(x, y, 1, 1); }
+          else if (e < 1.5) { q.fillStyle = t.shine; q.fillRect(x, y, 1, 1); }
         } else if (d < edge + 6) {
           ctx.fillStyle = d < edge + 2 ? 'rgba(4,2,2,0.8)' : 'rgba(4,2,2,0.4)';
           ctx.fillRect(t.x0 + x, t.y0 + y, 1, 1);

@@ -436,8 +436,14 @@
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, cw, ch);
       ctx.drawImage(m.mini, 0, 0, cw, ch);
-      ctx.fillStyle = `rgba(${m.poolKind.light},0.4)`;
-      for (const t of m.toxic) { const r = Math.round(t.r * k); ctx.fillRect(Math.round(t.x * k - r), Math.round(t.y * k - r), r * 2, r * 2); }
+      for (const t of m.toxic) {
+        const r = Math.round(t.r * k), x = Math.round(t.x * k), y = Math.round(t.y * k);
+        ctx.fillStyle = `rgba(${t.light},${t.link ? 0.75 : 0.4})`;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        if (!t.link) continue; // grietas gemelas: 1, 2 o 3 puntos según la pareja
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i <= t.pair; i++) ctx.fillRect(x - 1 + (i * 2 - t.pair) * 2, y - 1, 2, 2);
+      }
       if (g.waves && g.waves.state === 'intermission' && g.waves.prep && Math.floor(g.time * 3) % 2) {
         ctx.fillStyle = '#3affaa';
         ctx.fillRect(Math.round(m.terminal.x * k) - 5, Math.round(m.terminal.y * k) - 5, 10, 10);

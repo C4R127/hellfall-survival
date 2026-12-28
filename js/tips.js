@@ -63,7 +63,17 @@
     {
       id: 'pool', icon: 'danger', title: 'SUELO PELIGROSO', dur: 7,
       text: (g) => `<b>${g.map.poolKind.name}</b>: ${g.map.poolKind.tip || 'hace daño y te frena mientras estés dentro. Sal cuanto antes.'}`,
-      when: (g, p) => g.map.inToxic(p.x, p.y),
+      when: (g, p) => g.map.poolKind.dps > 0 && g.map.inToxic(p.x, p.y),
+    },
+    {
+      id: 'ice', icon: 'up_speed', title: 'HIELO', dur: 9,
+      text: () => 'Aquí no puedes frenar ni girar de golpe, y corriendo patinas más. El <b>DASH</b> te devuelve el control. Ellos también resbalan.',
+      when: (g, p) => g.map.poolKind.grip && g.map.inToxic(p.x, p.y),
+    },
+    {
+      id: 'portal', icon: 'dash', title: 'GRIETAS GEMELAS', dur: 11,
+      text: (g) => `Entras por una y sales por la del mismo color y número de destellos. Cruzar cuesta ${g.map.poolKind.portal.cost} de vida, y quien te vea puede seguirte.`,
+      when: (g, p) => g.map.poolKind.portal && g.map.toxic.some((t) => Math.hypot(p.x - t.x, p.y - t.y) < t.r + 110),
     },
     {
       id: 'latch', icon: 'dash', title: 'PARÁSITOS ENCIMA', dur: 9,

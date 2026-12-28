@@ -79,6 +79,7 @@
       this.recoilKick = 0;
       this.walkPhase = 0;
       this.toxicT = 0;
+      this.portalT = 0; // espera para volver a cruzar una grieta
       this.latched = 0; // Parásitos enganchados
       this.alive = true;
       this.hitThisWave = false;
@@ -158,6 +159,8 @@
         if (this.latchHint <= 0 && this.dash.charges > 0) { this.latchHint = 1.2; g.particles.text(this.x, this.y - 30, '¡DASH!', '#ffd04a', 15); }
       }
 
+      const ice = HF.Pools.onIce(map, this);
+
       // dash
       const D = this.dash;
       if (D.charges < D.max) {
@@ -185,12 +188,17 @@
           const ta = this.torsoAnim;
           if (ta) g.particles.spawn('ghost', this.x, this.y, 0, 0, 0.25, 1, '#fff', { sheet: ta.sheet, anim: ta.anim, frame: ta.frame, dir: HF.Assets.dirIndex(this.angle, 32) });
         }
-        if (D.active <= 0) { this.vx *= 0.3; this.vy *= 0.3; }
+        if (D.active <= 0) {
+          if (ice) { this.vx = mx * speed; this.vy = my * speed; } // sobre hielo clava los pies: el dash no patina
+          else { this.vx *= 0.3; this.vy *= 0.3; }
+        }
       } else {
-        this.vx = U.damp(this.vx, mx * speed, 16, dt);
-        this.vy = U.damp(this.vy, my * speed, 16, dt);
+        const grip = ice ? map.poolKind.grip : 16;
+        this.vx = U.damp(this.vx, mx * speed, grip, dt);
+        this.vy = U.damp(this.vy, my * speed, grip, dt);
       }
-      const kd = Math.exp(-9 * dt);
+      const ox = this.x, oy = this.y;
+      const kd = Math.exp((ice ? -4 : -9) * dt);
       this.kx *= kd; this.ky *= kd;
       this.x += (this.vx + this.kx) * dt;
       this.y += (this.vy + this.ky) * dt;
@@ -200,7 +208,8 @@
         const d = Math.hypot(this.pullY - this.y, this.pullX - this.x);
         if (d > 30) { this.x += Math.cos(a) * this.pullF * dt; this.y += Math.sin(a) * this.pullF * dt; }
       }
-      HF.Collision.resolveCircleMap(this, map);
+      if (HF.Collision.resolveCircleMap(this, map) && ice) HF.Pools.stopAtWall(this, ox, oy, dt);
+      HF.Pools.updatePlayer(this, dt, g);
       for (const b of g.barrels) if (b.alive) HF.Collision.separate(b, this, 1000, 1);
       if (moving) this.walkPhase += dt * speed * 0.05;
 
@@ -241,8 +250,8 @@
       this.recoilKick = Math.max(0, this.recoilKick - dt * 40);
       if (this.regen > 0) this.hp = Math.min(this.maxHp, this.hp + this.regen * dt);
 
-      // zona de peligro del sector (contaminación, escoria, fuga criogénica o grieta)
-      if (map.poolState(g.time) === 'on' && map.inToxic(this.x, this.y)) {
+      // zona de peligro del sector que daña por contacto
+      if (map.poolKind.dps && map.poolState(g.time) === 'on' && map.inToxic(this.x, this.y)) {
         const k = map.poolKind;
         this.toxicT -= dt;
         if (this.toxicT <= 0) {

@@ -494,7 +494,7 @@
       }
       if (Math.random() < dt * 9 * fx) {
         const t = U.pick(map.toxic), a = Math.random() * U.TAU, r = Math.random() * t.r * 0.75;
-        if (near(t.x, t.y)) P.spawn('dot', t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, 0, -10, 0.7, 2, map.poolKind.bubble, { drag: 0, add: true });
+        if (near(t.x, t.y)) P.spawn('dot', t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, 0, -10, 0.7, 2, t.bubble, { drag: 0, add: true });
       }
     }
 
@@ -1146,6 +1146,7 @@
         if (p.x0 < v.x + v.w && p.y0 < v.y + v.h && p.x0 + f.width > v.x && p.y0 + f.height > v.y) ctx.drawImage(f, p.x0, p.y0);
       }
       if (map.poolKind.pulse) this.renderPulse(ctx, v);
+      if (map.poolKind.portal) HF.Pools.render(ctx, this, v);
       // pantallas murales con texto que parpadea
       for (const s of map.wallScreens || []) {
         if (s.x < v.x - 20 || s.x > v.x + v.w || s.y < v.y - 20 || s.y > v.y + v.h) continue;

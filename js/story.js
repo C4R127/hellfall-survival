@@ -78,14 +78,14 @@
       },
     },
     cryo: {
-      arrive: [['varga', 'Criogenia. Las fugas de refrigerante te frenarán: muévete por los pasillos entre las cápsulas.']],
+      arrive: [['varga', 'Criogenia. El refrigerante se ha congelado en el suelo: ahí no podrás frenar. Ellos tampoco.']],
       waves: {
         2: [['reyes', 'K-7, las cápsulas de este sector estaban ocupadas. Todas. Comprueba lo que te dispare por la espalda.']],
         6: [['varga', 'La cápsula del director está vacía. Sarkov no debería poder moverse… a menos que ya no sea Sarkov.']],
       },
     },
     rift: {
-      arrive: [['varga', 'Sector 0. Estás en el borde de la Brecha. Aquí la realidad es más fina: no te quedes en las grietas.']],
+      arrive: [['varga', 'Sector 0. Estás en el borde de la Brecha. Las grietas están unidas de dos en dos: entras por una y sales por su gemela. Cada cruce te pasará factura.']],
       waves: {
         2: [['signal', 'V̷U̷E̷L̷V̷E̷ ̷A̷T̷R̷Á̷S̷']],
         5: [['varga', 'Puedo verte desde aquí, K-7. Estoy más cerca de lo que crees.']],

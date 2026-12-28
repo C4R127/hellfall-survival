@@ -79,7 +79,7 @@
           }
         }
       }
-      if (map.inToxic(p.x, p.y)) { const t = map.poolAt(p.x, p.y); const dx = p.x - t.x, dy = p.y - t.y, d = Math.hypot(dx, dy) || 1; tx += dx / d * 3; ty += dy / d * 3; danger += 3; }
+      if (map.poolKind.dps && map.inToxic(p.x, p.y)) { const t = map.poolAt(p.x, p.y); const dx = p.x - t.x, dy = p.y - t.y, d = Math.hypot(dx, dy) || 1; tx += dx / d * 3; ty += dy / d * 3; danger += 3; }
 
       // ---------- objetivos (recoger objetos útiles cuando es seguro) ----------
       if (danger < 1.2) {
@@ -106,7 +106,9 @@
           const a = want + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 8);
           const fx = p.x + Math.cos(a) * 46, fy = p.y + Math.sin(a) * 46;
           if (!map.isFreeCircle(fx, fy, p.r + 2)) continue;
-          const score = Math.cos(a - want) - (map.inToxic(fx, fy) ? 1.5 : 0);
+          // el hielo solo incomoda; por una grieta se cruza si el peligro aprieta
+          const pool = !map.inToxic(fx, fy) ? 0 : map.poolKind.grip ? 0.3 : map.poolKind.portal ? (danger > 4 && p.hp > 30 && p.portalT <= 0 ? -0.6 : 1.5) : 1.5;
+          const score = Math.cos(a - want) - pool;
           if (score > bestScore) { bestScore = score; bestA = a; }
         }
         if (bestA !== null) {

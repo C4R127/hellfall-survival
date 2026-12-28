@@ -3647,6 +3647,16 @@
    "tile": 64,
    "frames": 4
   },
+  "liquid_rift_amber": {
+   "path": "assets/tilesets/liquids/rift_amber.png",
+   "tile": 64,
+   "frames": 4
+  },
+  "liquid_rift_teal": {
+   "path": "assets/tilesets/liquids/rift_teal.png",
+   "tile": 64,
+   "frames": 4
+  },
   "liquid_static": {
    "path": "assets/tilesets/liquids/static.png",
    "tile": 64,

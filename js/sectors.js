@@ -8,12 +8,19 @@
 (function (HF) {
   const T = 32;
 
-  /** Charcos/zonas de peligro por tipo. dps = daño por segundo; slow = multiplicador de velocidad. */
+  /** Charcos/zonas de peligro por tipo. dps = daño por segundo; slow = multiplicador de velocidad. Mecánicas propias: pools.js. */
   const POOL_KINDS = {
     toxic: { name: 'Zona contaminada', dps: 8.5, slow: 0.85, bubble: '#b6ff5a', light: '120,255,90', shine: '#c8ff7a' },
     magma: { name: 'Escoria fundida', dps: 12, slow: 0.8, bubble: '#ffb040', light: '255,130,40', shine: '#ffe9a0' },
-    cryo: { name: 'Fuga criogénica', dps: 3, slow: 0.55, bubble: '#c8f0ff', light: '140,210,255', shine: '#e8faff' },
-    rift: { name: 'Grieta dimensional', dps: 11, slow: 0.9, bubble: '#e0a0ff', light: '190,90,255', shine: '#f0c8ff' },
+    cryo: { name: 'Hielo', dps: 0, slow: 1, grip: 1.7, solid: true, bubble: '#c8f0ff', light: '140,210,255', shine: '#e8faff' },
+    rift: {
+      name: 'Grietas gemelas', dps: 0, slow: 1, portal: { cost: 5, cd: 2, iframes: 0.6 }, bubble: '#e0a0ff', light: '190,90,255', shine: '#f0c8ff',
+      pairs: [ // aspecto de cada pareja (B.pool(x, y, r, pareja))
+        { liquid: 'rift', bubble: '#e0a0ff', light: '190,90,255', shine: '#f0c8ff' },
+        { liquid: 'rift_teal', bubble: '#80ffe8', light: '50,220,200', shine: '#c8fff4' },
+        { liquid: 'rift_amber', bubble: '#ffd080', light: '255,170,50', shine: '#fff0c0' },
+      ],
+    },
   };
 
   /* ---------------- utilidades de distribución ---------------- */
@@ -93,7 +100,7 @@
     for (const [x, y] of [[12, 27], [62, 27], [38, 10], [37, 44]]) B.pillar(x, y);
     B.consoles(30, 2, 4, 1); B.consoles(42, 53, 4, 1); B.consoles(2, 18, 1, 3); B.consoles(73, 35, 1, 3);
     for (const v of [[3, 3], [3, 52], [72, 3], [72, 52], [21, 8], [21, 47], [54, 8], [54, 47], [3, 37], [72, 18], [38, 3], [30, 52]]) B.vent(...v);
-    B.pool(19, 27.5, 62); B.pool(57, 27.5, 62); B.pool(38, 4.5, 46); B.pool(38, 51.5, 46);
+    B.pool(19, 27.5, 93); B.pool(57, 27.5, 93); B.pool(38, 4.5, 69); B.pool(38, 51.5, 69);
     for (const [x, y] of [[9, 8], [9, 45], [64, 8], [64, 45], [30, 27], [46, 27], [38, 20], [38, 36]]) B.light('cold', x, y, 220);
     for (const [x, y] of [[24, 17], [52, 17], [24, 39], [52, 39]]) B.light('alarm', x, y);
     for (const b of [[21, 14], [54, 14], [21, 41], [54, 41], [31, 13], [45, 13], [31, 42], [45, 42], [8, 27], [68, 27]]) B.barrel(...b);
@@ -117,7 +124,7 @@
     for (const [x, y] of [[10, 8], [64, 18], [9, 46], [65, 46], [21, 21], [54, 33], [22, 38], [53, 13]]) B.pillar(x, y);
     for (const c of [[4, 30, 2, 2], [70, 24, 2, 2], [33, 50, 2, 1], [41, 4, 2, 1]]) B.crate(...c);
     for (const v of [[3, 3], [3, 52], [72, 3], [72, 52], [16, 4], [59, 51], [3, 24], [72, 31], [24, 52], [52, 3], [38, 3], [38, 52]]) B.vent(...v);
-    B.pool(12, 27.5, 52); B.pool(64, 27.5, 52); B.pool(38, 9, 40); B.pool(38, 47, 40); B.pool(20, 12, 34); B.pool(56, 44, 34);
+    B.pool(12, 27.5, 52, 0); B.pool(64, 27.5, 52, 0); B.pool(38, 9, 40, 1); B.pool(38, 47, 40, 1); B.pool(20, 12, 34, 2); B.pool(56, 44, 34, 2);
     for (const [x, y] of [[22, 6], [54, 6], [22, 50], [54, 50], [10, 28], [66, 28], [38, 28]]) B.light('rift', x, y, 200);
     for (const [x, y] of [[38, 15], [38, 41], [25, 28], [51, 28]]) B.light('alarm', x, y);
     for (const b of [[18, 28], [58, 28], [38, 16], [38, 40], [8, 12], [68, 44], [28, 46], [48, 10]]) B.barrel(...b);

@@ -61,8 +61,8 @@ Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón
   - *Acto I · El descenso*
   - **Sector 7 · Laboratorios de contención**: zonas contaminadas. Jefe: El Carcelero.
   - **Sector 9 · Fundición**: escoria fundida (mucho daño). Fauna: Artilleros. Jefe: La Forja Viviente.
-  - **Sector 12 · Criogenia**: fugas criogénicas (ralentizan). Fauna: Espectros. Jefe: Arconte del Vacío.
-  - **Sector 0 · La Brecha**: grietas dimensionales. Fauna: Parásitos y Espectros. Jefe: Núcleo de Ruptura.
+  - **Sector 12 · Criogenia**: placas de hielo donde todos patinan, tú y los enemigos (no dañan; el dash devuelve el control). Fauna: Espectros. Jefe: Arconte del Vacío.
+  - **Sector 0 · La Brecha**: tres parejas de grietas gemelas: entras por una y sales por la otra a cambio de 5 de vida. Los enemigos también cruzan, salvo el Coloso y los jefes. Fauna: Parásitos y Espectros. Jefe: Núcleo de Ruptura.
   - *Acto II · El ascenso*
   - **Sector 5 · Cuarentena**: salas de aislamiento y cultivo vivo. Fauna: Incineradores y Baluartes. Jefe: El Pelotón.
   - **Sector 3 · Cisterna**: agua que se electrifica por pulsos (avisa antes). Fauna: Parásitos y Repetidores. Jefe: El Leviatán.
@@ -154,6 +154,7 @@ hellfall-survival/
 │   ├── sectors/        registry.js (alta de sectores) y un módulo por sector del Acto II
 │   ├── map.js          construcción del mapa de un sector, tilesets, flow field y línea de visión
 │   ├── collision.js    colisiones círculo/tile y círculo/círculo
+│   ├── pools.js        peligros del suelo con mecánica propia: hielo y grietas gemelas
 │   ├── particle.js     partículas pixeladas, animaciones de hoja, textos y rayos
 │   ├── fx.js           efectos de alto nivel (fogonazos, impactos, explosiones…)
 │   ├── projectile.js   proyectiles

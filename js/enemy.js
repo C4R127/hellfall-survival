@@ -121,6 +121,8 @@
       this.attackVis = 0;
       this.summons = 0;
       this.stuckT = 0;
+      this.portalT = 0;       // espera para volver a cruzar una grieta
+      this.portalGoal = null; // grieta por la que vio irse al jugador
       this.openT = 0;    // Baluarte: tiempo con el escudo apartado
       this.blockT = 0;
       this.guardHp = this.maxHp * 0.6;
@@ -160,6 +162,7 @@
       let mvx = 0, mvy = 0, face = null;
 
       const chaseDir = () => {
+        if (this.portalGoal) return U.angleTo(this.x, this.y, this.portalGoal.x, this.portalGoal.y);
         if (this.hasLos) return toP;
         const fd = g.map.flowDir(this.x, this.y);
         return fd === null ? toP : fd;
@@ -259,13 +262,15 @@
       }
 
       // movimiento con inercia + knockback
-      this.vx = U.damp(this.vx, mvx, 8, dt);
-      this.vy = U.damp(this.vy, mvy, 8, dt);
-      const kd = Math.exp(-6 * dt);
+      const ice = HF.Pools.onIce(g.map, this), grip = ice ? 1.5 : 8, ox = this.x, oy = this.y;
+      this.vx = U.damp(this.vx, mvx, grip, dt);
+      this.vy = U.damp(this.vy, mvy, grip, dt);
+      const kd = Math.exp((ice ? -2.5 : -6) * dt);
       this.kx *= kd; this.ky *= kd;
       this.x += (this.vx + this.kx) * dt;
       this.y += (this.vy + this.ky) * dt;
-      HF.Collision.resolveCircleMap(this, g.map);
+      if (HF.Collision.resolveCircleMap(this, g.map) && ice) HF.Pools.stopAtWall(this, ox, oy, dt);
+      HF.Pools.updateEnemy(this, dt, g);
 
       const moveA = Math.atan2(this.vy, this.vx);
       const target = face ?? (Math.abs(this.vx) + Math.abs(this.vy) > 5 ? moveA : this.angle);

@@ -47,6 +47,19 @@ HF.BalanceBot.results
 | Medio, sin progresión | Oleadas 24–33 | 24 min o más |
 | Experto con progresión | Completa los 4 sectores del Acto I (45 oleadas) | ~60 min |
 
+## Hielo y grietas gemelas
+
+Partidas de 10 oleadas (jefe incluido) antes y después de cambiar los peligros de Criogenia y La Brecha. 10 por sector y versión, con las
+mismas semillas y el perfil medio (`skill: 0.5, fresh: true`):
+
+| Sector | Daño recibido por partida | Duración media, oleadas 1–9 | Muertes |
+| --- | --- | --- | --- |
+| Criogenia | 202 → 190 | 42 → 39 s | 0 → 0 |
+| La Brecha | 251 → 221 | 47 → 46 s | 1 → 1 |
+
+La dificultad se mantiene y ninguna oleada se atasca. En La Brecha los enemigos cruzan unas 34 veces por partida; el bot, solo una: las usa
+como salida de emergencia, así que no mide lo que puede aprovecharlas una persona.
+
 ## Pendiente
 
 Falta medir el Acto II con los mismos perfiles. Hasta ahora el bot solo ha comprobado que sus sectores y jefes funcionan, no que su
