@@ -18,9 +18,8 @@ body.touch .skill, body.touch #tc-reload, body.touch #tc-pause {
   width: var(--tb); height: var(--tb);
 }
 body.touch .skill:active, body.touch #tc-reload:active, body.touch #tc-pause:active { filter: brightness(1.5); }
-body.touch .skill .ico, body.touch #tc-reload img { width: 46% !important; height: auto !important; margin-top: -8px; }
-body.touch .skill .name { font-size: 7px; left: -10px; right: -10px; }
-body.touch #sk-ability .name { font-size: 6px; letter-spacing: -0.5px; }
+body.touch .skill .ico, body.touch #tc-reload img { width: 46% !important; height: auto !important; }
+body.touch .skill .name { font-size: 7px; }
 body.touch #sk-dash { width: calc(var(--tb) * 1.3); height: calc(var(--tb) * 1.3); right: 18px; bottom: 16px; }
 body.touch #sk-ability { right: calc(30px + var(--tb) * 1.3); bottom: 10px; }
 body.touch #sk-grenade { right: calc(30px + var(--tb) * 1.3); bottom: calc(18px + var(--tb)); }
@@ -30,7 +29,6 @@ body.touch #tc-reload, body.touch #tc-pause {
   border-image: url('../assets/ui/panels/panel_inset.png') 6 fill / calc(var(--s) * 6);
 }
 body.touch #tc-reload { width: calc(var(--tb) * 0.88); height: calc(var(--tb) * 0.88); right: 14px; bottom: calc(28px + var(--tb) * 1.3); }
-body.touch #tc-reload img { margin: 0; }
 body.touch #tc-pause { width: 46px; height: 46px; top: var(--pad); right: calc(var(--pad) + 134px); }
 body.touch #tc-pause img { width: 20px; height: 20px; }
 body.touch #tc-action { display: inline-flex; position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); pointer-events: auto; touch-action: none; min-height: 48px; }

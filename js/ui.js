@@ -320,7 +320,7 @@
     },
     updateKeyLabels() {
       document.querySelectorAll('.skill .key[data-action]').forEach((k) => {
-        k.textContent = HF.Input.codeLabel(HF.Input.bindings[k.dataset.action][0]).slice(0, 4).toUpperCase();
+        k.textContent = HF.Input.codeLabel(HF.Input.bindings[k.dataset.action][0]).toUpperCase();
       });
     },
 

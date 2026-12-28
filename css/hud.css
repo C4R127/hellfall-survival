@@ -60,15 +60,21 @@
   border-image: url('../assets/ui/panels/panel_inset.png') 6 fill / calc(var(--s) * 6);
   display: grid;
   place-items: center;
-  overflow: hidden;
 }
-.skill .ico { width: calc(var(--s) * 12) !important; height: calc(var(--s) * 12) !important; position: relative; z-index: 1; margin-top: calc(var(--s) * -3); }
+.skill .ico { width: calc(var(--s) * 12) !important; height: calc(var(--s) * 12) !important; position: relative; z-index: 1; }
 .skill .cd {
   position: absolute; left: 0; right: 0; bottom: 0; height: 0; z-index: 2;
   background: repeating-linear-gradient(0deg, rgba(4, 5, 8, 0.82) 0 2px, rgba(4, 5, 8, 0.6) 2px 4px);
 }
-.skill .key { position: absolute; top: -3px; left: -2px; z-index: 3; font-family: var(--f-num); font-size: calc(16px * var(--ui)); color: var(--muted); }
-.skill .name { position: absolute; bottom: -2px; left: -4px; right: -4px; text-align: center; font-family: var(--f-title); font-size: calc(7px * var(--ui)); color: var(--muted); z-index: 3; }
+/* la tecla y el nombre van sobre el marco: dentro no caben */
+.skill .key {
+  position: absolute; top: calc(var(--s) * -10); left: 50%; transform: translateX(-50%); z-index: 3;
+  max-width: calc(var(--s) * 44); padding: 0 calc(var(--s) * 2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--f-num); font-size: calc(16px * var(--ui)); line-height: calc(var(--s) * 7); color: var(--text);
+  background: #130f0c; box-shadow: 0 0 0 var(--s) var(--ink);
+}
+.skill .name { position: absolute; bottom: calc(var(--s) * -5); left: calc(var(--s) * -6); right: calc(var(--s) * -6); text-align: center; white-space: nowrap; font-family: var(--f-title); font-size: calc(7px * var(--ui)); line-height: calc(var(--s) * 5); color: var(--text); z-index: 3; }
 .skill .charges { position: absolute; top: -3px; right: 0; z-index: 3; font-family: var(--f-num); font-size: calc(18px * var(--ui)); color: var(--cyan); }
 .skill.ready { border-image-source: url('../assets/ui/panels/inset_rare.png'); }
 .skill.active { border-image-source: url('../assets/ui/panels/btn_hover.png'); border-image-slice: 7 fill; }
