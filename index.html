@@ -86,6 +86,11 @@
           <div class="key" data-action="ability"></div>
           <div class="name">SHOCKWAVE</div>
         </div>
+        <div class="skill hidden" id="sk-power">
+          <img class="ico" src="assets/ui/icons/flame.png" alt=""><div class="cd"></div>
+          <div class="key" data-action="power"></div><span class="charges"></span>
+          <div class="name">LLAMARADA</div>
+        </div>
       </div>
 
       <div class="hud-br px-panel">
@@ -166,6 +171,7 @@
         <div class="panel px-panel wide">
           <header class="panel-head"><h2><img src="assets/ui/icons/wave.png" alt="">SELECCIONA SECTOR</h2></header>
           <p class="panel-desc">La partida empieza en el sector elegido. Tras derrotar a su jefe (cada 10 oleadas) se evacúa al siguiente. Los sectores se desbloquean al alcanzarlos.</p>
+          <div id="power-pick" class="power-pick"></div>
           <div id="sectors-grid" class="sectors-grid"></div>
           <footer class="panel-foot"><button class="btn" data-back><img src="assets/ui/icons/back.png" alt="">VOLVER</button></footer>
         </div>
@@ -206,11 +212,11 @@
       <section id="screen-upgrades" class="screen hidden sub">
         <div class="panel px-panel wide">
           <header class="panel-head">
-            <h2><img src="assets/ui/icons/core.png" alt="">MEJORAS PERMANENTES</h2>
+            <h2><img src="assets/ui/icons/core.png" alt="">ÁRBOL DE MEJORAS</h2>
             <div class="pill"><img src="assets/ui/icons/core.png" alt="">NÚCLEOS <b class="cores-val num violet">0</b></div>
           </header>
-          <p class="panel-desc">Los núcleos se obtienen al terminar cada partida según tu puntuación, las oleadas superadas y los jefes derrotados.</p>
-          <div id="meta-list" class="meta-list"></div>
+          <p class="panel-desc">Mejoras permanentes. Cada paso abre el siguiente. Los núcleos se ganan al terminar cada partida, según tu puntuación, tus oleadas y tus jefes.</p>
+          <div id="tree" class="tree"></div>
           <footer class="panel-foot">
             <button class="btn danger" id="btn-reset"><img src="assets/ui/icons/danger.png" alt="">REINICIAR PROGRESO</button>
             <button class="btn" data-back><img src="assets/ui/icons/back.png" alt="">VOLVER</button>
@@ -445,6 +451,7 @@
   <script src="js/fx.js"></script>
   <script src="js/projectile.js"></script>
   <script src="js/weapon.js"></script>
+  <script src="js/powers.js"></script>
   <script src="js/player.js"></script>
   <script src="js/enemy.js"></script>
   <script src="js/boss.js"></script>

@@ -183,6 +183,21 @@ function beacon(f) {
 }
 
 
+// --- torreta del jugador: trípode fijo y cabeza que gira
+PROPS.turret_base = () => render([
+  ...[0.5, 2.6, 4.7].map((a, k) => P.cap({ x0: 0, y0: 0, x1: Math.cos(a) * 12, y1: Math.sin(a) * 12, z0: 3, z1: 0.5, r0: 1.7, ramp: C.gunmetal, group: 'leg' + k })),
+  P.cyl({ x: 0, y: 0, r: 6, z: 2, h: 4, bevel: 1.4, ramp: C.steel, group: 'hub' }),
+], { w: 36, h: 36 });
+const turretHead = (shot) => {
+  const k = shot ? -2 : 0;
+  return [
+    ...[-3, 3].map((y) => P.cap({ x0: 4 + k, y0: y, x1: 15 + k, y1: y, z0: 5, r0: 1.4, ramp: C.gunmetal, group: 'gun' + y, spec: true })),
+    P.box({ x: -1 + k * 0.5, y: 0, hx: 7, hy: 5.6, z: 1, h: 7, bevel: 1.6, ramp: C.yellow, group: 'body' }),
+    P.box({ x: -7 + k * 0.5, y: 0, hx: 2, hy: 4, z: 1, h: 6, bevel: 1, ramp: C.gunmetal, group: 'ammo' }),
+    P.ell({ x: 3 + k * 0.5, y: 0, z: 8, rx: 1.6, emit: C.eCyan, emitIdx: 2 }),
+  ];
+};
+
 // --- props de los nuevos sectores
 const MOLTEN = ['#5a1a04', '#a03a08', '#ff7a1e', '#ffe07a'];
 const SPEC_BODY = ['#1a2a34', '#2a4250', '#3e5e70', '#5a8094'];
@@ -235,4 +250,4 @@ PROPS.stencil_s12 = stencilText('SECTOR 12', '#6aa8c8');
 PROPS.stencil_cold = stencilText('CRIOGENIA', '#8ad8f0', 1);
 PROPS.stencil_s0 = stencilText('SECTOR 0', '#a050e0');
 
-module.exports = { PROPS, solid, corners, stencilText };
+module.exports = { turretHead, PROPS, solid, corners, stencilText };

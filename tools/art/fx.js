@@ -182,6 +182,14 @@ function blobCloud(im, cx, cy, R, n, shades, seed, t) {
 }
 
 const EFFECTS = {
+  // bocanada de la Llamarada: crece, pasa de blanco a rojo y acaba en humo
+  flame: { size: 34, frames: 7, fps: 16, fn: (f) => {
+    const im = new Img(34, 34), t = f / 6, R = 3 + t * 11;
+    const pal = [['#ffb040', '#fff4c0'], ['#ff8a1e', '#ffe27a'], ['#f8841a', '#ffd050'], ['#e8600e', '#ffb040'], ['#c8380a', '#ff8a1e'], ['#7a2208', '#d04c0a'], ['#2a1a16', '#5a2010']][f];
+    blobCloud(im, 17, 17, R, 9, [pal[0]], 130 + f, t * 0.35);
+    blobCloud(im, 17, 17, R * 0.6, 6, [pal[1]], 150 + f, t * 0.5);
+    return im;
+  } },
   explosion: { size: 80, frames: 10, fps: 20, fn: (f) => {
     const im = new Img(80, 80);
     const c = 40;

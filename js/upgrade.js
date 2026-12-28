@@ -35,7 +35,7 @@
     { id: 'coins', cat: 'Recursos', name: 'Codicia', desc: '+25% de monedas obtenidas.', max: 5, rarity: 'common', apply: (p) => { p.coinMult *= 1.25; } },
     { id: 'magnet', cat: 'Recursos', name: 'Imán', desc: '+45% de radio de recogida.', max: 4, rarity: 'common', apply: (p) => { p.magnet *= 1.45; } },
     // habilidades
-    { id: 'abilitycd', cat: 'Habilidad', name: 'Condensador', desc: '−15% de recuperación de la habilidad.', max: 4, rarity: 'rare', apply: (p) => { p.cdMult *= 0.85; } },
+    { id: 'abilitycd', cat: 'Habilidad', name: 'Condensador', desc: '−15% de recarga de la habilidad y del poder.', max: 4, rarity: 'rare', apply: (p) => { p.cdMult *= 0.85; } },
     { id: 'grenadecd', cat: 'Habilidad', name: 'Granadero', desc: '−20% de recuperación de la granada.', max: 3, rarity: 'common', apply: (p) => { p.grenade.cd *= 0.8; } },
     ...['shield', 'overdrive', 'berserk', 'shockwave'].map((id) => ({
       id: 'ab_' + id, cat: 'Habilidad', name: 'Habilidad: ' + HF.ABILITIES[id].name, desc: 'Sustituye tu habilidad. ' + HF.ABILITIES[id].desc,
@@ -43,15 +43,46 @@
     })),
   ];
 
-  const META = [
-    { id: 'hp', name: 'Vitalidad base', desc: '+10 de vida máxima inicial.', max: 5, base: 20 },
-    { id: 'dmg', name: 'Calibre', desc: '+5% de daño permanente.', max: 5, base: 30 },
-    { id: 'armor', name: 'Blindaje inicial', desc: 'Empiezas con +15 de armadura.', max: 3, base: 25 },
-    { id: 'ammo', name: 'Suministros', desc: '+10% de munición máxima.', max: 5, base: 20 },
-    { id: 'coins', name: 'Contactos', desc: '+10% de monedas.', max: 5, base: 25 },
-    { id: 'xp', name: 'Aprendizaje', desc: '+8% de experiencia.', max: 5, base: 25 },
-    { id: 'dash', name: 'Propulsores Mk2', desc: '−8% de recuperación del dash.', max: 3, base: 30 },
+  /*
+   * Árbol de mejoras permanentes (se paga con núcleos). Cada rama son pasos de arriba abajo: tener un nivel en
+   * cualquier mejora de un paso abre el siguiente. El efecto de cada mejora está en el constructor de Player.
+   */
+  const TREE = [
+    {
+      id: 'assault', name: 'ASALTO', icon: 'up_dmg', tiers: [
+        [{ id: 'dmg', name: 'Calibre', desc: '+5% de daño.', max: 5, base: 30, icon: 'up_dmg' }],
+        [{ id: 'crit', name: 'Pulso firme', desc: '+2% de probabilidad crítica.', max: 5, base: 25, icon: 'up_crit' }],
+        [{ id: 'pw_flame', power: 'flame', max: 1, base: 40, icon: 'flame' }],
+        [{ id: 'grenade', name: 'Carga hueca', desc: '+12% de daño de granada.', max: 3, base: 30, icon: 'grenade' }],
+        [{ id: 'execute', key: true, name: 'Golpe de gracia', desc: 'Remata a los enemigos que bajan del 12% de vida (jefes no).', max: 1, base: 150, icon: 'up_critdmg' }],
+      ],
+    },
+    {
+      id: 'survival', name: 'SUPERVIVENCIA', icon: 'hp', tiers: [
+        [{ id: 'hp', name: 'Vitalidad base', desc: '+10 de vida máxima.', max: 5, base: 20, icon: 'up_maxhp' }],
+        [{ id: 'armor', name: 'Blindaje inicial', desc: 'Empiezas con +15 de armadura.', max: 3, base: 25, icon: 'up_armor' }],
+        [{ id: 'pw_cryo', power: 'cryo', max: 1, base: 40, icon: 'cryo' }],
+        [{ id: 'medic', name: 'Botiquín de campaña', desc: 'Al terminar cada oleada curas un 4% más de vida.', max: 3, base: 30, icon: 'up_regen' }],
+        [{ id: 'revive', key: true, name: 'Segunda oportunidad', desc: 'Una vez por partida, en vez de morir te levantas con el 40% de vida.', max: 1, base: 150, icon: 'revive' }],
+      ],
+    },
+    {
+      id: 'tech', name: 'TÉCNICA', icon: 'settings', tiers: [
+        [
+          { id: 'ammo', name: 'Suministros', desc: '+10% de munición máxima.', max: 5, base: 20, icon: 'up_ammo' },
+          { id: 'dash', name: 'Propulsores Mk2', desc: '−8% de recuperación del dash.', max: 3, base: 30, icon: 'up_dashcd' },
+        ],
+        [
+          { id: 'coins', name: 'Contactos', desc: '+10% de monedas.', max: 5, base: 25, icon: 'up_coins' },
+          { id: 'xp', name: 'Aprendizaje', desc: '+8% de experiencia.', max: 5, base: 25, icon: 'level' },
+        ],
+        [{ id: 'pw_turret', power: 'turret', max: 1, base: 40, icon: 'turret' }],
+        [{ id: 'cooldown', name: 'Condensador Mk2', desc: '−6% de recarga de la habilidad y del poder.', max: 3, base: 35, icon: 'up_abilitycd' }],
+        [{ id: 'twin', key: true, name: 'Doble carga', desc: 'Tu poder acumula 2 usos.', max: 1, base: 150, icon: 'twin' }],
+      ],
+    },
   ];
+  for (const b of TREE) for (const t of b.tiers) for (const n of t) if (n.power) { n.name = HF.Powers.POWERS[n.power].name; n.desc = HF.Powers.POWERS[n.power].desc; }
   const metaCost = (m, lvl) => Math.round(m.base * (1 + lvl * 0.8));
 
   const ACHIEVEMENTS = [
@@ -77,7 +108,22 @@
   ];
 
   const UpgradeSystem = {
-    UPGRADES, META, ACHIEVEMENTS, RARITY, metaCost,
+    UPGRADES, TREE, ACHIEVEMENTS, RARITY, metaCost,
+
+    /** ¿Se puede comprar? Lo ya empezado se puede seguir subiendo aunque falte el paso anterior. */
+    nodeOpen(branch, tier, n) {
+      const M = HF.SaveManager.data.meta;
+      return !!M[n.id] || tier === 0 || branch.tiers[tier - 1].some((k) => M[k.id]);
+    },
+    buyNode(branch, tier, n) {
+      const d = HF.SaveManager.data, lvl = d.meta[n.id] || 0, cost = metaCost(n, lvl);
+      if (lvl >= n.max || d.cores < cost || !this.nodeOpen(branch, tier, n)) return false;
+      d.cores -= cost;
+      d.meta[n.id] = lvl + 1;
+      if (n.power && !HF.Powers.equipped) d.power = n.power; // el primero queda equipado
+      HF.SaveManager.save();
+      return true;
+    },
 
     /** Elige n mejoras distintas, ponderadas por rareza. */
     getChoices(p, n = 3) {

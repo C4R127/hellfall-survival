@@ -10,7 +10,8 @@
       cores: 0,
       unlockedWeapons: ['pistol', 'shotgun', 'rifle'],
       unlockedSectors: ['s7'],
-      meta: {},
+      meta: {},     // niveles del árbol de mejoras
+      power: null,  // poder elegido para la tecla F
       stats: {
         games: 0, kills: 0, time: 0, bosses: 0, bestCombo: 0, shots: 0,
         coresEarned: 0, coinsEarned: 0, damageDealt: 0, killsByType: {}, bossTypes: {},

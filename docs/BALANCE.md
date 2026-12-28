@@ -17,6 +17,7 @@ HF.BalanceBot.results
 ```
 
 - `skill` (0–1): reflejos (esquiva, puntería, uso del dash).
+- `tree: 'full'`: árbol de mejoras completo. `power`: `'flame'`, `'cryo'` o `'turret'`.
 - `fresh`: sin armas extra ni mejoras permanentes. `meta`: todas las armas y mejoras permanentes a medio nivel.
 
 > El bot ve todas las balas a la vez y esquiva mejor que una persona: los resultados son una cota optimista.
@@ -71,6 +72,31 @@ Mismo método y perfil. Laboratorios y Criogenia con 10 partidas por versión; F
 | Criogenia (dos placas más) | 190 → 201 | 39 → 42 s | 0 → 0 |
 
 En la Fundición los charcos quitan lo mismo que antes (unos 9 de vida por partida).
+
+## Poderes y árbol de mejoras
+
+Sin nada comprado, el juego es idéntico al anterior (misma partida del bot, fotograma a fotograma).
+
+**Con todo comprado.** 5 partidas de 20 oleadas desde Laboratorios, `skill: 0.5`, todas las armas. Nadie muere en ningún caso:
+
+| Mejoras | Coste total | Daño recibido por partida |
+| --- | --- | --- |
+| Lista antigua (7 mejoras) | 1857 núcleos | 569 |
+| Árbol + Llamarada | 3265 | 254 |
+| Árbol + Criopulso | 3265 | 349 |
+| Árbol + Torreta | 3265 | 299 |
+
+La primera versión de la Llamarada lo dejaba en 216 y el Criopulso en 513: se bajó el daño de la Llamarada (22 → 14 por golpe) y de la
+Torreta (12 → 10), y se acortó la recarga del Criopulso (18 → 15 s).
+
+**Con el primer poder recién desbloqueado.** 10 partidas de 10 oleadas en la Fundición, el sector más duro del Acto I:
+
+| Poder | Daño recibido por partida | Muertes |
+| --- | --- | --- |
+| Ninguno | 318 | 6 |
+| Llamarada | 273 | 1 |
+| Criopulso | 315 | 3 |
+| Torreta | 245 | 3 |
 
 ## Pendiente
 

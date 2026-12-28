@@ -68,7 +68,7 @@
         e.preventDefault();
         HF.Input.tap(action);
       });
-      bind('sk-dash', 'dash'); bind('sk-grenade', 'grenade'); bind('sk-ability', 'ability');
+      bind('sk-dash', 'dash'); bind('sk-grenade', 'grenade'); bind('sk-ability', 'ability'); bind('sk-power', 'power');
       bind('tc-reload', 'reload'); bind('tc-pause', 'pause'); bind('tc-action', 'interact'); bind('h-intermission', 'ready');
       $('h-slots').addEventListener('pointerdown', (e) => {
         const s = e.target.closest('.slot');

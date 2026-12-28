@@ -55,6 +55,12 @@
       done: (g, p) => p.ability.t > 0,
     },
     {
+      id: 'power', learn: true, icon: 'flame', title: 'PODER', dur: 14,
+      text: (g, p) => `${key('power')} usa tu poder: <b>${HF.Powers.POWERS[p.special.id].name}</b>. ${HF.Powers.POWERS[p.special.id].desc}`,
+      when: (g, p) => p.special && g.waves.state === 'active' && p.special.charges > 0 && g.aliveEnemies >= 3,
+      done: (g, p) => p.special && p.special.charges < p.special.max,
+    },
+    {
       id: 'intermission', icon: 'clock', title: 'DESCANSO', dur: 10,
       text: () => `Respiro entre oleadas: recoge monedas y botiquines. ${key('ready')} adelanta la siguiente.`,
       when: (g) => g.waves.state === 'intermission' && !g.waves.prep && g.waves.wave >= 1,
@@ -124,6 +130,7 @@
     grenade: () => 'El botón <b>GRANADA</b> la lanza al enemigo que tienes marcado. Daña en área y se recarga sola.',
     weapons: () => 'Toca un arma en la barra de abajo para cambiar. Si te quedas sin munición, se cambia sola.',
     ability: (g, p) => `Toca el botón de tu habilidad: <b>${p.abilityDef.name}</b>. ${p.abilityDef.desc}`,
+    power: (g, p) => `Toca el botón de tu poder: <b>${HF.Powers.POWERS[p.special.id].name}</b>. ${HF.Powers.POWERS[p.special.id].desc}`,
     intermission: () => 'Respiro entre oleadas: recoge monedas y botiquines. Toca el aviso de arriba a la derecha para adelantar la siguiente.',
     boss: () => 'Las zonas marcadas en el suelo avisan de su próximo ataque. Sal de ellas o atraviésalas con el <b>DASH</b>.',
   };
@@ -160,7 +167,7 @@
       box.style.animation = 'none';
       void box.offsetWidth;
       box.style.animation = '';
-      $('tip-icon').src = ICON(tip.id === 'ability' ? g.player.ability.id : tip.icon);
+      $('tip-icon').src = ICON(tip.id === 'ability' ? g.player.ability.id : tip.id === 'power' ? g.player.special.id : tip.icon);
       $('tip-title').textContent = tip.title;
       $('tip-text').innerHTML = (HF.Touch.on && TOUCH[tip.id] || tip.text)(g, g.player);
       HF.Audio.play('switch');

@@ -23,6 +23,7 @@ body.touch .skill .name { font-size: 7px; }
 body.touch #sk-dash { width: calc(var(--tb) * 1.3); height: calc(var(--tb) * 1.3); right: 18px; bottom: 16px; }
 body.touch #sk-ability { right: calc(30px + var(--tb) * 1.3); bottom: 10px; }
 body.touch #sk-grenade { right: calc(30px + var(--tb) * 1.3); bottom: calc(18px + var(--tb)); }
+body.touch #sk-power { right: calc(30px + var(--tb) * 1.3); bottom: calc(26px + var(--tb) * 2); }
 body.touch #tc-reload, body.touch #tc-pause {
   display: grid; place-items: center;
   border-style: solid; border-width: calc(var(--s) * 6);
@@ -37,6 +38,7 @@ body.touch #tc-action { display: inline-flex; position: absolute; left: 50%; bot
 body.touch-dual #hud { --col: max(162px, calc(30px + var(--tb) * 1.88)); }
 body.touch-dual #sk-dash { width: var(--tb); height: var(--tb); right: var(--col); bottom: 74px; }
 body.touch-dual #sk-ability { right: var(--col); bottom: calc(82px + var(--tb)); }
+body.touch-dual #sk-power { right: var(--col); bottom: calc(90px + var(--tb) * 2); }
 body.touch-dual #sk-grenade { right: calc(22px + var(--tb) * 0.88); bottom: 156px; }
 body.touch-dual #tc-reload { right: 14px; bottom: 156px; }
 
@@ -116,14 +118,14 @@ body.touch .panel-foot { position: sticky; bottom: -8px; background: #120e0b; ma
   body.touch .info-grid b { font-size: 18px; }
   body.touch .go-title { font-size: 26px !important; }
   body.touch .panel h2 { font-size: 17px; }
-  body.touch #screen-sectors .panel-desc, body.touch .sc-desc { display: none; }
+  body.touch #screen-sectors .panel-desc, body.touch #screen-upgrades .panel-desc, body.touch .power-pick span, body.touch .sc-desc { display: none; }
   body.touch .sectors-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
   body.touch .sector-card { gap: 3px; border-width: 12px; }
   body.touch .sc-name { font-size: 10px; min-height: 26px; }
   body.touch .act-title { margin: 0 0 -4px; font-size: 10px; }
   body.touch .sc-art { height: 50px; }
   body.touch .sc-art canvas { max-height: 50px; }
-  body.touch #screen-sectors .panel-head { margin-bottom: 4px; }
+  body.touch #screen-sectors .panel-head, body.touch #screen-upgrades .panel-head { margin-bottom: 4px; }
   body.touch .sc-info { font-size: 10px; }
   body.touch .sc-info img { display: none; }
   body.touch .sc-foot .btn { font-size: 10px; padding: 0; }

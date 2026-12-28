@@ -1777,6 +1777,20 @@
     }
    }
   },
+  "fx_flame": {
+   "path": "assets/sprites/effects/flame.png",
+   "fw": 34,
+   "fh": 34,
+   "dirs": 1,
+   "anims": {
+    "play": {
+     "row": 0,
+     "frames": 7,
+     "fps": 16,
+     "loop": false
+    }
+   }
+  },
   "fx_hit": {
    "path": "assets/sprites/effects/hit.png",
    "fw": 16,
@@ -2674,6 +2688,26 @@
      "loop": true
     }
    }
+  },
+  "turret": {
+   "path": "assets/sprites/props/turret_head.png",
+   "fw": 40,
+   "fh": 40,
+   "dirs": 32,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 1,
+     "fps": 1,
+     "loop": true
+    },
+    "shoot": {
+     "row": 1,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    }
+   }
   }
  },
  "images": {
@@ -2878,6 +2912,11 @@
    "w": 16,
    "h": 16
   },
+  "icon_cryo": {
+   "path": "assets/ui/icons/cryo.png",
+   "w": 16,
+   "h": 16
+  },
   "icon_danger": {
    "path": "assets/ui/icons/danger.png",
    "w": 16,
@@ -2890,6 +2929,11 @@
   },
   "icon_enemy": {
    "path": "assets/ui/icons/enemy.png",
+   "w": 16,
+   "h": 16
+  },
+  "icon_flame": {
+   "path": "assets/ui/icons/flame.png",
    "w": 16,
    "h": 16
   },
@@ -2938,6 +2982,11 @@
    "w": 16,
    "h": 16
   },
+  "icon_revive": {
+   "path": "assets/ui/icons/revive.png",
+   "w": 16,
+   "h": 16
+  },
   "icon_score": {
    "path": "assets/ui/icons/score.png",
    "w": 16,
@@ -2965,6 +3014,16 @@
   },
   "icon_trophy": {
    "path": "assets/ui/icons/trophy.png",
+   "w": 16,
+   "h": 16
+  },
+  "icon_turret": {
+   "path": "assets/ui/icons/turret.png",
+   "w": 16,
+   "h": 16
+  },
+  "icon_twin": {
+   "path": "assets/ui/icons/twin.png",
    "w": 16,
    "h": 16
   },
@@ -3430,6 +3489,11 @@
    "path": "assets/sprites/props/terminal_1.png",
    "w": 64,
    "h": 64
+  },
+  "prop_turret_base": {
+   "path": "assets/sprites/props/turret_base.png",
+   "w": 36,
+   "h": 36
   },
   "prop_valve": {
    "path": "assets/sprites/props/valve.png",

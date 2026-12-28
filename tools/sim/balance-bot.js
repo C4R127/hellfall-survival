@@ -7,6 +7,7 @@
  *   BalanceBot.run({ sector: 's7', maxWave: 40, skill: 1 })  → métricas
  *
  * skill (0..1) controla reflejos: precisión, frecuencia de esquiva y uso del dash.
+ * tree: 'full' compra todo el árbol de mejoras; power: 'flame' | 'cryo' | 'turret' equipa ese poder.
  * No modifica el guardado: durante la simulación SaveManager.save queda anulado.
  */
 (function (HF) {
@@ -152,6 +153,12 @@
       g.enemies.forEach((e) => { if (e.alive && U.dist(e.x, e.y, p.x, p.y) < 200) crowd++; });
       const A = p.ability;
       if (A.t <= 0 && ((A.id === 'shockwave' && crowd >= 5) || (A.id === 'shield' && (p.hp < p.maxHp * 0.5 || incoming)) || ((A.id === 'overdrive' || A.id === 'berserk') && (crowd >= 6 || (b && b.alive))))) I.pressedCodes.add('KeyQ');
+      const Z = p.special;
+      if (Z && Z.charges > 0 && Z.active <= 0) {
+        const d = target ? U.dist(p.x, p.y, target.x, target.y) : 1e9, boss = b && b.alive && !b.hidden;
+        const use = Z.id === 'flame' ? d < 170 && (crowd >= 3 || (target && target.isBoss)) : Z.id === 'cryo' ? crowd >= 5 || (closest < 40 && p.hp < p.maxHp * 0.5) || (boss && target === b && d < 220) : target && (crowd >= 3 || boss);
+        if (use) I.pressedCodes.add('KeyF');
+      }
     },
     chooseWeapon(g, p, target, d) {
       const has = (id) => p.weapons[id] && (p.weapons[id].mag > 0 || p.weapons[id].reserve(p) > 0);
@@ -197,7 +204,9 @@
       const res = { waves: [], bosses: [], death: null, errors: [] };
       try {
         if (opts.meta) { S.data.unlockedWeapons = HF.WEAPON_ORDER.slice(); S.data.meta = { hp: 3, dmg: 3, armor: 2, ammo: 2, coins: 2, xp: 2, dash: 1 }; }
-        if (opts.fresh) { S.data.unlockedWeapons = ['pistol', 'shotgun', 'rifle']; S.data.meta = {}; }
+        if (opts.fresh) { S.data.unlockedWeapons = ['pistol', 'shotgun', 'rifle']; S.data.meta = {}; S.data.power = null; }
+        if (opts.tree === 'full') for (const br of HF.UpgradeSystem.TREE) for (const t of br.tiers) for (const n of t) S.data.meta[n.id] = n.max;
+        if (opts.power) { S.data.meta['pw_' + opts.power] = 1; S.data.power = opts.power; }
         g.newRun(opts.sector || 's7');
         if (g.state === 'story') HF.Story.skip();
         let cur = null, boss = null, frames = 0;

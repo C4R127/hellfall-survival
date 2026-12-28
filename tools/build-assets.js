@@ -161,6 +161,8 @@ for (const id in TL.PROPS) {
   const folder = id.startsWith('stencil') || id.startsWith('sign') || id === 'wall_screen' ? 'tilesets/industrial' : id.startsWith('door') ? 'tilesets/doors' : 'sprites/props';
   image('prop_' + id, TL.PROPS[id](), `${folder}/${id}.png`);
 }
+buildSheet('turret', 'sprites/props/turret_head.png', 32, 40, 40, { idle: { frames: 1, fps: 1, loop: true }, shoot: { frames: 1, fps: 1, loop: false } },
+  (c, a) => render(TL.turretHead(a === 'shoot'), { w: 40, h: 40, angle: dirAngle(c, 32) }));
 },
 
 /* ======================= INTERFAZ ======================= */

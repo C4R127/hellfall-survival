@@ -53,6 +53,8 @@
       this.invulnerable = true;
       this.flash = 0;
       this.slowT = 0;
+      this.burnT = 0; this.burnDps = 0;
+      this.chillT = 0; // Criopulso: se mueve y ataca más despacio
       this.walkPhase = 0;
       this.contactT = 0;
       this.timers = { a: 2, b: 3, c: 5, d: 7, e: 9, f: 4 };
@@ -76,18 +78,20 @@
         if (this.leavesCorpse && g.quality !== 'low') g.map.corpse(this.anim.sheet, HF.Assets.dirIndex(this.angle, 8), this.x, this.y);
         return false;
       }
+      if (this.burnT > 0) { HF.Powers.burn(this, dt, g); if (!this.alive) return true; }
       const p = g.player;
       const toP = U.angleTo(this.x, this.y, p.x, p.y);
       const dist = U.dist(this.x, this.y, p.x, p.y);
       this.flash -= dt;
       this.slowT -= dt;
+      this.chillT -= dt;
       this.contactT -= dt;
       if (this.state === 'fight' || this.state === 'rooted') this.runStreams(dt, g);
       else this.streams = null; // un cambio de fase o una inmersión cortan el fuego
       this.walkPhase += dt * 3;
 
       let mvx = 0, mvy = 0;
-      const spd = this.def.speed * this.speedMult * (this.slowT > 0 ? 0.8 : 1);
+      const spd = this.def.speed * this.speedMult * (this.slowT > 0 ? 0.8 : 1) * (this.chillT > 0 ? 0.5 : 1);
 
       switch (this.state) {
         case 'intro':
@@ -116,7 +120,7 @@
           const m = dist > keep ? 1 : dist < keep * 0.6 ? -0.6 : 0.2;
           mvx = Math.cos(a) * spd * m; mvy = Math.sin(a) * spd * m;
           this.angle += U.clamp(U.angleDiff(this.angle, toP), -3 * dt, 3 * dt);
-          this.runPatterns(dt, g, toP, dist);
+          this.runPatterns(this.chillT > 0 ? dt * 0.6 : dt, g, toP, dist);
           break;
         }
 
@@ -558,7 +562,7 @@
       if (!this.alive && !this.leavesCorpse) alpha = Math.min(1, this.dying / 0.4);
       A.drawImage(ctx, 'shadow_xl', this.x + 4, this.y + 18, { alpha: alpha * 0.9 });
       const flash = this.flash > 0.03 ? 0.4 : this.state === 'transition' && Math.floor(t * 20) % 2 ? 0.7 : 0;
-      this.anim.draw(ctx, A.dirIndex(this.angle, 8), this.x, this.y, { alpha, flash });
+      this.anim.draw(ctx, A.dirIndex(this.angle, 8), this.x, this.y, { alpha, flash, tint: !this.alive ? null : this.chillT > 0 ? { color: '#8adcff', a: 0.35 } : this.burnT > 0 ? { color: '#ff6a1a', a: 0.2 } : null });
       if (this.state === 'stunned') {
         ctx.fillStyle = '#ffd040';
         for (let i = 0; i < 3; i++) {

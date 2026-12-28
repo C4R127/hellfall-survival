@@ -141,6 +141,7 @@ window.HF = window.HF || {};
     interact: ['KeyE'],
     reload: ['KeyR'],
     ability: ['KeyQ'],
+    power: ['KeyF'],
     grenade: ['KeyG'],
     ready: ['Enter'],
     pause: ['Escape', 'KeyP'],
@@ -157,7 +158,7 @@ window.HF = window.HF || {};
   const ACTION_LABELS = {
     up: 'Mover arriba', down: 'Mover abajo', left: 'Mover izquierda', right: 'Mover derecha',
     sprint: 'Correr', dash: 'Dash', interact: 'Interactuar', reload: 'Recargar',
-    ability: 'Habilidad', grenade: 'Granada (o clic derecho)', ready: 'Iniciar oleada', pause: 'Pausa',
+    ability: 'Habilidad', power: 'Poder', grenade: 'Granada (o clic derecho)', ready: 'Iniciar oleada', pause: 'Pausa',
     weapon1: 'Arma 1', weapon2: 'Arma 2', weapon3: 'Arma 3', weapon4: 'Arma 4', weapon5: 'Arma 5', weapon6: 'Arma 6',
     prevWeapon: 'Arma anterior', nextWeapon: 'Arma siguiente',
   };
@@ -233,7 +234,14 @@ window.HF = window.HF || {};
 
     setBindings(b) {
       this.bindings = JSON.parse(JSON.stringify(DEFAULT_BINDINGS));
-      if (b) for (const k in b) if (this.bindings[k] && Array.isArray(b[k])) this.bindings[k] = b[k].slice();
+      if (!b) return;
+      for (const k in b) if (this.bindings[k] && Array.isArray(b[k])) this.bindings[k] = b[k].slice();
+      // acciones nuevas que no estaban en lo guardado: si su tecla ya se usa para otra cosa, toman una libre
+      const used = new Set(Object.keys(b).flatMap((k) => (Array.isArray(b[k]) ? b[k] : [])));
+      for (const k in this.bindings) {
+        if (b[k] || !this.bindings[k].some((c) => used.has(c))) continue;
+        this.bindings[k] = [['KeyV', 'KeyC', 'KeyT', 'KeyB', 'KeyH', 'KeyJ'].find((c) => !used.has(c))].filter(Boolean);
+      }
     },
     isDown(action) {
       const codes = this.bindings[action];

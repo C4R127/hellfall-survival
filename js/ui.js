@@ -8,8 +8,7 @@
   const img = (src, cls = '') => `<img src="${src}" alt="" class="${cls}">`;
 
   const AMMO_ICON = { light: 'ammo_light', shells: 'ammo_shells', heavy: 'ammo_heavy', energy: 'ammo_energy', special: 'ammo_special' };
-  const META_ICON = { hp: 'up_maxhp', dmg: 'up_dmg', armor: 'up_armor', ammo: 'up_ammo', coins: 'up_coins', xp: 'level', dash: 'up_dashcd' };
-  const TOAST_ICON = { achievement: 'trophy', weapon: 'arsenal', power: 'combo', ability: 'shockwave', info: 'danger' };
+  const TOAST_ICON = { achievement: 'trophy', weapon: 'arsenal', power: 'combo', revive: 'revive', ability: 'shockwave', info: 'danger' };
   const POWER_ICON = { quad: 'up_dmg', rapid: 'overdrive', invul: 'shield' };
   const upgradeIcon = (u) => (u.id.startsWith('ab_') ? u.id.slice(3) : 'up_' + u.id);
 
@@ -35,7 +34,7 @@
         'boss-hp', 'boss-hp-lag', 'banner', 'banner-title', 'banner-sub', 'toasts'];
       for (const id of ids) this.el[id] = $(id);
       this.mini = this.el.minimap.getContext('2d');
-      this.skills = { dash: $('sk-dash'), grenade: $('sk-grenade'), ability: $('sk-ability') };
+      this.skills = { dash: $('sk-dash'), grenade: $('sk-grenade'), ability: $('sk-ability'), power: $('sk-power') };
 
       document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => this.go(b.dataset.go)));
       document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', () => this.back()));
@@ -54,7 +53,7 @@
       $('btn-shop-next').onclick = () => game.startNextFromShop();
       $('btn-reset').onclick = () => this.confirm('¿Borrar todo el progreso (récords, núcleos, armas, mejoras y logros)?', () => {
         HF.SaveManager.reset();
-        this.renderMeta();
+        this.renderTree();
         this.toast('Progreso reiniciado', 'info');
       });
       $('confirm-no').onclick = () => $('confirm').classList.add('hidden');
@@ -95,7 +94,7 @@
       if (name === 'exit') { this.backTo = 'menu'; this.showScreen('exit'); return; }
       this.backTo = this.current === 'pause' ? 'pause' : 'menu';
       if (name === 'weapons') this.renderWeapons();
-      if (name === 'upgrades') this.renderMeta();
+      if (name === 'upgrades') this.renderTree();
       if (name === 'stats') this.renderStats();
       if (name === 'archive') this.renderArchive();
       if (name === 'settings') this.syncSettings();
@@ -281,7 +280,8 @@
       }
       const t = document.createElement('div');
       t.className = 'toast ' + type;
-      const icon = type === 'ability' && this.game && this.game.player ? this.game.player.ability.id : TOAST_ICON[type] || 'danger';
+      const pl = this.game && this.game.player;
+      const icon = type === 'ability' && pl ? pl.ability.id : type === 'special' && pl && pl.special ? pl.special.id : TOAST_ICON[type] || 'danger';
       t.innerHTML = img(ICON(icon)) + '<span></span>';
       t.lastChild.textContent = msg;
       const box = this.el.toasts;
@@ -380,6 +380,8 @@
       const pw = [];
       for (const k in p.power) if (p.power[k] > 0) pw.push(`<span class="power-chip" style="color:${HF.POWERUPS[k].color}">${img(ICON(POWER_ICON[k]))}${HF.POWERUPS[k].name} ${Math.ceil(p.power[k])}S</span>`);
       if (p.ability.active > 0) pw.push(`<span class="power-chip" style="color:${p.abilityDef.color}">${img(ICON(p.ability.id))}${p.abilityDef.name.toUpperCase()} ${Math.ceil(p.ability.active)}S</span>`);
+      const SP = p.special, sd = SP && HF.Powers.POWERS[SP.id];
+      if (SP && SP.active > 0) pw.push(`<span class="power-chip" style="color:${sd.color}">${img(ICON(SP.id))}${sd.name.toUpperCase()} ${Math.ceil(SP.active)}S</span>`);
       if (p.exhausted) pw.push(`<span class="power-chip" style="color:#ff8a5a">${img(ICON('danger'))}AGOTADO</span>`);
       this.setHTML(E['h-powers'], pw.join(''));
 
@@ -391,6 +393,14 @@
       this.setText(this.skills.ability.querySelector('.name'), ad.name.toUpperCase());
       const aico = this.skills.ability.querySelector('.ico');
       if (this.cache.get('aico') !== A.id) { this.cache.set('aico', A.id); aico.src = ICON(A.id); }
+
+      const sk = this.skills.power;
+      sk.classList.toggle('hidden', !SP);
+      if (SP) {
+        this.setSkill(sk, SP.charges > 0 || SP.active > 0 ? 0 : 1 - SP.t / (sd.cd * p.cdMult), SP.max > 1 ? String(SP.charges) : '', SP.active > 0);
+        this.setText(sk.querySelector('.name'), sd.name.toUpperCase());
+        if (this.cache.get('pico') !== SP.id) { this.cache.set('pico', SP.id); sk.querySelector('.ico').src = ICON(SP.id); }
+      }
 
       if (this.slotCurrent !== p.current) this.renderSlots();
       this.setText(E['h-weapon'], w.def.short);
@@ -548,6 +558,7 @@
     },
     renderSectors() {
       const d = HF.SaveManager.data, g = this.game;
+      this.renderPowerPick();
       const grid = $('sectors-grid');
       grid.innerHTML = '';
       HF.SECTOR_ORDER.forEach((id, i) => {
@@ -638,37 +649,69 @@
         grid.appendChild(card);
       }
     },
-    renderMeta() {
-      const d = HF.SaveManager.data;
+    /** Árbol de mejoras permanentes: tres ramas de arriba abajo. */
+    renderTree() {
+      const d = HF.SaveManager.data, US = HF.UpgradeSystem, box = $('tree');
       document.querySelectorAll('.cores-val').forEach((e) => (e.textContent = d.cores));
-      const list = $('meta-list');
-      list.innerHTML = '';
-      for (const m of HF.UpgradeSystem.META) {
-        const lvl = d.meta[m.id] || 0;
-        const row = document.createElement('div');
-        row.className = 'meta-row';
-        const pips = Array.from({ length: m.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('');
-        const cost = HF.UpgradeSystem.metaCost(m, lvl);
-        row.innerHTML = `${img(ICON(META_ICON[m.id] || 'core'))}<div class="mr-info"><div class="mr-name">${m.name}</div><div class="mr-desc">${m.desc}</div></div>
-          <div class="pips">${pips}</div><div class="mr-btn"></div>`;
-        const b = document.createElement('button');
-        b.className = 'btn small' + (lvl < m.max ? ' primary' : '');
-        if (lvl >= m.max) { b.innerHTML = `${img(ICON('check'))}MÁXIMO`; b.disabled = true; }
-        else {
-          b.innerHTML = `${img(ICON('core'))}MEJORAR · ${cost}`;
-          b.disabled = d.cores < cost;
-          b.onclick = () => {
-            if (d.cores < cost) return;
-            d.cores -= cost;
-            d.meta[m.id] = lvl + 1;
-            HF.SaveManager.save();
-            HF.Audio.play('buy');
-            this.renderMeta();
-          };
-        }
-        row.querySelector('.mr-btn').appendChild(b);
-        list.appendChild(row);
+      box.innerHTML = '';
+      for (const br of US.TREE) {
+        const col = document.createElement('div');
+        col.className = 'branch b-' + br.id;
+        col.innerHTML = `<h3>${img(ICON(br.icon))}${br.name}</h3>`;
+        br.tiers.forEach((nodes, tier) => {
+          const row = document.createElement('div');
+          row.className = 'tier' + (nodes.some((n) => US.nodeOpen(br, tier, n)) ? ' open' : '');
+          for (const n of nodes) row.appendChild(this.treeNode(br, tier, n));
+          col.appendChild(row);
+        });
+        box.appendChild(col);
       }
+    },
+    treeNode(br, tier, n) {
+      const d = HF.SaveManager.data, US = HF.UpgradeSystem;
+      const lvl = d.meta[n.id] || 0, open = US.nodeOpen(br, tier, n), full = lvl >= n.max, cost = US.metaCost(n, lvl);
+      const el = document.createElement('div');
+      el.className = 'node' + (n.power ? ' power' : n.key ? ' key' : '') + (open ? '' : ' locked') + (lvl ? ' owned' : '');
+      const pips = n.max > 1 ? `<div class="pips">${Array.from({ length: n.max }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>` : '';
+      el.innerHTML = `${img(ICON(n.icon))}<div class="nd-info"><div class="nd-name">${n.power ? '<small>PODER</small> ' : ''}${n.name}</div><div class="nd-desc">${n.desc}</div>${pips}</div>`;
+      const b = document.createElement('button');
+      b.className = 'btn small';
+      if (full && n.power) {
+        const eq = HF.Powers.equipped === n.power;
+        b.innerHTML = eq ? `${img(ICON('check'))}EQUIPADO` : 'EQUIPAR';
+        b.disabled = eq;
+        if (!eq) b.classList.add('primary');
+        b.onclick = () => { HF.Powers.equip(n.power); this.renderTree(); };
+      } else if (full) { b.innerHTML = `${img(ICON('check'))}${n.max > 1 ? 'MÁXIMO' : 'ACTIVA'}`; b.disabled = true; }
+      else if (!open) { b.innerHTML = `${img(ICON('lock'))}${cost}`; b.disabled = true; b.title = 'Compra antes una mejora del paso anterior'; }
+      else {
+        b.innerHTML = `${img(ICON('core'))}${cost}`;
+        b.disabled = d.cores < cost;
+        b.classList.add('primary');
+        b.setAttribute('aria-label', `${lvl ? 'Mejorar' : 'Comprar'} ${n.name}: ${cost} núcleos`);
+        b.onclick = () => { if (US.buyNode(br, tier, n)) { HF.Audio.play('buy'); this.renderTree(); } };
+      }
+      el.appendChild(b);
+      return el;
+    },
+    /** Elección del poder antes de desplegarse. */
+    renderPowerPick() {
+      const box = $('power-pick'), P = HF.Powers, have = Object.keys(P.POWERS).filter((id) => P.owned(id));
+      box.innerHTML = `<b>${HF.Touch.on ? 'PODER' : `PODER [${HF.Input.codeLabel(HF.Input.bindings.power[0]).toUpperCase()}]`}</b>`;
+      for (const id in P.POWERS) {
+        const def = P.POWERS[id], own = have.includes(id), eq = P.equipped === id;
+        const b = document.createElement('button');
+        b.className = 'btn small' + (eq ? ' primary' : '');
+        b.disabled = !own;
+        b.title = own ? def.desc : 'Se desbloquea en MEJORAS';
+        b.setAttribute('aria-pressed', eq);
+        b.innerHTML = `${img(ICON(own ? id : 'lock'))}${def.name.toUpperCase()}`;
+        b.onclick = () => { P.equip(id); this.renderPowerPick(); };
+        box.appendChild(b);
+      }
+      const s = document.createElement('span');
+      s.textContent = P.equipped ? P.POWERS[P.equipped].desc : 'Desbloquea tu primer poder en MEJORAS.';
+      box.appendChild(s);
     },
     renderStats() {
       const d = HF.SaveManager.data, s = d.stats;
@@ -794,7 +837,7 @@
       if (!el) return;
       el.innerHTML = [
         [`${k('up')}${k('left')}${k('down')}${k('right')}`, 'Mover'], [k('sprint'), 'Correr'], ['Ratón', 'Apuntar'], ['Clic izq.', 'Disparar'],
-        ['Clic der.', 'Granada'], [k('dash'), 'Dash'], [k('ability'), 'Habilidad'], [k('reload'), 'Recargar'],
+        ['Clic der.', 'Granada'], [k('dash'), 'Dash'], [k('ability'), 'Habilidad'], [k('power'), 'Poder'], [k('reload'), 'Recargar'],
         ['1-6 / Rueda', 'Armas'], [k('interact'), 'Interactuar'], [k('pause'), 'Pausa'],
       ].map(([a, b]) => `<span><kbd>${a}</kbd>${b}</span>`).join('');
     },

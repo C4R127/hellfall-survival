@@ -38,7 +38,7 @@
       this.exhausted = false;
       this.dmgMult = 1 + meta('dmg') * 0.05;
       this.rateMult = 1;
-      this.critChance = 0.05;
+      this.critChance = 0.05 + meta('crit') * 0.02;
       this.critMult = 2;
       this.pierce = 0;
       this.rangeMult = 1;
@@ -55,11 +55,15 @@
       this.xpMult = 1 + meta('xp') * 0.08;
       this.magnet = 80;
       this.explosionMult = 1;
-      this.cdMult = 1;
+      this.cdMult = 1 - meta('cooldown') * 0.06;
+      this.execute = meta('execute') ? 0.12 : 0;   // remata por debajo de esta fracción de vida
+      this.waveHeal = 0.1 + meta('medic') * 0.04;  // cura al completar una oleada
+      this.revives = meta('revive');
 
       this.dash = { charges: 1, max: 1, cd: 2.3 * (1 - meta('dash') * 0.08), t: 0, active: 0, dx: 0, dy: 0, ghostT: 0 };
-      this.grenade = { cd: 7, t: 0, radius: 110, dmg: 70 };
+      this.grenade = { cd: 7, t: 0, radius: 110, dmg: 70 * (1 + meta('grenade') * 0.12) };
       this.ability = { id: 'shockwave', t: 0, active: 0 };
+      this.special = HF.Powers.slot(HF.Powers.equipped, meta('twin') ? 2 : 1); // poder (tecla F) o null
       this.power = { quad: 0, rapid: 0, invul: 0 };
 
       this.level = 1;
@@ -242,6 +246,8 @@
         else HF.Audio.play('deny');
       }
 
+      HF.Powers.updatePlayer(this, dt, g);
+
       // temporizadores
       for (const k in this.power) if (this.power[k] > 0) this.power[k] -= dt;
       this.iframes -= dt;
@@ -344,6 +350,7 @@
         this.kx += Math.cos(a) * 260; this.ky += Math.sin(a) * 260;
       }
       g.onPlayerHurt(amount, opts);
+      if (this.hp <= 0 && this.revives > 0) { this.standUp(); return true; }
       if (this.hp <= 0) {
         this.hp = 0;
         this.alive = false;
@@ -351,12 +358,29 @@
       }
       return true;
     }
+    /** Segunda oportunidad: se levanta, aparta a los que le rodean y queda protegido un momento. */
+    standUp() {
+      const g = this.game;
+      this.revives--;
+      this.hp = Math.round(this.maxHp * 0.4);
+      this.power.invul = Math.max(this.power.invul, 2);
+      g.forEachEnemyInRadius(this.x, this.y, 220, (e) => {
+        const a = U.angleTo(this.x, this.y, e.x, e.y);
+        if (e.state === 'latched') e.setState('hurt', 0.6);
+        e.kx += Math.cos(a) * 700 / (e.mass || 1); e.ky += Math.sin(a) * 700 / (e.mass || 1);
+      });
+      HF.FX.shockwave(this.x, this.y, 220);
+      HF.FX.levelUp(this);
+      HF.Audio.play('levelup');
+      HF.Danger.stop(g, 0.14, true);
+      g.ui.toast('¡SEGUNDA OPORTUNIDAD!', 'revive');
+    }
     /* ---------------- punto de control ---------------- */
     static get SAVE_FIELDS() {
       return ['maxHp', 'hp', 'maxArmor', 'armor', 'armorAbsorb', 'speed', 'sprintMult', 'maxStamina', 'staminaRegen',
         'dmgMult', 'rateMult', 'critChance', 'critMult', 'pierce', 'rangeMult', 'accuracyMult', 'extraProjectiles',
         'dmgReduction', 'regen', 'evasion', 'magMult', 'reloadMult', 'ammoMult', 'dropMult', 'coinMult', 'xpMult',
-        'magnet', 'explosionMult', 'cdMult', 'level', 'xp', 'xpNext', 'coins'];
+        'magnet', 'explosionMult', 'cdMult', 'execute', 'waveHeal', 'revives', 'level', 'xp', 'xpNext', 'coins'];
     }
     /** Estado persistente del personaje (sin posición ni temporizadores). */
     toSave() {
@@ -365,6 +389,7 @@
       o.dash = { max: this.dash.max, cd: this.dash.cd };
       o.grenade = { cd: this.grenade.cd, radius: this.grenade.radius, dmg: this.grenade.dmg };
       o.ability = this.ability.id;
+      o.special = this.special && { id: this.special.id, max: this.special.max };
       o.ammo = { ...this.ammo };
       o.upgrades = { ...this.upgrades };
       o.weapons = Object.values(this.weapons).map((w) => ({ id: w.id, level: w.level, mag: w.mag }));
@@ -377,6 +402,7 @@
       this.dash.max = o.dash.max; this.dash.cd = o.dash.cd; this.dash.charges = o.dash.max;
       Object.assign(this.grenade, o.grenade);
       this.ability = { id: o.ability, t: 0, active: 0 };
+      if (o.special !== undefined) this.special = o.special && HF.Powers.slot(o.special.id, o.special.max);
       this.upgrades = { ...o.upgrades };
       this.weapons = {};
       for (const w of o.weapons) {

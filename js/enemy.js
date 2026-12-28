@@ -103,6 +103,8 @@
       this.lastSeenX = x; this.lastSeenY = y;
       this.flash = 0;
       this.slowT = 0;
+      this.burnT = 0; this.burnDps = 0;
+      this.frozenT = 0;
       this.shielded = false;
       this.walkPhase = Math.random() * 10;
       this.angle = Math.random() * U.TAU;
@@ -140,6 +142,12 @@
         if (this.dying > 0) return true;
         if (this.leavesCorpse && g.quality !== 'low') g.map.corpse(this.anim.sheet, HF.Assets.dirIndex(this.angle, 8), this.x, this.y);
         return false;
+      }
+      if (this.burnT > 0) { HF.Powers.burn(this, dt, g); if (!this.alive) return true; }
+      if (this.frozenT > 0) { // congelado: ni se mueve ni ataca
+        this.frozenT -= dt; this.flash -= dt; this.blockT -= dt;
+        this.vx = this.vy = this.kx = this.ky = 0;
+        return true;
       }
       const p = g.player, d = this.def;
       const dx = p.x - this.x, dy = p.y - this.y;
@@ -409,7 +417,7 @@
     /* ---- Baluarte: escudo frontal ---- */
     /** ¿Detendría el escudo un disparo que viaja con ángulo `dir`? */
     guards(dir) {
-      return !!this.def.guard && this.alive && this.openT <= 0 && this.state !== 'attack' && this.state !== 'hurt'
+      return !!this.def.guard && this.alive && this.openT <= 0 && this.frozenT <= 0 && this.state !== 'attack' && this.state !== 'hurt'
         && Math.abs(U.angleDiff(this.angle, dir + Math.PI)) < this.def.guard;
     }
 
@@ -500,6 +508,7 @@
       const a = this.anim, d = this.def;
       this.attackVis = Math.max(0, (this.attackVis || 0) - dt);
       if (!this.alive) { a.set(sheet, 'death'); a.update(dt); return; }
+      if (this.frozenT > 0 && a.sheet) return;
       if (this.state === 'latched') { a.set(sheet, this.attackVis > 0 ? 'attack' : 'move'); a.update(dt); return; }
       if (this.openT > 0 && this.attackVis <= 0) { a.set(sheet, 'hurt'); return; }
       if (this.state === 'attack') {
@@ -520,7 +529,7 @@
       if (!this.anim) this.animate(0);
       const d = this.def;
       let alpha = 1;
-      if (this.alive && this.state === 'idle' && this.stateT < 0.35) alpha = 0.35 + (this.stateT / 0.35) * 0.65;
+      if (this.alive && this.state === 'idle' && this.stateT < 0.35 && this.frozenT <= 0) alpha = 0.35 + (this.stateT / 0.35) * 0.65;
       if (!this.alive && !this.leavesCorpse) alpha = Math.min(1, this.dying / 0.15);
       if (this.blinkWind > 0) alpha *= 0.25 + (this.blinkWind / 0.45) * 0.6 * (Math.floor(t * 30) % 2 ? 1 : 0.5);
       if (this.type === 'phantom' && this.alive && this.blinkWind <= 0) alpha *= 0.85 + Math.sin(t * 7 + this.id) * 0.15;
@@ -560,7 +569,9 @@
       const r = this.r;
       A.drawImage(ctx, r > 20 ? 'shadow_l' : r > 13 ? 'shadow_m' : 'shadow_s', this.x + 2, this.y + Math.round(r * 0.45), { alpha: alpha * 0.9 });
       const fuseBlink = this.state === 'attack' && d.behavior === 'explode' && Math.floor(t * 16) % 2;
-      this.anim.draw(ctx, A.dirIndex(this.angle, 8), this.x, this.y, { alpha, flash: this.flash > 0.035 ? 0.75 : fuseBlink ? 0.55 : this.blockT > 0 ? 0.3 : 0 });
+      this.anim.draw(ctx, A.dirIndex(this.angle, 8), this.x, this.y, { alpha, flash: this.flash > 0.035 ? 0.75 : fuseBlink ? 0.55 : this.blockT > 0 ? 0.3 : 0,
+        tint: this.frozenT > 0 && this.alive ? { color: '#8adcff', a: 0.55 } : this.burnT > 0 && this.alive ? { color: '#ff6a1a', a: 0.25 } : null });
+      if (this.frozenT > 0 && this.alive) HF.Powers.renderFrozen(ctx, this, t);
 
       if (this.shielded && this.alive) {
         ctx.fillStyle = '#b07aff';

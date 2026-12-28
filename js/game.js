@@ -20,6 +20,7 @@
       this.hash = new HF.SpatialHash(64);
       this.spawnMarkers = [];
       this.hazards = [];
+      this.turrets = [];
       this.barrels = [];
       this.boss = null;
       this.player = null;
@@ -182,6 +183,7 @@
       this.projectiles.clear();
       this.hazards.length = 0;
       this.fallen = [];
+      this.turrets.length = 0;
       this.spawnMarkers.length = 0;
       const next = HF.nextSector(this.map.sector.id);
       this.loadSector(next);
@@ -256,6 +258,7 @@
       this.spawnMarkers.length = 0;
       this.hazards.length = 0;
       this.fallen = [];
+      this.turrets.length = 0;
       this.boss = null;
       this.map.clearDecals();
       this.map.flowTile = -1;
@@ -301,7 +304,7 @@
       this.state = 'menu';
       this.player = null;
       this.boss = null;
-      this.enemies.clear(); this.projectiles.clear(); this.items.clear(); this.spawnMarkers.length = 0; this.hazards.length = 0;
+      this.enemies.clear(); this.projectiles.clear(); this.items.clear(); this.spawnMarkers.length = 0; this.hazards.length = 0; this.turrets.length = 0;
       HF.Audio.playMusic('menu');
       this.ui.showMenu();
     }
@@ -410,6 +413,7 @@
       if (this.boss && this.boss.alive && !this.boss.hidden && p.alive) HF.Collision.separate(this.boss, p, 40, 1);
       HF.Collision.resolveCircleMap(p, map);
 
+      HF.Powers.updateTurrets(dt, this);
       // proyectiles
       this.projectiles.forEach((pr) => { if (!pr.update(dt, this)) this.projectiles.release(pr); });
       // objetos
@@ -707,7 +711,13 @@
       if (this.settings.damageNumbers) {
         this.particles.text(e.x, e.y - e.r - 4, String(Math.round(dealt)), o.crit ? '#ff7a3a' : e.shielded ? '#c79aff' : '#ffffff', o.crit ? 17 : 12, 0.55);
       }
-      HF.Audio.play(o.crit ? 'crit' : 'hit', { vol: 0.6, pitch: U.rand(0.9, 1.1) });
+      if (!o.quiet) HF.Audio.play(o.crit ? 'crit' : 'hit', { vol: 0.6, pitch: U.rand(0.9, 1.1) });
+      const p = this.player;
+      if (p && p.execute && e.alive && !e.isBoss && e.hp < e.maxHp * p.execute) { // Golpe de gracia
+        this.particles.text(e.x, e.y - e.r - 14, 'REMATE', '#ff4a2c', 12, 0.5);
+        e.hp = 0;
+        e.die(this, o);
+      }
       return dealt;
     }
     forEachEnemyInRadius(x, y, R, fn) {
@@ -890,7 +900,7 @@
       const bonus = 150 * n;
       this.run.score += bonus;
       const coins = p.addCoins(5 + n * 2);
-      p.heal(p.maxHp * 0.1);
+      p.heal(p.maxHp * p.waveHeal);
       HF.Audio.play('waveClear');
       if (n >= 3 && !p.hitThisWave) this.unlock('untouchable');
       this.ui.banner('OLEADA ' + String(n).padStart(2, '0') + ' COMPLETADA',
@@ -1091,6 +1101,7 @@
         A.draw(lc, 'pickup_barrel', 'idle', warn ? 1 : 0, 0, b.x + (b.fuse > 0 ? U.randInt(-1, 1) : 0), b.y);
       }
       this.enemies.forEach((e) => { if (!e.alive && inView(e.x, e.y)) e.render(lc, this); });
+      HF.Powers.renderTurrets(lc, this);
       this.enemies.forEach((e) => { if (e.alive && inView(e.x, e.y)) e.render(lc, this); });
       if (this.boss) this.boss.render(lc, this);
       if (this.player) this.player.render(lc);
@@ -1386,6 +1397,7 @@
       });
       this.items.forEach((it) => L(it.x, it.y, 36, 0.45));
       for (const m of this.spawnMarkers) L(m.x, m.y, 60, 0.6);
+      for (const q of this.turrets) L(q.x, q.y, 110, 0.8);
       for (const h of this.hazards) {
         if (h.kind === 'chain') continue;
         if (h.kind === 'echo') { for (const e of h.echoes) if (e.s) L(e.s.x, e.s.y, 80, 0.7); continue; }

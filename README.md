@@ -30,6 +30,7 @@ y abre `http://localhost:8765`.
 | Granada (ataque alternativo) | Clic derecho / G |
 | Dash (invulnerable durante el impulso) | Espacio |
 | Habilidad activa | Q |
+| Poder (se desbloquea en MEJORAS) | F |
 | Recargar | R |
 | Armas | 1–6, rueda del ratón, Z / X |
 | Interactuar (terminal) | E |
@@ -43,7 +44,7 @@ Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón
 - **Joystick izquierdo**: aparece donde apoyas el pulgar; empújalo más allá del borde para correr.
 - **Apuntado y disparo automáticos** al enemigo más cercano con línea de visión. En *Configuración → Controles* se puede
   activar un segundo joystick para elegir hacia dónde apuntar; el disparo sigue siendo automático.
-- **Botones**: dash, granada, habilidad, recargar y pausa. Las armas se cambian tocándolas en la barra inferior.
+- **Botones**: dash, granada, habilidad, poder, recargar y pausa. Las armas se cambian tocándolas en la barra inferior.
 - Si el dispositivo no mantiene 40 FPS, el juego reduce partículas e iluminación por su cuenta.
 
 ## Contenido
@@ -100,13 +101,16 @@ Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón
 - **Experiencia y niveles**: al subir de nivel eliges 1 de 3 mejoras (ofensivas, defensivas, movilidad,
   recursos y habilidades) con rarezas.
 - **Habilidades**: Dash, Shockwave, Escudo, Overdrive y Berserk, con tiempos de recarga.
+- **Poderes** (tecla F): Llamarada, Criopulso y Torreta. Se desbloquean en el árbol de mejoras y se elige uno al seleccionar sector.
+- **Árbol de mejoras permanente**: tres ramas (Asalto, Supervivencia y Técnica) de cinco pasos, que se pagan con núcleos. Un nivel en un
+  paso abre el siguiente. Cada rama tiene atributos, un poder y una mejora final: rematar enemigos débiles, revivir una vez o dos usos del poder.
 - **Drops**: vida, armadura, munición, monedas, energía, power-ups (daño x2, cadencia, invulnerabilidad,
   pulso nuclear) y cajas de armas.
 - **Combo y puntuación**: multiplicador por eliminaciones seguidas (se pierde al recibir daño).
 - **Terminal de preparación** cada 5 oleadas: curarte, armadura, munición, mejorar y comprar armas,
   módulos de mejora y cambiar de habilidad.
-- **Progresión permanente** (LocalStorage): récords, núcleos, armas desbloqueadas, 7 mejoras
-  permanentes, estadísticas, bestiario, 19 logros y configuración.
+- **Progresión permanente** (LocalStorage): récords, núcleos, armas desbloqueadas, árbol de
+  mejoras, estadísticas, bestiario, 19 logros y configuración.
 - **Mapa** industrial con salas, pasillos, coberturas, pilares, consolas, generadores, peligros en el suelo
   (dañan), barriles explosivos (reaparecen cada oleada) e iluminación dinámica con luces de emergencia.
 - **Efectos**: fogonazos, casquillos, partículas, explosiones, rayos, manchas persistentes, números de
@@ -159,12 +163,13 @@ hellfall-survival/
 │   ├── fx.js           efectos de alto nivel (fogonazos, impactos, explosiones…)
 │   ├── projectile.js   proyectiles
 │   ├── weapon.js       armas y munición
+│   ├── powers.js       poderes de la tecla F y estados que dejan en los enemigos (arder, congelado)
 │   ├── player.js       jugador, habilidades y animación
 │   ├── enemy.js        enemigos, IA y animación
 │   ├── boss.js         jefes por fases
 │   ├── waveManager.js  oleadas, dificultad y aparición
 │   ├── item.js         objetos recogibles
-│   ├── upgrade.js      mejoras, tienda, mejoras permanentes y logros
+│   ├── upgrade.js      mejoras de partida, tienda, árbol de mejoras permanentes y logros
 │   ├── story.js        historia: escenas, radio, registros y final
 │   ├── tips.js         consejos contextuales de primera vez
 │   ├── danger.js       flechas de enemigos, dirección del daño y micropausa
