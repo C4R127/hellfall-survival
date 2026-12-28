@@ -183,10 +183,13 @@
       if (p.current !== want && !p.weapon.reloading) p.switchTo(want);
     },
     pickUpgrade(g) {
-      const ch = HF.UI.luChoices;
+      let ch = HF.UI.luChoices;
       if (!ch) return;
+      const rank = (u) => { const s = UPGRADE_PRIORITY.indexOf(u.id); return s < 0 ? 50 : s; };
+      // si ninguna carta es de las buenas y le sobra, las cambia una vez
+      if (!this.noRerolls && Math.min(...ch.map(rank)) > 8 && g.player.coins >= g.rerollCost * 2 && g.reroll()) ch = HF.UI.luChoices;
       let best = 0, bs = 1e9;
-      ch.forEach((u, i) => { const s = UPGRADE_PRIORITY.indexOf(u.id); const sc = s < 0 ? 50 : s; if (sc < bs) { bs = sc; best = i; } });
+      ch.forEach((u, i) => { const sc = rank(u); if (sc < bs) { bs = sc; best = i; } });
       HF.UI.luReadyAt = 0;
       HF.UI.pickLevelUp(best);
     },
@@ -198,6 +201,12 @@
       if (p.armor < p.maxArmor * 0.4) tryBuy('armor');
       tryBuy('ammo');
       for (const w of ['rifle', 'plasma', 'shotgun', 'launcher', 'tesla']) { tryBuy('buy_' + w); tryBuy('up_' + w); }
+      // con lo que sobra, cartas extra (módulos) mientras le lleguen las monedas
+      for (let k = 0; k < 40 && g.state === 'shop' && !this.noModules; k++) {
+        const m = HF.UpgradeSystem.shopItems(g).find((x) => x.id === 'module');
+        if (!m || m.disabled || p.coins < m.cost || !g.buy(m)) break;
+        if (g.state === 'levelup') this.pickUpgrade(g);
+      }
       if (g.state === 'levelup') return;
       if (g.state === 'shop') g.startNextFromShop();
     },

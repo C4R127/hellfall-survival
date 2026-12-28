@@ -54,7 +54,7 @@
     }
 
     freshRun() {
-      return { score: 0, kills: 0, time: 0, shots: 0, coinsEarned: 0, bosses: 0, bestCombo: 0, damage: 0, killsByType: {}, modulesBought: 0, scoreAcc: 0 };
+      return { score: 0, kills: 0, time: 0, shots: 0, coinsEarned: 0, bosses: 0, bestCombo: 0, damage: 0, killsByType: {}, modulesBought: 0, rerolls: 0, scoreAcc: 0 };
     }
 
     /* ---------------- configuración / pantalla ---------------- */
@@ -219,7 +219,7 @@
         run: {
           score: r.score, kills: r.kills, time: r.time, shots: r.shots, coinsEarned: r.coinsEarned, bosses: r.bosses,
           bestCombo: r.bestCombo, damage: Math.round(r.damage), killsByType: { ...r.killsByType },
-          modulesBought: r.modulesBought, sectors: r.sectors || 1,
+          modulesBought: r.modulesBought, rerolls: r.rerolls, sectors: r.sectors || 1,
         },
       };
       HF.SaveManager.save();
@@ -994,7 +994,7 @@
       if (document.pointerLockElement) document.exitPointerLock();
       const choices = HF.UpgradeSystem.getChoices(this.player, 3);
       if (!choices.length) { this.pendingLevelUps = 0; this.state = returnTo; return; }
-      this.ui.showLevelUp(choices, (u) => {
+      const taken = (u) => {
         HF.UpgradeSystem.apply(this.player, u);
         this.pendingLevelUps--;
         HF.Audio.play('buy');
@@ -1004,7 +1004,21 @@
           if (returnTo === 'shop') this.ui.showShop();
           else { this.ui.hideOverlays(); this.lockPointer(); }
         }
-      });
+      };
+      this.ui.showLevelUp(choices, taken);
+      this.redraw = () => this.ui.showLevelUp(HF.UpgradeSystem.getChoices(this.player, 3, this.ui.luChoices), taken, true);
+    }
+    /** Cambiar las tres cartas cuesta monedas, y cada vez más en la misma partida. */
+    get rerollCost() { return 25 + 15 * (this.run.rerolls || 0); }
+    reroll() {
+      const p = this.player, cost = this.rerollCost;
+      if (this.state !== 'levelup' || !this.ui.luChoices) return false;
+      if (p.coins < cost) { HF.Audio.play('deny'); return false; }
+      p.coins -= cost;
+      this.run.rerolls = (this.run.rerolls || 0) + 1;
+      HF.Audio.play('switch');
+      this.redraw();
+      return true;
     }
 
     onPlayerHurt(amount, opts) {
@@ -1083,7 +1097,8 @@
       const prevBestScore = d.best.score, prevBestWave = d.best.wave;
       // partida reanudada: lo anterior al punto de control ya se contabilizó
       const b = r.base || { score: 0, kills: 0, time: 0, shots: 0, coinsEarned: 0, bosses: 0, damage: 0, killsByType: {}, wave: 0 };
-      const coresFor = (score, wv, bosses) => Math.floor(score / 1500) + wv * 2 + bosses * 10;
+      // la raíz evita que las partidas largas, con el combo al máximo, regalen el árbol entero
+      const coresFor = (score, wv, bosses) => Math.floor(Math.sqrt(score) / 12) + wv * 2 + bosses * 10;
       const coinCores = (coins) => Math.min(30, Math.floor(coins / 40));
       // las monedas sin gastar también cuentan (1 núcleo cada 40)
       const cores = Math.max(0, coresFor(r.score, wave, r.bosses) - coresFor(b.score, b.wave, b.bosses))

@@ -117,7 +117,7 @@ Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón
   quedan 5 o menos se señalan todos), arco que indica de dónde vino el daño y micropausa en los golpes fuertes.
   Cada uno se puede desactivar en Accesibilidad.
 - **Experiencia y niveles**: al subir de nivel eliges 1 de 3 mejoras (ofensivas, defensivas, movilidad,
-  recursos y habilidades) con rarezas.
+  recursos y habilidades) con rarezas. Si no te convencen, cámbialas por monedas (R): 25 la primera vez y 15 más cada una.
 - **Habilidades**: Dash, Shockwave, Escudo, Overdrive y Berserk, con tiempos de recarga.
 - **Poderes** (tecla F): Llamarada, Criopulso y Torreta. Se desbloquean en el árbol de mejoras y se elige uno al seleccionar sector.
 - **Árbol de mejoras permanente**: tres ramas (Asalto, Supervivencia y Técnica) de cinco pasos, que se pagan con núcleos. Un nivel en un

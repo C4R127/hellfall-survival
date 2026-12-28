@@ -100,6 +100,7 @@ body.touch .btn { min-height: 40px; }
 body.touch .tab { padding: 11px 12px; }
 body.touch .lu-cards { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 body.touch .lu-sub { margin: 2px 0 10px; }
+body.touch .lu-foot { margin-top: 8px; }
 body.touch .row input[type='checkbox'] { width: 28px; height: 28px; }
 body.touch .panel-foot { position: sticky; bottom: -8px; background: #120e0b; margin-top: 10px; padding: 8px 0; z-index: 5; }
 

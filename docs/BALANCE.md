@@ -145,7 +145,7 @@ Conclusiones:
   cada una), el daño por oleada es 248 en Cuarentena, 246 en Laboratorios, 238 en la Cisterna y 241 en La Brecha.
 - **Los jefes son un respiro.** Desde Criogenia su pelea quita menos que una oleada normal: el daño del jugador crece mucho más que su vida
   (+4 % por oleada). Prueba en una copia con +9 %: 45 → 54 s en Cuarentena, 31 → 51 s en Atalaya y 42 → 61 s en Umbral, sin más muertes.
-- **Las monedas sobran.** El veterano entra en Cuarentena con unas 4.800 sin gastar y en Umbral con unas 22.000.
+- ~~Las monedas sobran.~~ Era un fallo del bot, que nunca compraba módulos de mejora. Ver «Núcleos y monedas».
 - **Tus propias explosiones** son la primera fuente de daño en el Acto II, pero unos dos tercios son cohetes que el bot dispara demasiado
   cerca. Es un defecto del bot más que del juego.
 
@@ -154,8 +154,8 @@ Muestra pequeña, sobre todo en los dos últimos sectores (5 y 3 partidas): sirv
 ## Fundición más suave y jefes tardíos más resistentes
 
 - **Oleadas 11–20:** 20 % menos enemigos (el salto era de 63 en la oleada 9 a 89 en la 11) y 25 % menos daño de Acechadores y Tejedores. Bajar solo
-  el daño no cambiaba nada. Retomando las mismas partidas guardadas a la entrada de la Fundición, sin mejoras, mueren 11 de 46 en vez de 28 de 47, y el
-  daño por oleada baja de 106 a 76.
+  el daño no cambiaba nada. Retomando las mismas partidas guardadas a la entrada de la Fundición, sin mejoras y solo con las tres armas iniciales,
+  mueren 14 de 38 en vez de 20 de 34. (Una primera medición dio 11 de 46, pero con todas las armas desbloqueadas.)
 - **Jefes:** su vida sube un 4 % por oleada hasta la 20 y un 10 % después. Con el perfil veterano duran 52 s en La Brecha, 57 en Cuarentena, 51 en
   Atalaya y 50 en Umbral (antes, entre 29 y 48), y no muere nadie en esas pruebas.
 
@@ -185,7 +185,30 @@ todo, así que desde la oleada 21 los enemigos extra crecen hasta un +70 % en la
 
 La duración de las oleadas no cambia (como mucho, 6 s más). Los bots esquivan mejor que una persona y no se pierden de vista.
 
+## Núcleos y monedas
+
+**Núcleos.** La puntuación crece muy deprisa con el combo, y a razón de 1 núcleo por cada 1.500 puntos bastaban unas pocas partidas largas para
+completar el árbol (3265). Ahora cuenta su raíz cuadrada: `√puntos / 12 + 2 por oleada + 10 por jefe`, más las monedas sobrantes (máximo 30).
+Media por partida, con el bot comprando módulos:
+
+| Perfil | Oleada media | Núcleos antes | Núcleos ahora |
+| --- | --- | --- | --- |
+| Novato | 23 | 382 | 123 |
+| Medio | 21 | 334 | 115 |
+| Progreso | 47 | 2093 | 270 |
+| Veterano | 81 | 5312 | 478 |
+
+El primer poder (85–95) sigue llegando en una o dos partidas. El árbol completo pide unas 27 partidas hasta la oleada 20, o unas 12 hasta la 47.
+
+**Monedas.** El bot ahora compra módulos (cartas extra) y cambia de cartas cuando ninguna le sirve, y ya no le sobran. Con el precio
+anterior (+30 por módulo) entraba en Umbral con 24 módulos y el Acto II se volvía fácil; ahora cada uno cuesta un 25 % más que el anterior (los
+siete primeros salen igual o más baratos) y entra con unos 18. No se añaden más mejoras de daño o vida porque harían el juego demasiado fácil; el uso nuevo es cambiar las tres
+cartas al subir de nivel. Que el bot las cambie no altera cuánto sobrevive en la Fundición (12 muertes de 34 frente a 12 de 38).
+
+> Las mediciones anteriores a este apartado son sin módulos: una persona que los compre lo tendrá algo más fácil, sobre todo en el Acto II.
+> Con el precio anterior, el perfil «progreso» terminaba el juego en 2 de 7 partidas; con el actual, en ninguna de 3 (sin módulos, ninguna de 13).
+> En cooperativo y con módulos, dos bots superan Cuarentena (6 de 6) y Umbral (4 de 4); su jefe dura entre 20 y 51 s.
+
 ## Pendiente
 
-La economía final deja monedas de sobra en partidas muy largas. Además, conviene validar estas cifras jugando de verdad: el bot es mejor
-esquivando que una persona.
+Conviene validar estas cifras jugando de verdad: el bot esquiva mejor que una persona.

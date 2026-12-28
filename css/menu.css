@@ -213,6 +213,10 @@ input[type='range'] { accent-color: var(--red); width: 100%; }
 .lu-lvl { display: flex; gap: 3px; justify-content: center; margin-bottom: 4px; }
 .lu-lvl i { width: 8px; height: 8px; background: #100c0a; box-shadow: 0 0 0 2px #3b322b; }
 .lu-lvl i.on { background: #3ad88a; }
+.lu-foot { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: calc(18px * var(--ui)); }
+.lu-purse { font-size: calc(14px * var(--ui)); color: var(--muted); }
+.lu-purse b { font-size: calc(20px * var(--ui)); color: var(--yellow); }
+.shop-item.highlight { border-image-source: url('../assets/ui/panels/inset_rare.png'); }
 .lu-lvl i.next { background: #7affc8; animation: blink 0.8s steps(2) infinite; }
 
 /* ===== Tienda ===== */

@@ -126,8 +126,10 @@
     },
 
     /** Elige n mejoras distintas, ponderadas por rareza. */
-    getChoices(p, n = 3) {
-      const pool = UPGRADES.filter((u) => (p.upgrades[u.id] || 0) < u.max && (!u.cond || u.cond(p)));
+    getChoices(p, n = 3, not = []) {
+      let pool = UPGRADES.filter((u) => (p.upgrades[u.id] || 0) < u.max && (!u.cond || u.cond(p)));
+      const fresh = pool.filter((u) => !not.includes(u)); // al cambiar de cartas no se repiten las que había
+      if (fresh.length >= n) pool = fresh;
       // máximo una carta de cambio de habilidad
       const out = [];
       let abilityOffered = false;
@@ -165,7 +167,7 @@
           items.push({ id: 'buy_' + id, name: 'Comprar ' + def.name, desc: def.desc, cost: 50 + def.slot * 18, weapon: id, buy: () => { p.addWeapon(id); g.checkArsenal(); } });
         }
       }
-      items.push({ id: 'module', name: 'Módulo de mejora', desc: 'Elige una mejora entre tres opciones.', cost: 55 + (g.run.modulesBought || 0) * 30, buy: () => { g.run.modulesBought = (g.run.modulesBought || 0) + 1; g.pendingLevelUps++; } });
+      items.push({ id: 'module', name: 'Módulo de mejora', desc: 'Una carta de mejora extra. Puedes comprar las que quieras; cada una cuesta más.', highlight: true, cost: Math.round(55 * Math.pow(1.25, g.run.modulesBought || 0)), buy: () => { g.run.modulesBought = (g.run.modulesBought || 0) + 1; g.pendingLevelUps++; } });
       return items;
     },
   };

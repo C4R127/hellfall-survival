@@ -50,6 +50,7 @@
       HF.Coop.init();
       $('btn-continue').onclick = () => game.continueRun();
       $('btn-menu').onclick = () => game.quitToMenu();
+      $('lu-reroll').onclick = () => game.reroll();
       $('btn-shop-close').onclick = () => game.closeShop();
       $('btn-shop-next').onclick = () => game.startNextFromShop();
       $('btn-reset').onclick = () => this.confirm('¿Borrar todo el progreso (récords, núcleos, armas, mejoras y logros)?', () => {
@@ -62,6 +63,7 @@
       this.initSettings();
       addEventListener('keydown', (e) => {
         if (game.state !== 'levelup' || !this.luChoices) return;
+        if (e.code === 'KeyR') { game.reroll(); return; }
         const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code);
         if (i >= 0 && this.luChoices[i]) this.pickLevelUp(i);
       });
@@ -160,7 +162,8 @@
     },
 
     /* ---------------- subida de nivel ---------------- */
-    showLevelUp(choices, cb) {
+    /** again: solo se cambian las cartas de la misma subida. */
+    showLevelUp(choices, cb, again) {
       const p = this.game.player;
       this.luChoices = choices;
       this.luCallback = cb;
@@ -186,7 +189,11 @@
         card.onclick = () => this.pickLevelUp(i);
         wrap.appendChild(card);
       });
-      this.showScreen('levelup');
+      const cost = this.game.rerollCost, b = $('lu-reroll');
+      b.disabled = p.coins < cost;
+      b.innerHTML = `${img(ICON('restart'))}CAMBIAR CARTAS · ${cost}${img(ICON('coin'))}`;
+      $('lu-coins').textContent = p.coins;
+      if (!again) this.showScreen('levelup');
     },
     pickLevelUp(i) {
       if (performance.now() < this.luReadyAt || !this.luCallback) return;
@@ -213,7 +220,7 @@
       for (const it of HF.UpgradeSystem.shopItems(g)) {
         const b = document.createElement('button');
         const afford = p.coins >= it.cost;
-        b.className = 'shop-item' + (it.weapon ? ' weapon' : '');
+        b.className = 'shop-item' + (it.weapon ? ' weapon' : '') + (it.highlight ? ' highlight' : '');
         b.disabled = it.disabled || !afford;
         b.innerHTML = `${iconFor(it)}<div class="si-name">${it.name}</div><div class="si-desc">${it.disabled ? 'Ya está al máximo.' : it.desc}</div>
           <div class="si-cost ${afford ? '' : 'no'}">${img(ICON('coin'))}${it.cost}</div>`;
