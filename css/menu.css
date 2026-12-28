@@ -258,7 +258,9 @@ input[type='range'] { accent-color: var(--red); width: 100%; }
 }
 
 /* ===== Selección de sector ===== */
-.sectors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(240px * var(--ui)), 1fr)); gap: 12px; }
+.sectors-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(255px * var(--ui)), 1fr)); gap: 12px; }
+#screen-sectors .panel-foot { position: sticky; bottom: -8px; background: #120e0b; padding: 8px 0; z-index: 5; }
+.act-title { grid-column: 1 / -1; margin: 4px 0 -2px; font-family: var(--f-title); font-size: calc(13px * var(--ui)); letter-spacing: 3px; color: #ff8a2a; }
 .sector-card {
   border-style: solid;
   border-width: calc(var(--s) * 12);

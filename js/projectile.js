@@ -106,7 +106,8 @@
         this.hits.push(e.id);
         if (this.explode) { this.detonate(g); return true; }
         const kx = Math.cos(this.angle) * this.knock, ky = Math.sin(this.angle) * this.knock;
-        g.damageEnemy(e, this.dmg, { crit: this.crit, kx, ky, x: this.x, y: this.y, weapon: this.weapon });
+        const dealt = g.damageEnemy(e, this.dmg, { crit: this.crit, kx, ky, x: this.x, y: this.y, dir: this.angle, weapon: this.weapon });
+        if (!dealt && e.blockT > 0) { HF.FX.block(this.x, this.y, this.angle); return true; }
         HF.FX.hit(e, this.x, this.y, this.angle, this.crit, this.weapon);
         if (this.type === 'plasma') g.particles.light(this.x, this.y, 70, '90,240,255', 0.5, 0.12);
         if (this.pierce > 0) { this.pierce--; this.dmg *= 0.8; continue; }

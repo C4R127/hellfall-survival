@@ -49,8 +49,18 @@
     },
     swarm: {
       name: 'Parásito', role: 'Enjambre', hp: 10, speed: 205, dmg: 5, r: 8, score: 20, xp: 3, coin: 0.12,
-      behavior: 'melee', attackCd: 0.6, windup: 0.08, reach: 5, mass: 0.35, blood: '#b02a2a',
-      desc: 'Diminutos y veloces. Brotan en enjambres desde la Brecha.',
+      behavior: 'latch', attackCd: 0.6, windup: 0.08, reach: 5, mass: 0.35, blood: '#b02a2a',
+      desc: 'Diminuto y veloz. Se engancha a ti: te frena y te muerde hasta que te lo sacudes con un dash.',
+    },
+    riot: {
+      name: 'Baluarte', role: 'Escudo', hp: 105, speed: 74, dmg: 17, r: 15, score: 220, xp: 28, coin: 0.8,
+      behavior: 'bash', guard: 1.05, turn: 1.5, attackCd: 1.9, windup: 0.5, reach: 22, mass: 3, blood: '#8a2a1a',
+      desc: 'Su escudo para las balas de frente. Rodéalo, aprovecha cuando embista o usa explosivos. Con mucho fuego, la guardia se rompe.',
+    },
+    relay: {
+      name: 'Repetidor', role: 'Resurrector', hp: 95, speed: 66, dmg: 13, r: 14, score: 280, xp: 36, coin: 1,
+      behavior: 'reviver', range: [260, 440], attackCd: 3.4, windup: 1.1, reviveCd: 5, reviveR: 340, mass: 1.4, blood: '#ff4af0',
+      desc: 'Una antena viva. Levanta a los que han caído cerca de él. Derríbalo primero.',
     },
     // copia ilusoria del Arconte del Vacío (solo aparece en su fase final)
     mirage: {
@@ -62,6 +72,8 @@
   };
 
   let nextId = 1;
+
+  const MAX_LATCHED = 4, MAX_RAISED = 6;
 
   class Enemy {
     constructor() { this.active = false; this.alive = false; this.isBoss = false; }
@@ -108,6 +120,13 @@
       this.fuseSfx = false;
       this.attackVis = 0;
       this.summons = 0;
+      this.stuckT = 0;
+      this.openT = 0;    // Baluarte: tiempo con el escudo apartado
+      this.blockT = 0;
+      this.guardHp = this.maxHp * 0.6;
+      this.reviveT = d.reviveCd ? U.rand(1.5, 3) : 0;
+      this.raised = 0;
+      this.graves = null;
       return this;
     }
 
@@ -128,6 +147,8 @@
       this.flash -= dt;
       this.slowT -= dt;
       this.atkT -= dt;
+      this.openT -= dt;
+      this.blockT -= dt;
       this.losT -= dt;
       if (this.losT <= 0) {
         this.losT = 0.2 + Math.random() * 0.1;
@@ -162,7 +183,9 @@
         case 'chase':
         case 'search': {
           this.state = this.hasLos ? 'chase' : 'search';
-          if (d.behavior === 'ranged' || d.behavior === 'summoner' || d.behavior === 'artillery') {
+          if (this.checkStuck(dt, g)) break;
+          if (d.range) {
+            if (d.behavior === 'reviver' && this.findGraves(dt, g)) break;
             if (this.hasLos) {
               this.strafeT -= dt;
               if (this.strafeT <= 0) { this.strafeT = U.rand(1.2, 2.8); this.strafe *= -1; }
@@ -214,6 +237,7 @@
                 this.kx += Math.cos(toP) * 520; this.ky += Math.sin(toP) * 520;
               }
             }
+            if (d.guard && this.hasLos) { face = toP; if (this.openT > 0) { mvx *= 0.3; mvy *= 0.3; } }
             const reach = this.r + p.r + d.reach;
             if (dist < reach && this.atkT <= 0) {
               this.setState('attack', d.windup);
@@ -222,11 +246,12 @@
           }
           break;
         }
+        case 'latched': this.bite(dt, g); return true;
         case 'attack': {
           // ATTACK: preparación (telegrafiada) y ejecución
           this.stateT -= dt;
           face = toP;
-          const slow = d.behavior === 'explode' ? 0.15 : d.behavior === 'slam' ? 0.1 : 0.35;
+          const slow = d.behavior === 'explode' ? 0.15 : d.behavior === 'slam' || d.behavior === 'reviver' ? 0.1 : 0.35;
           mvx = Math.cos(toP) * spd * slow; mvy = Math.sin(toP) * spd * slow;
           if (this.stateT <= 0) this.executeAttack(g, dist, toP);
           break;
@@ -244,9 +269,30 @@
 
       const moveA = Math.atan2(this.vy, this.vx);
       const target = face ?? (Math.abs(this.vx) + Math.abs(this.vy) > 5 ? moveA : this.angle);
-      this.angle += U.clamp(U.angleDiff(this.angle, target), -9 * dt, 9 * dt);
+      const turn = (d.turn || 9) * dt; // el Baluarte gira despacio: se le puede rodear
+      this.angle += U.clamp(U.angleDiff(this.angle, target), -turn, turn);
       this.walkPhase += dt * (Math.hypot(this.vx, this.vy) * 0.06 + 0.5);
       if (this.lungeActive > 0) this.lungeActive -= dt;
+      return true;
+    }
+
+    /** Si no logra avanzar hacia un jugador que no ve (no cabe por un hueco), sale por otra rejilla. */
+    checkStuck(dt, g) {
+      if (this.hasLos) { this.stuckT = 0; return false; }
+      this.stuckT = (this.stuckT || 0) + dt;
+      if (this.stuckT < 3) { if (this.stuckT === dt) { this.stuckX = this.x; this.stuckY = this.y; } return false; }
+      const moved = U.dist(this.x, this.y, this.stuckX, this.stuckY);
+      this.stuckT = 0;
+      if (moved > 40) return false;
+      const p = g.player;
+      const vents = g.map.spawnVents.filter((v) => U.dist(v.x, v.y, p.x, p.y) > 380 && U.dist(v.x, v.y, this.x, this.y) > 120)
+        .sort((a, b) => U.dist2(a.x, a.y, p.x, p.y) - U.dist2(b.x, b.y, p.x, p.y)).slice(0, 4);
+      if (!vents.length) return false;
+      const v = U.pick(vents);
+      HF.FX.smoke(this.x, this.y);
+      this.x = v.x; this.y = v.y;
+      this.vx = this.vy = this.kx = this.ky = 0;
+      HF.FX.smoke(v.x, v.y);
       return true;
     }
 
@@ -255,6 +301,9 @@
       this.atkT = d.attackCd || 1;
       this.attackVis = 0.22;
       switch (d.behavior) {
+        case 'latch':
+          if (dist < this.r + p.r + d.reach + 10 && this.latch(g, toP)) return;
+          // si ya lleva demasiados encima, muerde como los demás
         case 'melee':
           if (dist < this.r + p.r + d.reach + 10) {
             p.takeDamage(this.dmg, { x: this.x, y: this.y, source: this.type });
@@ -269,6 +318,25 @@
           g.particles.spawn('ring', sx, sy, 0, 0, 0.35, R, '#c8b890');
           g.particles.burst(sx, sy, 14, { type: 'debris', speed: [80, 240], life: [0.3, 0.6], size: [3, 6], color: ['#3a3a3a', '#5a5048'], spin: 10 });
           if (U.dist(sx, sy, p.x, p.y) < R + p.r) p.takeDamage(this.dmg, { x: sx, y: sy, source: this.type });
+          break;
+        }
+        case 'bash': {
+          // golpe de escudo: empuja lejos y deja la guardia abierta un momento
+          this.openT = 1;
+          HF.Audio.play('slam', { vol: g.sfxVol(this.x, this.y) * 0.7 });
+          this.kx += Math.cos(this.angle) * 700; this.ky += Math.sin(this.angle) * 700;
+          if (dist < this.r + p.r + d.reach + 22 && Math.abs(U.angleDiff(this.angle, toP)) < 1.1
+            && p.takeDamage(this.dmg, { x: this.x, y: this.y, source: this.type })) {
+            p.kx += Math.cos(this.angle) * 620; p.ky += Math.sin(this.angle) * 620;
+            g.shake(5);
+          }
+          break;
+        }
+        case 'reviver': {
+          if (this.graves) { g.raiseFallen(this, this.graves); this.graves = null; break; }
+          HF.Audio.play('enemyShot', { vol: g.sfxVol(this.x, this.y) });
+          const pr = g.enemyShot(this.x, this.y, toP, 220, this.dmg, 7, 'rift', '#ff8af4');
+          if (pr) pr.homing = 0.9;
           break;
         }
         case 'explode':
@@ -308,6 +376,67 @@
       this.setState(this.hasLos ? 'chase' : 'search');
     }
 
+    /* ---- Parásito: se engancha al jugador ---- */
+    latch(g, toP) {
+      const p = g.player;
+      if (p.latched >= MAX_LATCHED || p.dash.active > 0 || p.shieldActive || p.power.invul > 0 || !p.alive) return false;
+      p.latched++;
+      this.state = 'latched';
+      this.latchA = toP + Math.PI;
+      this.biteT = 0.35;
+      this.vx = this.vy = this.kx = this.ky = 0;
+      HF.Audio.play('spit', { vol: 0.6, pitch: 1.5 });
+      return true;
+    }
+    bite(dt, g) {
+      const p = g.player, d = p.r + 2;
+      if (!p.alive) { this.setState('chase'); return; }
+      this.x = p.x + Math.cos(this.latchA) * d;
+      this.y = p.y + Math.sin(this.latchA) * d;
+      this.angle = this.latchA + Math.PI;
+      this.biteT -= dt;
+      if (this.biteT > 0) return;
+      this.biteT = 0.8;
+      this.attackVis = 0.22;
+      p.takeDamage(this.dmg * 0.4, { env: true, iframes: Math.max(0, p.iframes), flash: 0.04, source: 'latch' });
+    }
+
+    /* ---- Baluarte: escudo frontal ---- */
+    /** ¿Detendría el escudo un disparo que viaja con ángulo `dir`? */
+    guards(dir) {
+      return !!this.def.guard && this.alive && this.openT <= 0 && this.state !== 'attack' && this.state !== 'hurt'
+        && Math.abs(U.angleDiff(this.angle, dir + Math.PI)) < this.def.guard;
+    }
+
+    /** El escudo lo para todo, pero el castigo continuado acaba rompiendo la guardia. */
+    block(g, dmg) {
+      this.blockT = 0.1;
+      this.guardHp -= dmg;
+      if (this.guardHp > 0) return;
+      this.guardHp = this.maxHp * 0.6;
+      this.openT = 2.4;
+      this.setState('hurt', 0.5);
+      HF.Audio.play('slam', { vol: g.sfxVol(this.x, this.y) * 0.8, pitch: 1.4 });
+      g.particles.text(this.x, this.y - 26, 'GUARDIA ROTA', '#ffd04a', 13);
+      g.particles.burst(this.x, this.y, 12, { type: 'spark', speed: [120, 320], life: [0.15, 0.35], size: [1, 2], color: ['#ffe9a0', '#ff8a2a'], add: true });
+    }
+
+    /* ---- Repetidor: levanta a los caídos ---- */
+    findGraves(dt, g) {
+      this.reviveT -= dt;
+      if (this.reviveT > 0 || this.raised >= MAX_RAISED) return false;
+      const n = this.elite ? 3 : 2;
+      const near = g.fallen.filter((f) => !f.used && U.dist(f.x, f.y, this.x, this.y) < this.def.reviveR && U.dist(f.x, f.y, g.player.x, g.player.y) > 70);
+      if (!near.length) { this.reviveT = 0.5; return false; }
+      this.graves = near.slice(-n);
+      for (const f of this.graves) f.used = true;
+      this.raised += this.graves.length;
+      this.reviveT = this.def.reviveCd;
+      this.setState('attack', this.def.windup);
+      HF.Audio.play('summon', { vol: g.sfxVol(this.x, this.y), pitch: 0.7 });
+      return true;
+    }
+
     doBlink(g) {
       const p = g.player;
       for (let k = 0; k < 10; k++) {
@@ -328,6 +457,7 @@
 
     takeDamage(g, dmg, opts) {
       if (!this.alive) return 0;
+      if (opts.dir !== undefined && this.guards(opts.dir)) { this.block(g, dmg); return 0; }
       if (this.shielded) dmg *= 0.5;
       if (this.def.armor) dmg *= 1 - this.def.armor;
       this.hp -= dmg;
@@ -365,6 +495,8 @@
       const a = this.anim, d = this.def;
       this.attackVis = Math.max(0, (this.attackVis || 0) - dt);
       if (!this.alive) { a.set(sheet, 'death'); a.update(dt); return; }
+      if (this.state === 'latched') { a.set(sheet, this.attackVis > 0 ? 'attack' : 'move'); a.update(dt); return; }
+      if (this.openT > 0 && this.attackVis <= 0) { a.set(sheet, 'hurt'); return; }
       if (this.state === 'attack') {
         a.set(sheet, 'windup');
         a.progress(1 - this.stateT / (d.windup || 0.3));
@@ -408,10 +540,22 @@
         }
       }
 
+      // el Repetidor señala a quién va a levantar
+      if (this.alive && this.state === 'attack' && this.graves) {
+        const f = 1 - this.stateT / d.windup;
+        ctx.fillStyle = '#ff4af0';
+        for (const q of this.graves) {
+          ctx.globalAlpha = 0.35 + f * 0.5;
+          if (Math.floor(t * 16) % 3) HF.PX.line(ctx, this.x, this.y - 8, q.x, q.y, 1);
+          HF.PX.ring(ctx, q.x, q.y, 20 * (1 - f) + 6, 1);
+        }
+        ctx.globalAlpha = 1;
+      }
+
       const r = this.r;
       A.drawImage(ctx, r > 20 ? 'shadow_l' : r > 13 ? 'shadow_m' : 'shadow_s', this.x + 2, this.y + Math.round(r * 0.45), { alpha: alpha * 0.9 });
       const fuseBlink = this.state === 'attack' && d.behavior === 'explode' && Math.floor(t * 16) % 2;
-      this.anim.draw(ctx, A.dirIndex(this.angle, 8), this.x, this.y, { alpha, flash: this.flash > 0.035 ? 0.75 : fuseBlink ? 0.55 : 0 });
+      this.anim.draw(ctx, A.dirIndex(this.angle, 8), this.x, this.y, { alpha, flash: this.flash > 0.035 ? 0.75 : fuseBlink ? 0.55 : this.blockT > 0 ? 0.3 : 0 });
 
       if (this.shielded && this.alive) {
         ctx.fillStyle = '#b07aff';

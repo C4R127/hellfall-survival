@@ -67,6 +67,19 @@ El juego toma el **ambiente** de los shooters clásicos de los 90 (piedra parda,
 - **Luz**: halos por bandas y lámparas de pared con el color de cada sector. `darkness` se eligió para que ninguna zona quede en negro.
 - **HUD**: marcos de hierro remachado, cifras rojas y el rostro del Operador K-7, que mira alrededor, sangra según la vida (5 niveles), se queja al recibir daño y se enfurece con el combo. En táctil no se muestra por falta de sitio.
 
+## 2 ter. Acto II: el ascenso
+
+Cada sector tiene un color dominante propio para reconocerlo de un vistazo. El arte vive en `tools/art/sectors/`, un archivo por sector, con semillas propias: añadir uno no altera los gráficos anteriores.
+
+| Sector | Color | Materiales | Peligro | Jefe |
+| --- | --- | --- | --- | --- |
+| Cuarentena | Verde clínico y rojo | Azulejo sucio, camas, columnas de sala | Cultivo vivo | El Pelotón: soldados fundidos en una masa |
+| Cisterna | Turquesa | Piedra húmeda, columnas, bombas | Agua electrificada (solo brilla cuando daña) | El Leviatán: gusano acorazado |
+| Atalaya | Oliva y ámbar | Hormigón, sacos terreros, radares | Estática gris | El Centinela: máquina de cuatro patas |
+| Umbral | Azul grisáceo y magenta | Losas talladas, monolitos, máscaras | Vacío | La Señal: figura con la máscara de una voz robada |
+
+- **Marcas de ataque**: relleno para lo inmediato, solo contorno para el bombardeo general y **verde** exclusivamente para la zona segura.
+
 ## 3. Estrategia de integración
 
 1. **Generación de assets** (`tools/build-assets.js`, Node sin dependencias): un rasterizador de primitivas 3D simples (elipsoides, cápsulas cónicas, cajas biseladas y placas) sombrea cada píxel con la luz fija, cuantiza a la rampa del material y aplica contornos. Exporta PNG transparentes (encoder propio) a `assets/` y escribe `assets/manifest.json` y `assets/manifest.js` (el `.js` permite abrir el juego con `file://`).

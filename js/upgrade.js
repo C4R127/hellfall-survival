@@ -69,10 +69,11 @@
     { id: 'level15', name: 'Evolucionado', desc: 'Llega al nivel 15 en una partida.' },
     { id: 'score50k', name: 'Récord de sector', desc: 'Consigue 50,000 puntos en una partida.' },
     { id: 'evac', name: 'Evacuación', desc: 'Llega a un segundo sector del complejo.' },
-    { id: 'allsectors', name: 'Cartógrafo', desc: 'Visita los cuatro sectores del complejo.' },
-    { id: 'titans', name: 'Matatitanes', desc: 'Derrota a los cuatro jefes del complejo.' },
-    { id: 'ending', name: 'Sellar la Brecha', desc: 'Derrota al Núcleo de Ruptura y descubre el final.' },
-    { id: 'archivist', name: 'Archivista', desc: 'Recupera los 16 registros del complejo.' },
+    { id: 'allsectors', name: 'Cartógrafo', desc: 'Visita todos los sectores del complejo.' },
+    { id: 'titans', name: 'Matatitanes', desc: 'Derrota a todos los jefes del complejo.' },
+    { id: 'ending', name: 'Sellar la Brecha', desc: 'Derrota al Núcleo de Ruptura y termina el Acto I.' },
+    { id: 'finale', name: 'Silencio de radio', desc: 'Derrota a La Señal y descubre el final verdadero.' },
+    { id: 'archivist', name: 'Archivista', desc: 'Recupera todos los registros del complejo.' },
   ];
 
   const UpgradeSystem = {

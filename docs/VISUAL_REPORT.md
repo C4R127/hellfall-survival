@@ -70,3 +70,12 @@ Las cifras de arriba describen la primera etapa. En esta se rehicieron suelos, m
 - **Pruebas**: capturas en el navegador de los cuatro sectores, menú, selección de sector, tienda, subida de nivel y vista móvil de 844 × 390; partidas del bot en los cuatro sectores hasta el primer jefe.
 - **Rendimiento** (CPU por `render()`, mediana, antes → ahora): Sector 7 1,5 → 1,4 ms; Fundición 1,2 → 1,1 ms; Brecha 1,2 → 1,0 ms. Construir un mapa pasa de 105 a 147 ms.
 - **Sin probar**: un teléfono real.
+
+## Tercera etapa: Acto II
+
+- **Contenido gráfico**: 4 sectores (suelos, muros, peligro, objetos y rótulos) y 4 jefes con dos paletas. De los gráficos anteriores solo cambió la hoja de suelos, que creció para alojar los nuevos.
+- **Criaturas nuevas**: Baluarte y Repetidor, con variante élite. La posición del escudo indica si la guardia está cerrada; una línea magenta señala a quién va a levantar el Repetidor.
+- **Pruebas**: `node tools/check-sectors.js` en los 8 sectores; capturas de mapas, ataques de los jefes nuevos, menús en 1280 × 720 y 844 × 390, archivo, escenas y reanudación; 36 partidas del bot hasta la oleada 11 sin errores ni oleadas atascadas; con las criaturas nuevas, otras 17 y una de 46 oleadas que recorre todo el acto.
+- **Error corregido**: en los pasos de una casilla las criaturas grandes no cabían y la oleada no terminaba nunca. Se ensancharon (Umbral), se cerraron (Brecha), y una criatura que no logra avanzar sale ahora por otra rejilla. El Baluarte era invencible si se le disparaba siempre de frente: ahora el castigo continuado le rompe la guardia.
+- **Rendimiento** (CPU por `render()`, mediana): 2,1–3,4 ms en los sectores anteriores (2,7–4,2 ms antes de esta etapa) y 2,6–4,0 ms en los nuevos.
+- **Sin probar**: un teléfono real y la apertura directa con `file://`.

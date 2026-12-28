@@ -62,8 +62,14 @@
     },
     {
       id: 'pool', icon: 'danger', title: 'SUELO PELIGROSO', dur: 7,
-      text: (g) => `<b>${g.map.poolKind.name}</b>: hace daño y te frena mientras estés dentro. Sal cuanto antes.`,
+      text: (g) => `<b>${g.map.poolKind.name}</b>: ${g.map.poolKind.tip || 'hace daño y te frena mientras estés dentro. Sal cuanto antes.'}`,
       when: (g, p) => g.map.inToxic(p.x, p.y),
+    },
+    {
+      id: 'latch', icon: 'dash', title: 'PARÁSITOS ENCIMA', dur: 9,
+      text: () => `Se han enganchado a ti: te frenan y te muerden. ${key('dash')} los arranca de golpe.`,
+      when: (g, p) => p.latched > 0,
+      done: (g, p, s) => p.dash.active > 0,
     },
     {
       id: 'boss', icon: 'boss', title: 'JEFE', dur: 10,
@@ -94,6 +100,7 @@
     terminal: () => 'La terminal parpadea en el minimapa. Acércate y toca <b>ABRIR TERMINAL</b> para gastar monedas. Toca el aviso de arriba a la derecha para iniciar la oleada.',
     dash: () => 'Empuja el joystick más allá del borde para correr (gasta energía). El botón <b>DASH</b> te hace invulnerable mientras dura.',
     reload: () => 'Se recarga solo. También puedes tocar el botón de recarga. La pistola tiene munición infinita.',
+    latch: () => 'Se han enganchado a ti: te frenan y te muerden. El botón <b>DASH</b> los arranca de golpe.',
     grenade: () => 'El botón <b>GRANADA</b> la lanza al enemigo que tienes marcado. Daña en área y se recarga sola.',
     weapons: () => 'Toca un arma en la barra de abajo para cambiar. Si te quedas sin munición, se cambia sola.',
     ability: (g, p) => `Toca el botón de tu habilidad: <b>${p.abilityDef.name}</b>. ${p.abilityDef.desc}`,

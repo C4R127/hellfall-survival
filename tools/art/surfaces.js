@@ -34,6 +34,9 @@ const LAMP = { warm: ['#7a4a14', '#d89030', '#ffd878', '#fff4c8'], red: ['#4a080
 let seed = 1000;
 const surf = (ramp, base, w = T, h = T) => new Surface(w, h, R[ramp], base + 0.7, (seed += 97));
 
+/** Reparte a un sector su propia serie de semillas, sin mover la de los demás. */
+const ownSeed = (start) => { let own = start; return (fn) => () => { const keep = seed; seed = own; const im = fn(); own = seed; seed = keep; return im; }; };
+
 /* ================= SUELOS ================= */
 const FLOORS = {};
 /** Losa con junta: la base de casi todos los suelos. */
@@ -267,4 +270,4 @@ function liquid(id) {
   return im;
 }
 
-module.exports = { FLOORS, STYLES, WALL_VARIANTS, wallTile, LIQUIDS, LIQUID_FRAMES, LIQUID_SIZE, liquid, RAMPS: R, LAMP, idol, T, FACE };
+module.exports = { FLOORS, STYLES, WALL_VARIANTS, wallTile, LIQUIDS, LIQUID_FRAMES, LIQUID_SIZE, liquid, RAMPS: R, LAMP, idol, T, FACE, ownSeed, slab, rock, grate, beam, lamp, bolts4, quad };

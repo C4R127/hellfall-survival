@@ -91,7 +91,7 @@
     go(name) {
       HF.Audio.init();
       const g = this.game;
-      if (name === 'play') { this.backTo = 'menu'; this.renderSectors(); this.showScreen('sectors'); return; }
+      if (name === 'play') { this.backTo = 'menu'; this.renderSectors(); this.showScreen('sectors'); this.scrollToAct(); return; }
       if (name === 'exit') { this.backTo = 'menu'; this.showScreen('exit'); return; }
       this.backTo = this.current === 'pause' ? 'pause' : 'menu';
       if (name === 'weapons') this.renderWeapons();
@@ -529,7 +529,16 @@
       };
       add('INTRODUCCIÓN', St.INTRO, true);
       for (const id of HF.SECTOR_ORDER) { const boss = HF.SECTORS[id].boss; add('EXPEDIENTE: ' + HF.BOSSES[boss].name, St.BOSS_SCENES[boss], d.dossiers.includes(boss)); }
-      add('FINAL', St.ENDING, !!d.endingSeen);
+      for (const b in St.ENDINGS) { const E = St.ENDINGS[b]; add(E.label, E.slides, !!d[E.flag]); }
+    },
+    /** Abre la lista de sectores por el acto más avanzado que se ha desbloqueado. */
+    scrollToAct() {
+      const titles = document.querySelectorAll('#sectors-grid .act-title');
+      const last = [...document.querySelectorAll('#sectors-grid .sector-card:not(.locked)')].pop();
+      const panel = document.querySelector('#screen-sectors .panel');
+      let i = titles.length - 1;
+      while (i > 0 && last && titles[i].offsetTop > last.offsetTop) i--;
+      panel.scrollTop = i > 0 ? titles[i].getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - 24 : 0;
     },
     renderSectors() {
       const d = HF.SaveManager.data, g = this.game;
@@ -538,6 +547,12 @@
       HF.SECTOR_ORDER.forEach((id, i) => {
         const S = HF.SECTORS[id];
         const open = d.unlockedSectors.includes(id);
+        if (!i || HF.SECTORS[HF.SECTOR_ORDER[i - 1]].act !== S.act) {
+          const h = document.createElement('h3');
+          h.className = 'act-title';
+          h.textContent = HF.ACTS[S.act] || 'ACTO ' + S.act;
+          grid.appendChild(h);
+        }
         const card = document.createElement('div');
         card.className = 'sector-card' + (open ? '' : ' locked') + (g.selectedSector === id ? ' selected' : '');
         card.style.setProperty('--accent', S.accent);
@@ -657,7 +672,7 @@
         ['Supervivencia más larga', U.fmtTime(d.best.time)], ['Nivel más alto', d.best.level], ['Jefes derrotados', s.bosses],
         ['Disparos realizados', U.fmtNum(s.shots)], ['Daño infligido', U.fmtNum(s.damageDealt)], ['Monedas recogidas', U.fmtNum(s.coinsEarned)],
         ['Núcleos obtenidos', U.fmtNum(s.coresEarned)], ['Núcleos disponibles', d.cores],
-        ['Sectores descubiertos', `${d.unlockedSectors.length}/${HF.SECTOR_ORDER.length}`], ['Tipos de jefe derrotados', `${Object.keys(s.bossTypes || {}).length}/4`],
+        ['Sectores descubiertos', `${d.unlockedSectors.length}/${HF.SECTOR_ORDER.length}`], ['Tipos de jefe derrotados', `${Object.keys(s.bossTypes || {}).length}/${Object.keys(HF.BOSSES).length}`],
       ];
       $('stats-grid').innerHTML = rows.map(([k, v]) => `<div class="st"><span>${k}</span><b>${v}</b></div>`).join('');
       const best = $('bestiary');

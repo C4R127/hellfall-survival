@@ -55,26 +55,39 @@ Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón
   Cañón de Plasma (perforante), Lanzacohetes (área) y Bobina Tesla (rayo encadenado que ralentiza).
   Cada una tiene daño, cadencia, alcance, precisión, cargador, munición máxima, recarga, retroceso,
   crítico y nivel de mejora (1–5). 5 tipos de munición.
-- **4 sectores (niveles)** con mapa, tileset, iluminación, peligro ambiental, fauna y jefe propios. La partida empieza
+- **8 sectores (niveles) en dos actos**, con mapa, tileset, iluminación, peligro ambiental, fauna y jefe propios. La partida empieza
   en el sector elegido y, al derrotar a su jefe (cada 10 oleadas), se evacúa al siguiente; los sectores se
   desbloquean al alcanzarlos:
+  - *Acto I · El descenso*
   - **Sector 7 · Laboratorios de contención**: zonas contaminadas. Jefe: El Carcelero.
   - **Sector 9 · Fundición**: escoria fundida (mucho daño). Fauna: Artilleros. Jefe: La Forja Viviente.
   - **Sector 12 · Criogenia**: fugas criogénicas (ralentizan). Fauna: Espectros. Jefe: Arconte del Vacío.
   - **Sector 0 · La Brecha**: grietas dimensionales. Fauna: Parásitos y Espectros. Jefe: Núcleo de Ruptura.
-- **9 enemigos** con IA por estados (IDLE, CHASE, ATTACK, HURT, SEARCH, DEATH), navegación con flow field y variante
+  - *Acto II · El ascenso*
+  - **Sector 5 · Cuarentena**: salas de aislamiento y cultivo vivo. Fauna: Incineradores y Baluartes. Jefe: El Pelotón.
+  - **Sector 3 · Cisterna**: agua que se electrifica por pulsos (avisa antes). Fauna: Parásitos y Repetidores. Jefe: El Leviatán.
+  - **Sector 1 · Atalaya**: búnker de superficie con estática. Fauna: Artilleros y Baluartes. Jefe: El Centinela.
+  - **Umbral · El otro lado**: anillos de piedra sobre el vacío. Fauna: Espectros y Repetidores. Jefe: La Señal.
+- **11 enemigos** con IA por estados (IDLE, CHASE, ATTACK, HURT, SEARCH, DEATH), navegación con flow field y variante
   élite: Errante, Acechador (salta), Coloso (golpe de área), Tejedor (a distancia), Incinerador (explota),
   Guardián (invoca y protege), **Espectro** (se teletransporta junto a ti), **Artillero** (bombardeo de área
-  telegrafiado desde lejos) y **Parásito** (enjambres rápidos y frágiles).
-- **4 jefes** con 4 fases, paleta enfurecida y un **ataque final propio**:
+  telegrafiado desde lejos), **Parásito** (se te engancha, te frena y te muerde hasta que haces un dash), **Baluarte** (su
+  escudo para las balas de frente; hay que rodearlo, castigarlo cuando embiste o romperle la guardia) y **Repetidor**
+  (levanta a los caídos cercanos).
+- **8 jefes** con 4 fases, paleta enfurecida y un **ataque final propio**:
   - **El Carcelero**: ráfagas, embestida con aturdimiento al chocar y **cadenas** que te arrastran hacia él.
   - **La Forja Viviente**: anillos de fuego con hueco, lluvia de escoria, martillazo y **marea de escoria** (los charcos crecen).
   - **Arconte del Vacío**: rayos telegrafiados, orbes rastreadores, teletransporte y **espejismos** (copias que disparan).
   - **Núcleo de Ruptura**: crías, zonas de ruptura, grietas y **colapso dimensional** (pozo gravitatorio).
+  - **El Pelotón**: ráfagas de fusil, granadas, **cerco** de proyectiles y fuego cruzado.
+  - **El Leviatán**: se sumerge y emerge bajo ti, y lanza **mareas** con un hueco por el que pasar.
+  - **El Centinela**: ametralladora, misiles, **reflector** que barre la sala y bombardeo total con una única zona segura.
+  - **La Señal**: espirales, teletransporte, tres haces giratorios y **eco**: copias de ti que repiten tu recorrido y tus disparos.
   Su nivel sube en cada vuelta completa al complejo.
 - **Historia**: introducción, transmisiones de radio durante el combate (Dra. Varga, Comandante Reyes y la Señal),
-  16 registros de datos coleccionables que aparecen en el mapa, escenas al derrotar a cada jefe con su expediente
-  y un final al vencer al Núcleo de Ruptura (después la partida continúa en modo infinito). Todo es saltable y
+  32 registros de datos coleccionables que aparecen en el mapa, escenas al derrotar a cada jefe con su expediente
+  y dos finales: el del Acto I, al vencer al Núcleo de Ruptura, y el definitivo, al silenciar a la Señal (después la partida
+  continúa en modo infinito). Todo es saltable y
   se puede releer en **HISTORIA** (menú principal). Las transmisiones se pueden desactivar en Accesibilidad.
 - **Punto de control por sector**: al evacuar a un sector nuevo la partida se guarda; **CONTINUAR** la reanuda
   en la zona segura de ese sector. Morir borra el punto de control.
@@ -93,7 +106,7 @@ Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón
 - **Terminal de preparación** cada 5 oleadas: curarte, armadura, munición, mejorar y comprar armas,
   módulos de mejora y cambiar de habilidad.
 - **Progresión permanente** (LocalStorage): récords, núcleos, armas desbloqueadas, 7 mejoras
-  permanentes, estadísticas, bestiario, 18 logros y configuración.
+  permanentes, estadísticas, bestiario, 19 logros y configuración.
 - **Mapa** industrial con salas, pasillos, coberturas, pilares, consolas, generadores, zonas contaminadas
   (dañan), barriles explosivos (reaparecen cada oleada) e iluminación dinámica con luces de emergencia.
 - **Efectos**: fogonazos, casquillos, partículas, explosiones, rayos, manchas persistentes, números de
@@ -116,7 +129,7 @@ node tools/build-assets.js world ui   # solo algunas secciones: player, enemies,
 ```
 
 - El protagonista tiene piernas en 8 direcciones y torso con arma en 32 direcciones (una hoja por arma).
-- 6 enemigos con variante élite y 2 jefes con paleta normal/enfurecida, en 8 direcciones.
+- 11 enemigos con variante élite y 8 jefes con paleta normal/enfurecida, en 8 direcciones.
 - Proyectiles, fogonazos (16 direcciones), explosiones por capas, objetos, tilesets por zona, props, iconos, paneles 9-slice, fuente bitmap y logotipo.
 - Ambiente de infierno industrial inspirado en los shooters de los 90, con arte propio: muros con cara frontal, demonios con cuernos, cadáveres que quedan en el suelo y rostro reactivo del K-7 en el HUD.
 - El mundo se dibuja en un canvas lógico (1 unidad = 1 píxel) escalado con vecino más cercano.
@@ -137,6 +150,7 @@ hellfall-survival/
 │   ├── animation.js    Animator (estado visual separado de la lógica)
 │   ├── pixelfont.js    fuente bitmap para el canvas
 │   ├── sectors.js      sectores: distribución, peligros, fauna y jefe de cada nivel
+│   ├── sectors/        registry.js (alta de sectores) y un módulo por sector del Acto II
 │   ├── map.js          construcción del mapa de un sector, tilesets, flow field y línea de visión
 │   ├── collision.js    colisiones círculo/tile y círculo/círculo
 │   ├── particle.js     partículas pixeladas, animaciones de hoja, textos y rayos
@@ -157,7 +171,7 @@ hellfall-survival/
 │   ├── game.js         bucle, combate, render pixel-perfect e iluminación
 │   └── main.js         arranque
 ├── assets/     sprites/, tilesets/, ui/, audio/, fonts/ (licencia OFL), manifest.json, manifest.js (generados)
-├── tools/      build-assets.js + lib/ (PNG, rasterizador) + art/ (modelos) + preview/
+├── tools/      build-assets.js + check-sectors.js + lib/ (PNG, rasterizador) + art/ (modelos) + preview/ + sim/
 └── docs/       ART_DIRECTION.md, VISUAL_REPORT.md
 ```
 
@@ -165,6 +179,11 @@ hellfall-survival/
 
 - **Nueva arma**: añade una entrada en `WEAPONS` (`js/weapon.js`), su id en `WEAPON_ORDER` y su modelo en `tools/art/player.js` (`WEAPONS`); ejecuta `node tools/build-assets.js`.
 - **Nuevo enemigo**: añade una entrada en `ENEMIES` (`js/enemy.js`) con un `behavior` existente, su modelo en `tools/art/enemies.js` y su peso en `WaveManager.config`; regenera los assets.
+- **Nuevo sector**: un módulo reúne mapa, peligro, jefe e historia; los menús, el archivo, los logros y la evacuación lo recogen solos.
+  1. Copia `js/sectors/cistern.js` como `js/sectors/<id>.js` y cambia la definición que recibe `HF.addSector`.
+  2. Añade su `<script>` en `index.html` detrás de los otros sectores: ese orden es el de la partida.
+  3. Dibuja sus suelos, muros, peligro, objetos y jefe en `tools/art/sectors/<id>.js`, regístralo en `tools/art/sectors/index.js` y ejecuta `node tools/build-assets.js world bosses`.
+  4. Ejecuta `node tools/check-sectors.js`: avisa de imágenes, textos o ataques que falten, de zonas inaccesibles y de pasos demasiado estrechos.
 - **Sonidos o música reales**: coloca los archivos en `assets/audio/` y regístralos en `assets/audio/manifest.js`.
 - **Retocar el arte**: los scripts de `tools/preview/` generan hojas de contacto ampliadas para revisar sprites.
 

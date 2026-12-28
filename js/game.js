@@ -180,6 +180,7 @@
       this.items.clear();
       this.projectiles.clear();
       this.hazards.length = 0;
+      this.fallen = [];
       this.spawnMarkers.length = 0;
       const next = HF.nextSector(this.map.sector.id);
       this.loadSector(next);
@@ -253,6 +254,7 @@
       this.particles.clear();
       this.spawnMarkers.length = 0;
       this.hazards.length = 0;
+      this.fallen = [];
       this.boss = null;
       this.map.clearDecals();
       this.map.flowTile = -1;
@@ -386,10 +388,10 @@
 
       // colisiones entre enemigos, barriles y jugador
       this.enemies.forEach((e) => {
-        if (!e.alive) return;
+        if (!e.alive || e.state === 'latched') return;
         this.hash.query(e.x, e.y, e.r + 28, tmp);
         for (const o of tmp) {
-          if (o === e || !o.alive || o.isBoss || o.id < e.id) continue;
+          if (o === e || !o.alive || o.isBoss || o.id < e.id || o.state === 'latched') continue;
           HF.Collision.separate(e, o, e.mass, o.mass);
         }
         for (const b of this.barrels) if (b.alive) HF.Collision.separate(b, e, 1000, 1);
@@ -415,6 +417,7 @@
         m.t -= dt;
         if (m.t <= 0) { this.spawnMarkers.splice(i, 1); this.spawnEnemy(m); }
       }
+      if (this.fallen.length && this.time - this.fallen[0].t > 14) this.fallen.shift();
       this.updateHazards(dt);
       for (const b of this.barrels) {
         if (b.alive && b.fuse > 0) {
@@ -506,6 +509,15 @@
       HF.Story.onEnemySeen(m.type);
       HF.FX.spawnBurst(m.x, m.y, m.elite);
     }
+    /** El Repetidor devuelve a los caídos: más débiles y sin poder volver otra vez. */
+    raiseFallen(src, list) {
+      const mods = this.waves.cfg.mods;
+      for (const f of list) {
+        if (this.aliveEnemies + this.spawnMarkers.length >= this.waves.maxAlive + 10) break;
+        this.addSpawnMarker(f.x, f.y, f.type, false, { ...mods, hp: mods.hp * 0.6, summoned: true }, 0.35);
+        this.particles.light(f.x, f.y, 90, '255,90,230', 0.8, 0.4);
+      }
+    }
     summon(src, type, n) {
       const mods = this.waves.cfg ? this.waves.cfg.mods : { hp: 1, dmg: 1, speed: 1 };
       HF.Audio.play('summon', { vol: this.sfxVol(src.x, src.y) });
@@ -556,15 +568,41 @@
         const h = this.hazards[i];
         h.t += dt;
         if (h.kind === 'telegraph') {
+          // con track, la marca sigue al jugador hasta ese instante y luego queda fija
+          if (h.track && h.t < h.track) { h.x = p.x; h.y = p.y; if (h.boss) h.boss.emergeAt = { x: p.x, y: p.y }; }
           if (h.t >= h.delay) {
             this.hazards.splice(i, 1);
-            this.shake(4);
-            HF.Audio.play('slam', { vol: this.sfxVol(h.x, h.y) });
+            if (!h.quiet) { this.shake(4); HF.Audio.play('slam', { vol: this.sfxVol(h.x, h.y) }); }
             this.particles.spawn('flash', h.x, h.y, 0, 0, 0.2, h.r, `rgba(${h.color},0.9)`, { add: true });
             this.particles.burst(h.x, h.y, 12, { type: 'debris', speed: [80, 220], life: [0.3, 0.6], size: [3, 6], color: ['#3a3a3a', '#5a5048'], spin: 10 });
             if (p.alive && U.dist(h.x, h.y, p.x, p.y) < h.r + p.r * 0.5) p.takeDamage(h.dmg, { x: h.x, y: h.y, source: h.src || 'area' });
             if (h.leaveAcid) this.hazards.push({ kind: 'acid', x: h.x, y: h.y, r: h.r * 0.9, life: 6, t: 0, tick: 0, dps: h.poolDps || 14, color: h.color });
           }
+        } else if (h.kind === 'cage') {
+          if (h.t < h.delay) continue;
+          this.hazards.splice(i, 1);
+          for (let k = 0; k < h.n; k++) {
+            const a = (k / h.n) * U.TAU;
+            if (Math.abs(U.angleDiff(a, h.gap)) < h.gapW) continue;
+            const pr = this.enemyShot(h.x + Math.cos(a) * h.r, h.y + Math.sin(a) * h.r, a + Math.PI, h.speed, h.dmg, 7, h.type, h.hex);
+            if (pr) pr.range = h.r - 6;
+          }
+          HF.Audio.play('enemyShot', { vol: this.sfxVol(h.x, h.y) });
+        } else if (h.kind === 'tide') {
+          if (h.t < h.delay) continue;
+          this.hazards.splice(i, 1);
+          const c = Math.cos(h.a), s = Math.sin(h.a);
+          for (let k = 0; k < h.n; k++) {
+            if (k >= h.gap && k < h.gap + h.gapN) continue;
+            const o = (k - (h.n - 1) / 2) * h.step;
+            const pr = this.enemyShot(h.x - c * h.from - s * o, h.y - s * h.from + c * o, h.a, h.speed, h.dmg, 8, h.type, h.hex);
+            if (pr) pr.range = h.from * 2;
+          }
+          HF.Audio.play('spit', { vol: this.sfxVol(h.x, h.y) });
+        } else if (h.kind === 'echo') {
+          if (!this.updateEcho(h, dt)) this.hazards.splice(i, 1);
+        } else if (h.kind === 'safe') {
+          if (h.t >= h.delay) this.hazards.splice(i, 1);
         } else if (h.kind === 'chain') {
           // garfio del Carcelero: si alcanza al jugador lo arrastra hacia el jefe
           const b = h.boss;
@@ -595,7 +633,14 @@
           }
           if (h.t >= h.delay + h.life || !(b && b.alive)) this.hazards.splice(i, 1);
         } else if (h.kind === 'beam') {
-          // rayo: telegrafiado durante delay y activo durante life
+          // rayo: telegrafiado durante delay y activo durante life; con spin barre girando con el jefe
+          if (h.spin) {
+            const b = h.boss;
+            if (!b.alive || b.state === 'transition') { this.hazards.splice(i, 1); continue; }
+            h.x = b.x; h.y = b.y;
+            if (h.t >= h.delay) h.a += h.spin * dt;
+            if (h.hit && h.t > h.hitT + 0.6) h.hit = false;
+          }
           if (h.t >= h.delay && !h.fired) {
             h.fired = true;
             this.shake(6);
@@ -605,7 +650,7 @@
             const ex = h.x + Math.cos(h.a) * h.len, ey = h.y + Math.sin(h.a) * h.len;
             const vx = ex - h.x, vy = ey - h.y, L2 = vx * vx + vy * vy;
             const k = U.clamp(((p.x - h.x) * vx + (p.y - h.y) * vy) / L2, 0, 1);
-            if (U.dist(p.x, p.y, h.x + vx * k, h.y + vy * k) < h.w + p.r * 0.5) { h.hit = true; p.takeDamage(h.dmg, { x: h.x + vx * k, y: h.y + vy * k, dir: U.angleTo(p.x, p.y, h.x, h.y), source: 'beam' }); }
+            if (U.dist(p.x, p.y, h.x + vx * k, h.y + vy * k) < h.w + p.r * 0.5) { h.hit = true; h.hitT = h.t; p.takeDamage(h.dmg, { x: h.x + vx * k, y: h.y + vy * k, dir: U.angleTo(p.x, p.y, h.x, h.y), source: 'beam' }); }
           }
           if (h.t >= h.delay + h.life) this.hazards.splice(i, 1);
         } else if (h.kind === 'acid') {
@@ -619,6 +664,35 @@
           }
         }
       }
+    }
+
+    /** ECO de La Señal: copias del K-7 que repiten su recorrido y sus disparos con retraso. */
+    updateEcho(h, dt) {
+      const p = this.player, b = h.boss;
+      if (!b.alive || h.t > h.life) {
+        for (const e of h.echoes) if (e.s) this.particles.anim('fx_portalViolet', e.s.x, e.s.y, { speed: 1.6 });
+        return false;
+      }
+      h.x = p.x; h.y = p.y;
+      h.trail.push({ t: h.t, x: p.x, y: p.y, a: p.angle, leg: p.legDir || 0, w: p.current, run: Math.hypot(p.vx, p.vy) > 25, shot: this.run.shots !== h.shots });
+      h.shots = this.run.shots;
+      for (const e of h.echoes) {
+        e.cool -= dt; e.hitT -= dt;
+        if (h.t < e.lag) continue;
+        if (!e.s) HF.Audio.play('summon', { vol: 0.7, pitch: 0.8 });
+        let shot = false;
+        while (e.i < h.trail.length - 1 && h.trail[e.i].t < h.t - e.lag) { e.i++; if (h.trail[e.i].shot) shot = true; }
+        const s = e.s = h.trail[e.i];
+        if (shot && e.cool <= 0) {
+          e.cool = 0.24;
+          this.enemyShot(s.x + Math.cos(s.a) * 18, s.y + Math.sin(s.a) * 18, s.a, 340, h.dmg * 0.5, 6, 'rift', '#ff8af4');
+        }
+        if (e.hitT <= 0 && p.alive && U.dist(s.x, s.y, p.x, p.y) < p.r + 11) {
+          e.hitT = 0.8;
+          p.takeDamage(h.dmg, { x: s.x + 0.1, y: s.y, source: 'echo' });
+        }
+      }
+      return true;
     }
 
     /* ---------------- combate ---------------- */
@@ -696,6 +770,7 @@
       HF.FX.death(e);
       HF.Audio.play('enemyDie', { vol: this.sfxVol(e.x, e.y), pitch: U.rand(0.85, 1.15) });
       if (opts && opts.selfDestruct) return;
+      if (!e.summoned && e.leavesCorpse && e.mass < 1.3) { this.fallen.push({ x: e.x, y: e.y, type: e.type, t: this.time }); if (this.fallen.length > 24) this.fallen.shift(); }
 
       const r = this.run;
       r.kills++;
@@ -728,7 +803,7 @@
       HF.Audio.play('roar');
       this.particles.spawn('ring', b.x, b.y, 0, 0, 1, 500, '#ffb060', { add: true });
       this.particles.light(b.x, b.y, 800, b.def.color, 1, 1);
-      HF.FX.explosion(b.x, b.y, 150, b.type === 'matriarch' || b.type === 'archon' ? 'energy' : 'fire');
+      HF.FX.explosion(b.x, b.y, 150, b.def.blast || 'fire');
       this.particles.burst(b.x, b.y, 40, { type: 'dot', speed: [100, 400], life: [0.5, 1.2], size: [2, 4], color: HF.FX.BLOOD[HF.FX.FAMILY[b.type]], drag: 3 });
       this.map.splat(b.x, b.y, 60, HF.FX.FAMILY[b.type]);
       this.ui.banner('¡JEFE DERROTADO!', '+' + U.fmtNum(pts) + ' puntos', 2.5);
@@ -745,7 +820,7 @@
       const st = HF.SaveManager.data.stats;
       st.bossTypes = st.bossTypes || {};
       st.bossTypes[b.type] = (st.bossTypes[b.type] || 0) + 1;
-      if (Object.keys(st.bossTypes).length >= 4) this.unlock('titans');
+      if (Object.keys(HF.BOSSES).every((id) => st.bossTypes[id])) this.unlock('titans');
       HF.Audio.playMusic('combat');
     }
 
@@ -1042,6 +1117,27 @@
       if (sw > 0 && sh > 0) ctx.drawImage(img, sx, sy, sw, sh, sx, sy, sw, sh);
     }
 
+    /** Charcos que se activan a intervalos: chispas de aviso y arcos cuando dañan. */
+    renderPulse(ctx, v) {
+      const map = this.map, t = this.time, st = map.poolState(t);
+      if (st === 'off') return;
+      const live = st === 'on', step = Math.floor(t * 18);
+      for (const p of map.toxic) {
+        if (p.x + p.r < v.x || p.x - p.r > v.x + v.w || p.y + p.r < v.y || p.y - p.r > v.y + v.h) continue;
+        const n = live ? 7 : 2, rnd = U.mulberry32(step * 131 + Math.round(p.x));
+        for (let k = 0; k < n; k++) {
+          let a = rnd() * U.TAU, r = rnd() * p.r * 0.6, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
+          ctx.fillStyle = k % 2 ? '#ffffff' : map.poolKind.shine;
+          for (let s = 0; s < 5; s++) {
+            a += (rnd() - 0.5) * 2;
+            const nx = x + Math.cos(a) * 9, ny = y + Math.sin(a) * 9;
+            if (U.dist(nx, ny, p.x, p.y) > p.r * 0.82) break;
+            HF.PX.line(ctx, x, y, nx, ny, live ? 2 : 1);
+            x = nx; y = ny;
+          }
+        }
+      }
+    }
     renderMapDynamic(ctx, v) {
       const A = HF.Assets, t = this.time, map = this.map;
       // líquidos: cuatro fotogramas con desfase por charco
@@ -1049,6 +1145,7 @@
         const f = p.frames[Math.floor(t * 4 + p.x) % p.frames.length];
         if (p.x0 < v.x + v.w && p.y0 < v.y + v.h && p.x0 + f.width > v.x && p.y0 + f.height > v.y) ctx.drawImage(f, p.x0, p.y0);
       }
+      if (map.poolKind.pulse) this.renderPulse(ctx, v);
       // pantallas murales con texto que parpadea
       for (const s of map.wallScreens || []) {
         if (s.x < v.x - 20 || s.x > v.x + v.w || s.y < v.y - 20 || s.y > v.y + v.h) continue;
@@ -1081,7 +1178,71 @@
     renderHazards(ctx, inView) {
       const PX = HF.PX, t = this.time;
       for (const h of this.hazards) {
-        if (h.kind !== 'beam' && h.kind !== 'chain' && !inView(h.x, h.y, h.r)) continue;
+        if (h.kind !== 'beam' && h.kind !== 'chain' && h.kind !== 'tide' && !inView(h.x, h.y, h.r)) continue;
+        if (h.kind === 'cage') {
+          // aviso: círculo de puntos con el hueco despejado
+          ctx.fillStyle = `rgb(${h.color})`;
+          const f = h.t / h.delay;
+          for (let k = 0; k < h.n * 2; k++) {
+            const a = (k / (h.n * 2)) * U.TAU;
+            if (Math.abs(U.angleDiff(a, h.gap)) < h.gapW) continue;
+            const s = (k + Math.floor(t * 14)) % 3 ? 2 : 4;
+            ctx.globalAlpha = 0.4 + f * 0.6;
+            ctx.fillRect(Math.round(h.x + Math.cos(a) * h.r) - (s >> 1), Math.round(h.y + Math.sin(a) * h.r) - (s >> 1), s, s);
+          }
+          ctx.globalAlpha = 1;
+          continue;
+        }
+        if (h.kind === 'tide') {
+          // aviso: frente de la ola y pasillo seguro
+          const c = Math.cos(h.a), s = Math.sin(h.a);
+          const at = (k, d) => { const o = (k - h.n / 2) * h.step; return [h.x + c * (d - h.from) - s * o, h.y + s * (d - h.from) + c * o]; };
+          for (let k = 0; k < h.n; k++) {
+            const safe = k >= h.gap && k < h.gap + h.gapN;
+            if (safe) continue;
+            const [x, y] = at(k + 0.5, ((t * 90 + k * 23) % 80));
+            ctx.fillStyle = `rgb(${h.color})`;
+            ctx.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6);
+          }
+          ctx.fillStyle = '#3affaa';
+          ctx.globalAlpha = 0.35 + 0.4 * (h.t / h.delay);
+          for (const k of [h.gap, h.gap + h.gapN]) PX.line(ctx, ...at(k, 0), ...at(k, h.from * 2), 1);
+          ctx.globalAlpha = 1;
+          continue;
+        }
+        if (h.kind === 'echo') {
+          // rastro que van a recorrer y, sobre él, cada copia
+          const last = h.echoes[h.echoes.length - 1];
+          ctx.fillStyle = '#ff4af0';
+          for (let k = last.i - last.i % 7; k < h.trail.length; k += 7) {
+            const q = h.trail[k];
+            ctx.globalAlpha = 0.25 + 0.55 * (1 - (h.t - q.t) / last.lag * 0.6);
+            ctx.fillRect(Math.round(q.x) - 1, Math.round(q.y) - 1, 3, 3);
+          }
+          ctx.globalAlpha = 1;
+          for (const e of h.echoes) {
+            if (!e.s) { const q = h.trail[0]; if (q) PX.ring(ctx, q.x, q.y, 34 * (1 - h.t / e.lag) + 8, 1); continue; }
+            const s = e.s, A = HF.Assets, o = { alpha: Math.floor(t * 22 + e.lag * 5) % 7 ? 0.85 : 0.35, tint: { color: '#ff2ad8', a: 0.5 } };
+            const jx = Math.floor(t * 20) % 9 === 0 ? 3 : 0;
+            A.drawImage(ctx, 'shadow_m', s.x + 2, s.y + 7);
+            A.draw(ctx, 'player_legs', s.run ? 'walk' : 'idle', Math.floor(t * 10) % (s.run ? 6 : 1), s.leg, s.x + jx, s.y + 1, o);
+            A.draw(ctx, 'player_' + s.w, 'idle', 0, A.dirIndex(s.a, 32), s.x + jx, s.y, o);
+          }
+          continue;
+        }
+        if (h.kind === 'safe') {
+          ctx.fillStyle = '#3affaa';
+          PX.ring(ctx, h.x, h.y, h.r, 2);
+          PX.ring(ctx, h.x, h.y, h.r * ((t * 0.9) % 1), 1);
+          continue;
+        }
+        if (h.lite) {
+          // versión barata para bombardeos con muchas marcas a la vez
+          ctx.fillStyle = `rgb(${h.color})`;
+          PX.ring(ctx, h.x, h.y, h.r, 1);
+          PX.ring(ctx, h.x, h.y, h.r * (h.t / h.delay), 2);
+          continue;
+        }
         if (h.kind === 'chain') {
           const p = this.player;
           if (!h.fired) {
@@ -1220,12 +1381,13 @@
       for (const m of this.spawnMarkers) L(m.x, m.y, 60, 0.6);
       for (const h of this.hazards) {
         if (h.kind === 'chain') continue;
+        if (h.kind === 'echo') { for (const e of h.echoes) if (e.s) L(e.s.x, e.s.y, 80, 0.7); continue; }
         if (h.kind === 'well') { if (h.t >= h.delay) L(h.x, h.y, 260, 0.5); continue; }
         if (h.kind !== 'beam') L(h.x, h.y, h.r * 1.3, 0.5);
         else if (h.fired) for (let k = 0; k <= 6; k++) L(h.x + Math.cos(h.a) * h.len * k / 6, h.y + Math.sin(h.a) * h.len * k / 6, 110, 0.8);
       }
       if (this.boss && this.boss.alive && !this.boss.hidden) L(this.boss.x, this.boss.y, 150, 0.6);
-      this.enemies.forEach((e) => { if (e.alive && (e.elite || e.type === 'bloater' || e.type === 'spitter' || e.type === 'warlock')) L(e.x, e.y, e.elite ? 50 : 36, 0.4); });
+      this.enemies.forEach((e) => { if (e.alive && (e.elite || e.type === 'bloater' || e.type === 'spitter' || e.type === 'warlock' || e.type === 'relay')) L(e.x, e.y, e.elite ? 50 : 36, 0.4); });
 
       const lc = this.lc;
       lc.setTransform(1, 0, 0, 1, 0, 0);

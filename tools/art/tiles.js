@@ -235,4 +235,4 @@ PROPS.stencil_s12 = stencilText('SECTOR 12', '#6aa8c8');
 PROPS.stencil_cold = stencilText('CRIOGENIA', '#8ad8f0', 1);
 PROPS.stencil_s0 = stencilText('SECTOR 0', '#a050e0');
 
-module.exports = { PROPS };
+module.exports = { PROPS, solid, corners, stencilText };

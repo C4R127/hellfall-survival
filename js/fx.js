@@ -17,7 +17,7 @@
     oil: ['#060606', '#0e0d0c', '#1a1816', '#3a3632'],
     frost: ['#0e2c3c', '#1a4e6c', '#2c74a0', '#8ad8ff'],
   };
-  const FAMILY = { crawler: 'crimson', stalker: 'violet', brute: 'rust', spitter: 'green', bloater: 'ash', warlock: 'energy', herald: 'rust', matriarch: 'energy', phantom: 'frost', mortar: 'rust', swarm: 'crimson', forge: 'ash', archon: 'energy', mirage: 'energy' };
+  const FAMILY = { crawler: 'crimson', stalker: 'violet', brute: 'rust', spitter: 'green', bloater: 'ash', warlock: 'energy', herald: 'rust', matriarch: 'energy', phantom: 'frost', mortar: 'rust', swarm: 'crimson', riot: 'crimson', relay: 'violet', forge: 'ash', archon: 'energy', mirage: 'energy' };
 
   const FX = {
     BLOOD, FAMILY, MUZZLE_STYLE,
@@ -48,6 +48,13 @@
       if (weapon === 'plasma') P.anim('fx_energyHit', x, y, { add: true });
       else P.anim(crit ? 'fx_critHit' : 'fx_hit', x, y, { add: true });
       P.burst(x, y, crit ? 6 : 3, { type: 'dot', angle: angle, spread: 0.8, speed: [60, 200], life: [0.2, 0.4], size: [1, 2], color: [fam[2], fam[3]], drag: 6 });
+    },
+    /** Bala detenida por un escudo. */
+    block(x, y, angle) {
+      const P = this.P;
+      P.anim('fx_impact', x, y, { add: true });
+      P.burst(x, y, 6, { type: 'spark', angle: angle + Math.PI, spread: 1.3, speed: [120, 300], life: [0.1, 0.25], size: [1, 1], color: ['#ffe9a0', '#ffffff'], add: true });
+      HF.Audio.play('deny', { vol: 0.25, pitch: U.rand(1.6, 2) });
     },
     explosion(x, y, R, kind) {
       const P = this.P, g = HF.game;

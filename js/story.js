@@ -51,8 +51,13 @@
     { art: 'portrait_varga', speaker: 'varga', title: 'DRA. VARGA', text: '«Para cerrarse necesita un ancla al otro lado. Siempre lo supe, K-7. Yo la abrí. Lo justo es que sea yo quien la cierre desde dentro.»' },
     { art: 'portrait_signal', speaker: 'signal', title: 'SILENCIO', text: 'La señal de Varga se funde con la luz. Durante un segundo, todas las pantallas del complejo muestran la misma palabra: GRACIAS. Después, la Brecha desaparece.' },
     { art: 'portrait_reyes', speaker: 'reyes', title: 'ATALAYA', text: '«Atalaya a K-7. Las lecturas de la anomalía caen a cero. Buen trabajo, operador. Te sacamos de ahí.»' },
-    { art: 'player', title: 'FIN… POR AHORA', text: 'Pero en las rejillas del Sector 7, algo sigue arañando el metal. Lo que cruzó la Brecha no se fue con ella. La partida continúa: la anomalía regresa más fuerte en cada vuelta al complejo.' },
+    { art: 'player', title: 'FIN DEL ACTO I', text: 'Pero en las rejillas algo sigue arañando el metal. Lo que cruzó la Brecha no se fue con ella. El montacargas principal ha caído: la única salida es subir a pie, sector por sector, siguiendo la voz de Atalaya.' },
   ];
+
+  /** Finales: se muestran una vez, tras la escena del jefe indicado. */
+  const ENDINGS = {
+    matriarch: { flag: 'endingSeen', slides: ENDING, achievement: 'ending', toast: 'ACTO II · EL ASCENSO', label: 'FINAL DEL ACTO I' },
+  };
 
   /* ======================= RADIO ======================= */
   // Mensajes por sector: al llegar y en oleadas concretas (relativas a la llegada al sector).
@@ -103,7 +108,9 @@
     brute: ['reyes', 'Coloso en el sector. Cuando levante los puños, sal del círculo.'],
     phantom: ['varga', 'Espectros: se desvanecen y reaparecen a tu lado. Si uno se vuelve transparente, gírate.'],
     mortar: ['reyes', 'Artilleros: bombardean desde lejos. Las marcas del suelo te dicen dónde caerá. No te quedes quieto.'],
-    swarm: ['varga', 'Parásitos de la Brecha. Vienen en enjambre: un explosivo o la escopeta los barren.'],
+    swarm: ['varga', 'Parásitos de la Brecha. Si se te enganchan, sacúdetelos con un dash. Un explosivo o la escopeta los barren.'],
+    riot: ['varga', 'Baluartes: la guardia de Hale. El escudo para las balas de frente, pero giran despacio. Rodéalos o usa explosivos.'],
+    relay: ['varga', 'Eso es un Repetidor. Mientras siga en pie, los caídos vuelven a levantarse. Derríbalo primero.'],
   };
   const LOWHP_RADIO = ['reyes', 'K-7, tus constantes vitales caen. Busca un botiquín o retrocede hacia la terminal.'];
 
@@ -131,9 +138,20 @@
     { id: 'rift_4', sector: 'rift', title: 'Orden de esterilización', text: 'Si a las 12:00 la anomalía no está contenida, se detonará la carga térmica del pozo principal. Sin evacuación. Autorizado: Comandante Reyes, «Atalaya». Nota manuscrita: «Hazlo rápido, K-7».' },
   ];
 
+  /** Añade la historia de un sector definido en un módulo (lo llama HF.addSector). */
+  const LOWHP_BY_SECTOR = {};
+  function register(sectorId, bossId, s) {
+    SECTOR_RADIO[sectorId] = { arrive: s.arrive || [], waves: s.waves || {} };
+    BOSS_RADIO[bossId] = { spawn: s.bossSpawn, final: s.bossFinal };
+    BOSS_SCENES[bossId] = s.bossScene;
+    if (s.ending) ENDINGS[bossId] = s.ending;
+    if (s.lowHp) LOWHP_BY_SECTOR[sectorId] = s.lowHp;
+    s.logs.forEach(([title, text], i) => LOGS.push({ id: `${sectorId}_${i + 1}`, sector: sectorId, title, text }));
+  }
+
   /* ======================= GESTOR ======================= */
   const Story = {
-    SPEAKERS, LOGS, INTRO, ENDING, BOSS_SCENES,
+    SPEAKERS, LOGS, INTRO, ENDINGS, BOSS_SCENES, SECTOR_RADIO, BOSS_RADIO, register,
     game: null,
     queue: [],
     cur: null,
@@ -150,6 +168,12 @@
 
     init(game) {
       this.game = game;
+      // partidas guardadas antes de que existiera un sector: si su jefe anterior ya cayó, queda abierto
+      const un = HF.SaveManager.data.unlockedSectors;
+      HF.SECTOR_ORDER.forEach((id, i) => {
+        const next = HF.SECTOR_ORDER[i + 1];
+        if (next && !un.includes(next) && this.data.dossiers.includes(HF.SECTORS[id].boss)) un.push(next);
+      });
       $('story-next').onclick = () => this.next();
       $('story-skip').onclick = () => this.skip();
       $('story-screen').addEventListener('click', (e) => { if (!e.target.closest('button')) this.next(); });
@@ -270,7 +294,7 @@
     onLowHp() {
       if (this.lowHpSaid) return;
       this.lowHpSaid = true;
-      this.radio(...LOWHP_RADIO);
+      this.radio(...(LOWHP_BY_SECTOR[this.game.map.sector.id] || LOWHP_RADIO));
     },
     /** Durante la evacuación: escena del jefe derrotado (y el final la primera vez que cae el Núcleo). */
     onEvacuate(nextSector, afterScene) {
@@ -280,10 +304,10 @@
       this.clearRadio();
       const d = this.data;
       let slides = (type && BOSS_SCENES[type]) || [];
-      const ending = type === 'matriarch' && !d.endingSeen;
-      if (ending) { slides = slides.concat(ENDING); d.endingSeen = true; HF.SaveManager.save(); }
+      const E = ENDINGS[type], ending = E && !d[E.flag];
+      if (ending) { slides = slides.concat(E.slides); d[E.flag] = true; HF.SaveManager.save(); }
       const done = () => {
-        if (ending) { this.game.unlock('ending'); this.game.ui.toast('MODO INFINITO: la anomalía regresa más fuerte', 'achievement'); }
+        if (ending) { this.game.unlock(E.achievement); this.game.ui.toast(E.toast, 'achievement'); }
         afterScene();
         this.radioList(SECTOR_RADIO[nextSector].arrive);
       };

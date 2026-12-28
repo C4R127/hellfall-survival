@@ -122,8 +122,10 @@ body.touch .panel-foot { position: sticky; bottom: -8px; background: #120e0b; ma
   body.touch .sectors-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
   body.touch .sector-card { gap: 3px; border-width: 12px; }
   body.touch .sc-name { font-size: 10px; min-height: 26px; }
-  body.touch .sc-art { height: 72px; }
-  body.touch .sc-art canvas { max-height: 70px; }
+  body.touch .act-title { margin: 0 0 -4px; font-size: 10px; }
+  body.touch .sc-art { height: 50px; }
+  body.touch .sc-art canvas { max-height: 50px; }
+  body.touch #screen-sectors .panel-head { margin-bottom: 4px; }
   body.touch .sc-info { font-size: 10px; }
   body.touch .sc-info img { display: none; }
   body.touch .sc-foot .btn { font-size: 10px; padding: 0; }

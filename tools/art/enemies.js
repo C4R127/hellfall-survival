@@ -421,6 +421,89 @@ function parasito(anim, f, elite) {
   return prims;
 }
 
+/* ================= BALUARTE (escudo frontal) ================= */
+function baluarte(anim, f, elite) {
+  let ph = 0, push = 0, aside = 0, lean = 0, collapse = 0;
+  if (anim === 'idle') lean = f * 0.4;
+  if (anim === 'move') { ph = (f / 4) * TAU; lean = 0.6; }
+  if (anim === 'windup') { push = -4 - f; aside = 0.35; lean = -1.5; }
+  if (anim === 'attack') { push = [6, 3][f]; lean = [3, 2][f]; }
+  if (anim === 'hurt') { aside = 1; lean = -1; }
+  if (anim === 'death') collapse = Math.min(1, f / 4);
+  const zk = 1 - collapse * 0.7;
+  const cloth = ['#0b0d10', '#161a20', '#242a32', '#363e48', '#4e5862', '#707a84'];
+  // el escudo cubre el frente; al abrir la guardia se va hacia un lado
+  const yaw = aside * 1.25 + collapse * 0.5, sx = 11 + push - aside * 5 + collapse * 4, sy = aside * 11 + collapse * 5;
+  const at = (x, y) => [sx + x * cos(yaw) - y * sin(yaw), sy + x * sin(yaw) + y * cos(yaw)];
+  const sh = 15 * (1 - collapse * 0.75);
+  const pane = (y, dx, w, a) => { const [px, py] = at(dx, y); return P.box({ x: px, y: py, hx: 2.4, hy: w, yaw: yaw + a, z: 1, h: sh, bevel: 0.8, ramp: elite ? C.copper : C.steel, spec: true, group: 'shield' }); };
+  const prims = [
+    ...[1, -1].map((s) => P.cap({ x0: -2, y0: s * 3.4, z0: 6 * zk, x1: -3 + s * sin(ph) * 3.6, y1: s * (4.6 + collapse * 3), z1: 1.2, r0: 2.7, r1: 2.2, ramp: C.rubber, bias: 1, group: 'leg' + s })),
+    P.ell({ x: -2 + lean, y: 0, z: 5 * zk, rx: 6, ry: 7.6, rz: 6 * zk, ramp: cloth, group: 'torso' }),
+    // chaleco con franja reflectante
+    P.box({ x: -3 + lean, y: 0, hx: 3.6, hy: 5.4, z: 9 * zk, h: 2.2, bevel: 1.4, ramp: C.gunmetal, group: 'vest' }),
+    P.box({ x: -4.4 + lean, y: 0, hx: 0.8, hy: 4.6, z: 11.4 * zk, h: 0.5, bevel: 0, ramp: C.yellow, bias: 1, group: 'vest' }),
+    ...[1, -1].map((s) => P.ell({ x: -0.6 + lean, y: s * 7.6, z: 8 * zk, rx: 3.4, ry: 3, rz: 3, ramp: C.gunmetal, spec: true, group: 'pad' + s })),
+    // brazos: uno sujeta el escudo, el otro acaba en garra
+    P.cap({ x0: 1 + lean, y0: 7, z0: 7 * zk, x1: at(-2, 3)[0], y1: at(-2, 3)[1], z1: 7 * zk, r0: 2.3, r1: 1.8, ramp: cloth, group: 'armL' }),
+    P.cap({ x0: 1 + lean, y0: -7, z0: 7 * zk, x1: 7 + push * 0.5, y1: -8.4 - collapse * 3, z1: 5 * zk, r0: 2.4, r1: 2, ramp: C.flesh, group: 'armR' }),
+    ...[-1.6, 0, 1.6].map((o, i) => P.cap({ x0: 8 + push * 0.5, y0: -8.4 + o - collapse * 3, z0: 5 * zk, x1: 11 + push * 0.5, y1: -7.8 + o - collapse * 3, z1: 4 * zk, r0: 0.8, r1: 0.25, ramp: C.bone, group: 'cl' + i })),
+    // casco partido por los cuernos
+    P.ell({ x: 1.6 + lean, y: 0, z: 13 * zk, rx: 4.4, ry: 4, rz: 3.8, ramp: C.gunmetal, spec: true, group: 'helmet' }),
+    P.box({ x: 4.6 + lean, y: 0, hx: 1.3, hy: 2.8, z: 14 * zk, h: 1.2, bevel: 0.4, emit: elite ? C.eGold : C.eRed, emitIdx: collapse > 0.6 ? 0 : 2 }),
+    ...horns(1 + lean, 3.4, 14 * zk, 4, 1.2, { out: 0.7, fwd: 0.7 }),
+    // escudo en tres paños con franja de peligro y mirilla
+    pane(0, 0, 7, 0), pane(9.6, -1.9, 4, 0.45), pane(-9.6, -1.9, 4, -0.45),
+  ];
+  for (const y of [-4.6, -1.6, 1.4, 4.4]) { const [px, py] = at(0, y); prims.push(P.box({ x: px, y: py, hx: 1.2, hy: 0.8, yaw, z: 1 + sh, h: 0.4, bevel: 0, ramp: C.yellow, bias: 1, group: 'stripe' })); }
+  const [vx, vy] = at(2.5, 0);
+  prims.push(P.box({ x: vx, y: vy, hx: 0.5, hy: 3, yaw, z: sh * 0.55, h: 2.4, bevel: 0, ramp: C.carbon, group: 'slit' }));
+  return prims;
+}
+
+/* ================= REPETIDOR (levanta a los caídos) ================= */
+function repetidor(anim, f, elite) {
+  const glow = elite ? C.eGold : C.eMagenta;
+  let ph = 0, bow = 0, pulse = 1, wave = 0, collapse = 0, arms = 0;
+  if (anim === 'idle') bow = f * 0.6;
+  if (anim === 'move') ph = (f / 4) * TAU;
+  if (anim === 'windup') { arms = 1 + f; pulse = 2 + (f > 0 ? 1 : 0); wave = f + 1; bow = -1; }
+  if (anim === 'attack') { arms = 3 - f; pulse = 3; wave = 4 + f * 2; }
+  if (anim === 'hurt') { bow = 2; pulse = 0; }
+  if (anim === 'death') { collapse = Math.min(1, f / 4); pulse = 0; }
+  const zk = 1 - collapse * 0.7, k = collapse;
+  const robe = ['#120812', '#221022', '#381c36', '#54304e', '#744a6a', '#9a7090'];
+  const prims = [
+    // jirones que arrastra
+    ...[-0.75, -0.25, 0.25, 0.75].map((a, i) => P.cap({ x0: -4, y0: a * 6, z0: 4 * zk, x1: -11 - (i % 2) * 2 + sin(ph + i * 1.7) * 1.4, y1: a * 11, z1: 0.6, r0: 2.6, r1: 0.8, ramp: robe, bias: -1, group: 'rag' + i })),
+    P.ell({ x: -1.5 + bow * 0.3, y: 0, z: 4 * zk, rx: 7, ry: 6.6, rz: 7 * zk, ramp: robe, group: 'body' }),
+    ...[1, -1].map((s) => P.ell({ x: 0, y: s * 5.8, z: 8 * zk, rx: 3.2, ry: 2.8, rz: 2.8, ramp: robe, bias: 1, group: 'sh' + s })),
+    // brazos huesudos que se abren al llamar
+    ...[1, -1].flatMap((s) => [
+      P.cap({ x0: 1, y0: s * 6.4, z0: 8 * zk, x1: 5 - arms * 0.6, y1: s * (8.6 + arms * 1.6 + k * 3), z1: 7 * zk, r0: 1.7, r1: 1.3, ramp: C.fleshPale, group: 'ua' + s }),
+      P.cap({ x0: 5 - arms * 0.6, y0: s * (8.6 + arms * 1.6 + k * 3), z0: 7 * zk, x1: 10, y1: s * (6 + arms * 2.4 + k * 3), z1: 6 * zk, r0: 1.2, r1: 0.7, ramp: C.fleshPale, group: 'fa' + s }),
+      P.ell({ x: 10.6, y: s * (6 + arms * 2.4 + k * 3), z: 6 * zk, rx: 1.2, emit: glow, emitIdx: k > 0.4 ? 0 : arms ? 3 : 1 }),
+    ]),
+    // cráneo inclinado con altavoz por boca
+    P.ell({ x: 6 + bow, y: 0, z: 9 * zk, rx: 4, ry: 3.4, rz: 3.4, ramp: C.bone, group: 'skull' }),
+    P.cyl({ x: 9 + bow, y: 0, r: 2, z: 9 * zk, h: 1.6, bevel: 0.5, ramp: C.carbon, group: 'mouth' }),
+    ...[1, -1].map((s) => P.ell({ x: 7 + bow, y: s * 1.9, z: 12 * zk, rx: 0.9, emit: glow, emitIdx: k > 0.6 ? 0 : 2 })),
+    // plato de antena clavado en la espalda
+    P.cyl({ x: -4 - k * 4, y: k * 5, r: 7, z: 12 * zk, h: 1.6, bevel: 1, ramp: C.steel, spec: true, group: 'dish' }),
+    P.cyl({ x: -4 - k * 4, y: k * 5, r: 5.2, z: 13.4 * zk, h: 0.6, bevel: 0.4, ramp: C.gunmetal, group: 'dish2' }),
+    P.ell({ x: -4 - k * 4, y: k * 5, z: 17.5 * zk, rx: 1.9 + pulse * 0.5, rz: 1.6, emit: glow, emitIdx: k > 0.4 ? 0 : Math.min(3, 1 + pulse) }),
+  ];
+  // varillas de la antena
+  for (let i = 0; i < 2; i++) {
+    const x = -4 - k * 4, y = k * 5;
+    prims.push(P.cap({ x0: x - 4 + i * 8, y0: y - 9 + i * 3, z0: 17 * zk, x1: x - 4 + i * 8, y1: y + 9 - i * 3, z1: 17 * zk, r0: 0.55, ramp: C.steel, bias: 2, group: 'rod' + i }));
+  }
+  prims.push(P.cap({ x0: -9 - k * 4, y0: k * 5, z0: 17 * zk, x1: 1 - k * 4, y1: k * 5, z1: 17 * zk, r0: 0.6, ramp: C.steel, bias: 2, group: 'mast' }));
+  // pulso que emite al llamar a los caídos
+  if (wave) for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + wave; prims.push(P.ell({ x: -4 + cos(a) * (9 + wave), y: sin(a) * (9 + wave), z: 15, rx: 0.8, emit: glow, emitIdx: 2 })); }
+  return prims;
+}
+
 const ENEMY_MODELS = {
   crawler: { fn: errante, size: 38, scale: 1, anims: { idle: 2, move: 4, windup: 2, attack: 3, hurt: 1, death: 6 }, fps: { idle: 3, move: 9, windup: 8, attack: 14, hurt: 1, death: 14 } },
   stalker: { fn: acechador, size: 36, scale: 1, anims: { idle: 2, move: 6, windup: 2, attack: 2, hurt: 1, death: 6 }, fps: { idle: 3, move: 16, windup: 10, attack: 14, hurt: 1, death: 14 } },
@@ -431,6 +514,8 @@ const ENEMY_MODELS = {
   phantom: { fn: espectro, size: 36, scale: 1, anims: { idle: 2, move: 4, windup: 2, attack: 3, hurt: 1, death: 6 }, fps: { idle: 3, move: 8, windup: 8, attack: 14, hurt: 1, death: 12 } },
   mortar: { fn: artillero, size: 42, scale: 1, anims: { idle: 2, move: 4, windup: 3, attack: 2, hurt: 1, death: 6 }, fps: { idle: 2, move: 7, windup: 5, attack: 10, hurt: 1, death: 10 } },
   swarm: { fn: parasito, size: 22, scale: 1, anims: { idle: 2, move: 4, windup: 2, attack: 2, hurt: 1, death: 4 }, fps: { idle: 4, move: 16, windup: 10, attack: 14, hurt: 1, death: 14 } },
+  riot: { fn: baluarte, size: 46, scale: 1, anims: { idle: 2, move: 4, windup: 2, attack: 2, hurt: 1, death: 6 }, fps: { idle: 2, move: 8, windup: 6, attack: 12, hurt: 1, death: 11 } },
+  relay: { fn: repetidor, size: 46, scale: 1, anims: { idle: 2, move: 4, windup: 3, attack: 2, hurt: 1, death: 6 }, fps: { idle: 2, move: 7, windup: 5, attack: 10, hurt: 1, death: 11 } },
 };
 
 module.exports = { ENEMY_MODELS, horns, teeth, spikes };

@@ -79,6 +79,7 @@
       this.recoilKick = 0;
       this.walkPhase = 0;
       this.toxicT = 0;
+      this.latched = 0; // Parásitos enganchados
       this.alive = true;
       this.hitThisWave = false;
     }
@@ -149,6 +150,13 @@
         if (this.exhausted && this.stamina > this.maxStamina * 0.35) this.exhausted = false;
       }
       if (map.inToxic(this.x, this.y)) speed *= map.poolKind.slow;
+      this.latched = 0;
+      g.enemies.forEach((e) => { if (e.alive && e.state === 'latched') this.latched++; });
+      if (this.latched) {
+        speed *= 1 - this.latched * 0.1;
+        this.latchHint = (this.latchHint || 0) - dt;
+        if (this.latchHint <= 0 && this.dash.charges > 0) { this.latchHint = 1.2; g.particles.text(this.x, this.y - 30, '¡DASH!', '#ffd04a', 15); }
+      }
 
       // dash
       const D = this.dash;
@@ -164,6 +172,7 @@
         if (D.charges === D.max - 1) D.t = 0;
         this.iframes = Math.max(this.iframes, 0.22);
         HF.Audio.play('dash');
+        if (this.latched) this.shakeOff(da);
         for (let i = 0; i < 3; i++) HF.FX.smoke(this.x + U.rand(-6, 6), this.y + U.rand(-6, 6), -dx * 40, -dy * 40);
       }
 
@@ -233,7 +242,7 @@
       if (this.regen > 0) this.hp = Math.min(this.maxHp, this.hp + this.regen * dt);
 
       // zona de peligro del sector (contaminación, escoria, fuga criogénica o grieta)
-      if (map.inToxic(this.x, this.y)) {
+      if (map.poolState(g.time) === 'on' && map.inToxic(this.x, this.y)) {
         const k = map.poolKind;
         this.toxicT -= dt;
         if (this.toxicT <= 0) {
@@ -242,6 +251,19 @@
           g.particles.burst(this.x, this.y, 3, { type: 'dot', speed: [20, 60], life: [0.3, 0.6], size: [1, 2], color: k.bubble });
         }
       }
+    }
+
+    /** El dash arranca a los Parásitos enganchados y los lanza hacia atrás. */
+    shakeOff(da) {
+      const g = this.game;
+      g.enemies.forEach((e) => {
+        if (!e.alive || e.state !== 'latched') return;
+        const a = da + Math.PI + U.rand(-0.9, 0.9);
+        e.setState('hurt', 0.6);
+        e.atkT = 1;
+        g.damageEnemy(e, 14 * this.dmgTotal, { kx: Math.cos(a) * 170, ky: Math.sin(a) * 170, x: e.x, y: e.y });
+      });
+      this.latched = 0;
     }
 
     throwGrenade() {
@@ -305,7 +327,7 @@
       this.armor -= absorbed;
       const real = amount - absorbed;
       this.hp -= real;
-      this.hurtFlash = 0.2;
+      this.hurtFlash = opts.flash ?? 0.2;
       this.iframes = opts.iframes ?? 0.4;
       if (opts.x !== undefined) {
         const a = U.angleTo(opts.x, opts.y, this.x, this.y);

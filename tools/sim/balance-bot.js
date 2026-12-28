@@ -25,10 +25,10 @@
       // ---------- amenazas ----------
       let tx = 0, ty = 0, danger = 0, closest = 1e9;
       g.enemies.forEach((e) => {
-        if (!e.alive) return;
+        if (!e.alive || e.state === 'latched') return;
         const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
         closest = Math.min(closest, d - e.r);
-        const reach = e.def.behavior === 'ranged' || e.def.behavior === 'artillery' || e.def.behavior === 'summoner' ? 200 : 260;
+        const reach = e.def.range ? 200 : 260;
         if (d < reach) { const w = (reach - d) / reach * (e.def.behavior === 'explode' ? 3 : e.mass > 3 ? 2 : 1); tx += dx / d * w; ty += dy / d * w; danger += w; }
       });
       const b = g.boss;
@@ -58,7 +58,14 @@
         if (d < 45) incoming = true;
       });
       let inTelegraph = false;
+      const safe = g.hazards.find((h) => h.kind === 'safe');
+      if (safe) { const dx = safe.x - p.x, dy = safe.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > safe.r * 0.5) { tx += dx / d * 14; ty += dy / d * 14; danger += 3; } }
       for (const h of g.hazards) {
+        if (h.kind === 'echo') { // no quedarse en el camino de las copias
+          for (const e of h.echoes) if (e.s) { const dx = p.x - e.s.x, dy = p.y - e.s.y, d = Math.hypot(dx, dy) || 1; if (d < 130) { const w = (130 - d) / 130 * 4; tx += dx / d * w; ty += dy / d * w; danger += w; } }
+          continue;
+        }
+        if (safe && h.lite) continue;
         if (h.kind === 'telegraph' || h.kind === 'acid' || h.kind === 'well') {
           const dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy) || 1;
           const R = h.r + 24;
@@ -110,15 +117,16 @@
         }
       }
       // dash defensivo
+      if (p.latched && Math.random() < 0.12 * skill && p.dash.charges > 0) I.pressedCodes.add('Space');
       if ((incoming || inTelegraph || closest < 18) && Math.random() < 0.5 * skill && p.dash.charges > 0) I.pressedCodes.add('Space');
 
       // ---------- apuntar y disparar ----------
       let target = null, ts = 1e9;
       const cand = (e) => {
-        if (!e.alive || e.hidden || e.invulnerable) return;
+        if (!e.alive || e.hidden || e.invulnerable || e.state === 'latched') return;
         const d = U.dist(p.x, p.y, e.x, e.y);
         if (d > 760 || !map.los(p.x, p.y, e.x, e.y)) return;
-        const pri = e.isBoss ? 0.7 : e.type === 'bloater' && d < 260 ? 0.3 : e.type === 'warlock' ? 0.6 : 1;
+        const pri = e.isBoss ? 0.7 : e.type === 'bloater' && d < 260 ? 0.3 : e.type === 'warlock' || e.type === 'relay' ? 0.6 : e.guards && e.guards(U.angleTo(p.x, p.y, e.x, e.y)) ? 2.2 : 1;
         if (d * pri < ts) { ts = d * pri; target = e; }
       };
       g.enemies.forEach(cand);

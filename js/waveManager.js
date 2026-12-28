@@ -8,7 +8,15 @@
   const MIN_SPAWN_DIST = 400;
 
   // oleada en la que aparece por primera vez cada tipo
-  const INTRO = { crawler: 1, stalker: 3, spitter: 4, warlock: 5, bloater: 6, brute: 8, swarm: 7, phantom: 12, mortar: 14 };
+  const INTRO = { crawler: 1, stalker: 3, spitter: 4, warlock: 5, bloater: 6, brute: 8, swarm: 7, phantom: 12, mortar: 14, riot: 41, relay: 43 };
+
+  // refuerzo de la fauna característica del sector en las primeras oleadas
+  const EARLY = {
+    mortar: (n) => 1 + Math.floor(n / 3), phantom: (n) => 2 + Math.floor(n / 2), swarm: (n) => 6 + n,
+    bloater: (n) => 1 + Math.floor(n / 2), spitter: (n) => 1 + Math.floor(n / 2), stalker: (n) => 2 + Math.floor(n / 2),
+    warlock: (n) => Math.floor(n / 4), brute: (n) => Math.floor(n / 4),
+    riot: (n) => 1 + Math.floor(n / 3), relay: (n) => 1 + Math.floor(n / 5),
+  };
 
   class WaveManager {
     constructor(g) {
@@ -59,9 +67,7 @@
         for (const t in fixed[n]) add(t, fixed[n][t]);
         if (n >= 7) add('swarm', 4 + n);
         if (n >= 3) {
-          if (fauna.includes('mortar')) add('mortar', 1 + Math.floor(n / 3));
-          if (fauna.includes('phantom')) add('phantom', 2 + Math.floor(n / 2));
-          if (fauna.includes('swarm')) add('swarm', 6 + n);
+          for (const t of fauna) add(t, EARLY[t] ? EARLY[t](n) : 2);
         }
       } else if (isBoss) {
         add('crawler', 6 + n * 0.6);
@@ -73,6 +79,7 @@
           crawler: 1, stalker: 0.55, spitter: 0.35, bloater: 0.3,
           warlock: Math.min(0.14, 0.05 + n * 0.004), brute: Math.min(0.2, 0.06 + n * 0.005),
           swarm: 0.45, phantom: 0.22, mortar: Math.min(0.18, 0.08 + n * 0.003),
+          riot: 0.12, relay: 0.05,
         };
         for (const t in w) if (n < INTRO[t] && !fauna.includes(t)) delete w[t];
         for (const t of fauna) if (w[t]) w[t] *= 2.2;
@@ -81,7 +88,7 @@
         if (theme === 1) w.stalker *= 2;
         if (theme === 2) { w.spitter *= 1.8; w.warlock *= 1.5; }
         if (theme === 3) { w.brute *= 1.8; w.bloater *= 1.6; }
-        const cost = { crawler: 1, stalker: 1.2, spitter: 1.6, bloater: 1.5, warlock: 4, brute: 5, swarm: 0.4, phantom: 1.9, mortar: 2.6 };
+        const cost = { crawler: 1, stalker: 1.2, spitter: 1.6, bloater: 1.5, warlock: 4, brute: 5, swarm: 0.4, phantom: 1.9, mortar: 2.6, riot: 2.8, relay: 4 };
         let total = 0;
         for (const t in w) total += w[t];
         for (const t in w) add(t, (budget * (w[t] / total)) / cost[t]);
@@ -91,7 +98,7 @@
       for (const t in counts) for (let i = 0; i < counts[t]; i++) list.push(t);
       U.shuffle(list);
       // los tipos duros llegan más tarde dentro de la oleada
-      const late = (t) => (t === 'brute' || t === 'warlock' || t === 'mortar' ? 1 : 0);
+      const late = (t) => (['brute', 'warlock', 'mortar', 'riot', 'relay'].includes(t) ? 1 : 0);
       list.sort((a, b) => late(a) - late(b));
 
       return {

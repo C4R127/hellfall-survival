@@ -5,15 +5,24 @@
  *  - La Forja Viviente (Fundición): anillos de fuego con hueco, lluvia de escoria y martillazos.
  *  - Arconte del Vacío (Criogenia): rayos telegrafiados, orbes rastreadores y teletransporte.
  *  - Núcleo de Ruptura (La Brecha): invoca crías, zonas de ruptura y atraviesa grietas.
+ * Los jefes del Acto II están en el módulo de su sector (js/sectors/).
  */
 (function (HF) {
   const U = HF.U;
 
+  /*
+   * Definición de un jefe (los sectores nuevos traen la suya: ver js/sectors/registry.js):
+   *   keep      distancia que intenta mantener        summon   [tipo, base] refuerzos al entrar en fases 3 y 4
+   *   shot      proyectil por defecto                 blast    explosión final: 'fire' | 'energy'
+   *   corpse    deja el cuerpo en el suelo            far      reaparece lejos del jugador
+   *   dive      se sumerge en vez de abrir una grieta family   color de su sangre (HF.FX.FAMILY)
+   *   patterns(g, T, ph, toP, dist)  ataques; `this` es el jefe, T sus temporizadores y ph la fase (1–4)
+   */
   const BOSSES = {
-    herald: { name: 'EL CARCELERO', hp: 5400, speed: 82, r: 40, dmg: 30, sprite: 'herald', blood: '#c03020', color: '255,90,40' },
-    matriarch: { name: 'NÚCLEO DE RUPTURA', hp: 6000, speed: 70, r: 42, dmg: 24, sprite: 'matriarch', blood: '#7aff3a', color: '140,255,80' },
-    forge: { name: 'LA FORJA VIVIENTE', hp: 6600, speed: 58, r: 44, dmg: 30, sprite: 'forge', blood: '#ff8a2a', color: '255,130,40' },
-    archon: { name: 'ARCONTE DEL VACÍO', hp: 5700, speed: 92, r: 36, dmg: 26, sprite: 'archon', blood: '#b07aff', color: '190,110,255' },
+    herald: { name: 'EL CARCELERO', hp: 5400, speed: 82, r: 40, dmg: 30, sprite: 'herald', blood: '#c03020', color: '255,90,40', keep: 160, summon: ['stalker', 3], corpse: true },
+    matriarch: { name: 'NÚCLEO DE RUPTURA', hp: 6000, speed: 70, r: 42, dmg: 24, sprite: 'matriarch', blood: '#7aff3a', color: '140,255,80', keep: 220, summon: ['crawler', 3], shot: 'rift', blast: 'energy' },
+    forge: { name: 'LA FORJA VIVIENTE', hp: 6600, speed: 58, r: 44, dmg: 30, sprite: 'forge', blood: '#ff8a2a', color: '255,130,40', keep: 140, summon: ['bloater', 1], corpse: true },
+    archon: { name: 'ARCONTE DEL VACÍO', hp: 5700, speed: 92, r: 36, dmg: 26, sprite: 'archon', blood: '#b07aff', color: '190,110,255', keep: 300, summon: ['phantom', 1], shot: 'rift', blast: 'energy', far: true },
   };
 
   let bossId = 1e6;
@@ -73,6 +82,8 @@
       this.flash -= dt;
       this.slowT -= dt;
       this.contactT -= dt;
+      if (this.state === 'fight' || this.state === 'rooted') this.runStreams(dt, g);
+      else this.streams = null; // un cambio de fase o una inmersión cortan el fuego
       this.walkPhase += dt * 3;
 
       let mvx = 0, mvy = 0;
@@ -101,7 +112,7 @@
             if (moved < 40 && !los) this.relocate(g);
             this.stuckT = 0; this.lastX = this.x; this.lastY = this.y;
           }
-          const keep = { herald: 160, matriarch: 220, forge: 140, archon: 300 }[this.type];
+          const keep = this.def.keep;
           const m = dist > keep ? 1 : dist < keep * 0.6 ? -0.6 : 0.2;
           mvx = Math.cos(a) * spd * m; mvy = Math.sin(a) * spd * m;
           this.angle += U.clamp(U.angleDiff(this.angle, toP), -3 * dt, 3 * dt);
@@ -199,84 +210,141 @@
       if (np === 4) HF.Story.onBossFinalPhase(this.type);
       g.ui.banner(np === 4 ? 'FASE FINAL' : 'FASE ' + np, np === 4 ? 'El jefe está enfurecido' : 'El jefe se vuelve más peligroso', 1.6);
       g.forEachEnemyProjectile((pr) => g.projectiles.release(pr));
-      if (np >= 3) g.summon(this, { herald: 'stalker', matriarch: 'crawler', forge: 'bloater', archon: 'phantom' }[this.type], (this.type === 'forge' || this.type === 'archon' ? 1 : 3) + this.tier);
+      if (np >= 3) g.summon(this, this.def.summon[0], this.def.summon[1] + this.tier);
     }
 
     runPatterns(dt, g, toP, dist) {
-      const T = this.timers, ph = this.phase;
-      for (const k in T) T[k] -= dt;
+      for (const k in this.timers) this.timers[k] -= dt;
+      this.def.patterns.call(this, g, this.timers, this.phase, toP, dist);
+    }
 
-      if (this.type === 'herald') {
-        if (T.a <= 0) { // ráfaga radial
-          T.a = [0, 2.6, 2.2, 2.0, 1.6][ph];
-          this.ring(g, [0, 14, 18, 22, 26][ph], 190 + 20 * ph, Math.random(), '#ff5a3a');
-          HF.Audio.play('enemyShot');
+    /* ---------------- biblioteca de ataques (común a todos los jefes) ---------------- */
+    fan(g, a, n, step, speed, r, color, type) { for (let i = 0; i < n; i++) this.shoot(g, a + (i - (n - 1) / 2) * step, speed, r, color, type); }
+    /** Disparo continuo: gira (spin) o sigue al jugador (aim) durante `time` segundos. */
+    stream(o) { (this.streams = this.streams || []).push({ t: 0, next: 0, arms: 1, a: 0, spin: 0, r: 7, ...o }); }
+    runStreams(dt, g) {
+      if (!this.streams) return;
+      for (const s of this.streams) {
+        s.t += dt; s.next -= dt; s.a += s.spin * dt;
+        while (s.next <= 0) {
+          s.next += s.every;
+          const base = s.aim ? U.angleTo(this.x, this.y, g.player.x, g.player.y) + U.rand(-s.aim, s.aim) : s.a;
+          for (let k = 0; k < s.arms; k++) this.shoot(g, base + (k / s.arms) * U.TAU, s.speed, s.r, s.color, s.type);
         }
-        if (T.b <= 0) { // disparo dirigido en abanico
-          T.b = 1.6;
-          const n = ph >= 3 ? 5 : 3;
-          for (let i = 0; i < n; i++) this.shoot(g, toP + (i - (n - 1) / 2) * 0.16, 300, 7, '#ffd040');
+      }
+      this.streams = this.streams.filter((s) => s.t < s.time);
+    }
+    /** Anillo que se cierra sobre un punto, con un hueco para escapar. */
+    cage(g, o) { g.addHazard({ kind: 'cage', x: g.player.x, y: g.player.y, r: 290, n: 34, speed: 125, gap: Math.random() * U.TAU, gapW: 0.42, delay: 1, dmg: this.dmg * 0.5, color: this.def.color, hex: '#ffffff', type: this.def.shot || 'boss', ...o }); }
+    /** Muro de proyectiles que barre la zona del jugador en una dirección, con un hueco. */
+    tide(g, o) { g.addHazard({ kind: 'tide', x: g.player.x, y: g.player.y, r: 460, a: Math.floor(Math.random() * 4) * Math.PI / 2, n: 23, step: 30, from: 430, speed: 190, gap: U.randInt(6, 14), gapN: 4, delay: 1.1, dmg: this.dmg * 0.55, color: this.def.color, hex: '#ffffff', type: this.def.shot || 'boss', ...o }); }
+    /** Rayo que barre girando alrededor del jefe, inmóvil mientras dura. */
+    sweep(g, a, spin, life, o) {
+      g.addHazard({ kind: 'beam', boss: this, x: this.x, y: this.y, a, spin, len: 900, w: 13, delay: 1, life, dmg: this.dmg * 0.8, color: this.def.color, ...o });
+      this.root(1 + life);
+    }
+    /** Bombardeo de toda la zona del jugador salvo un círculo a salvo que hay que alcanzar en `t` segundos. */
+    barrage(g, t) {
+      const p = g.player, R = 78;
+      let safe = { x: p.x, y: p.y };
+      for (let k = 0; k < 30; k++) {
+        const a = Math.random() * U.TAU, d = U.rand(150, 250), x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+        if (g.map.isFreeCircle(x, y, 30) && g.map.los(p.x, p.y, x, y) && g.map.toxic.every((q) => U.dist(x, y, q.x, q.y) > q.r + R * 0.5) && U.dist(x, y, this.x, this.y) > this.r + 90) { safe = { x, y }; break; }
+      }
+      g.addHazard({ kind: 'safe', ...safe, r: R, delay: t });
+      const step = 104;
+      for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) {
+        const x = p.x + (i + (j & 1) * 0.5) * step, y = p.y + j * step * 0.87;
+        if (U.dist(x, y, p.x, p.y) > 480 || U.dist(x, y, safe.x, safe.y) < R + 62 || g.map.solidAt(x, y)) continue;
+        g.addHazard({ src: 'boss_area', kind: 'telegraph', lite: true, quiet: (i + j) % 4 !== 0, x, y, r: 62, delay: t + Math.random() * 0.25, dmg: this.dmg * 1.2, color: this.def.color });
+      }
+      this.root(t + 0.4);
+      HF.Audio.play('boss');
+    }
+    /** Copias del jugador que repiten sus pasos y sus disparos `lags` segundos después. */
+    echo(g, o) {
+      g.addHazard({ kind: 'echo', boss: this, x: g.player.x, y: g.player.y, r: 200, life: 10, dmg: this.dmg * 0.6, trail: [], shots: g.run.shots,
+        echoes: [1.6, 2.9].map((lag) => ({ lag, i: 0, s: null, cool: 0, hitT: 0 })), ...o });
+      HF.Audio.play('boss');
+    }
+    root(t, done) { this.state = 'rooted'; this.stateT = t; this.vx = this.vy = 0; this.onRootEnd = done || null; }
+    /** Se oculta `t` segundos y reaparece (en `emergeAt` si está libre). */
+    vanish(g, t) {
+      this.state = 'burrow'; this.stateT = this.burrowDur = t;
+      this.hidden = true; this.invulnerable = true;
+      this.emergeAt = null;
+    }
+
+    /* ---- El Carcelero ---- */
+    patternsHerald(g, T, ph, toP) {
+      if (T.a <= 0) { // ráfaga radial
+        T.a = [0, 2.6, 2.2, 2.0, 1.6][ph];
+        this.ring(g, [0, 14, 18, 22, 26][ph], 190 + 20 * ph, Math.random(), '#ff5a3a');
+        HF.Audio.play('enemyShot');
+      }
+      if (T.b <= 0) { // disparo dirigido en abanico
+        T.b = 1.6;
+        const n = ph >= 3 ? 5 : 3;
+        for (let i = 0; i < n; i++) this.shoot(g, toP + (i - (n - 1) / 2) * 0.16, 300, 7, '#ffd040');
+      }
+      if (ph >= 2 && T.c <= 0) { // embestida
+        T.c = ph >= 4 ? 3.6 : 5;
+        this.state = 'windup'; this.stateT = 0.75; this.chargeA = toP;
+        this.vx = this.vy = 0;
+      }
+      if (ph >= 3 && T.d <= 0) { // CADENAS: lanza un garfio telegrafiado; si te alcanza, te arrastra hacia él
+        T.d = ph >= 4 ? 4.2 : 6.5;
+        const fan = ph >= 4 ? [-0.35, 0, 0.35] : [0];
+        for (const o of fan) g.addHazard({ kind: 'chain', boss: this, x: this.x, y: this.y, a: toP + o, len: 560, w: 14, delay: 0.65, life: 0.12, dmg: this.dmg * 0.5, color: '210,190,160' });
+        this.state = 'rooted'; this.stateT = 0.9; this.vx = this.vy = 0;
+        HF.Audio.play('reload');
+      }
+      if (ph >= 3 && T.e <= 0) { T.e = 11; g.summon(this, 'stalker', 3 + this.tier); }
+      if (ph >= 4 && T.f <= 0) { // golpes de área sobre el jugador
+        T.f = 3.6;
+        const p = g.player;
+        for (let i = 0; i < 3; i++) {
+          const a = Math.random() * U.TAU, r = i === 0 ? 0 : U.rand(60, 140);
+          g.addHazard({ src: 'boss_area', kind: 'telegraph', x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, r: 85, delay: 0.85 + i * 0.25, dmg: this.dmg, color: '255,70,40' });
         }
-        if (ph >= 2 && T.c <= 0) { // embestida
-          T.c = ph >= 4 ? 3.6 : 5;
-          this.state = 'windup'; this.stateT = 0.75; this.chargeA = toP;
-          this.vx = this.vy = 0;
+      }
+    }
+
+    /* ---- Núcleo de Ruptura ---- */
+    patternsMatriarch(g, T, ph, toP) {
+      if (T.a <= 0) { // escupitajo en abanico
+        T.a = [0, 1.9, 1.7, 1.5, 1.2][ph];
+        const n = ph >= 3 ? 7 : 5;
+        for (let i = 0; i < n; i++) this.shoot(g, toP + (i - (n - 1) / 2) * 0.14, 260, 8, '#7ff6ff', 'rift');
+        HF.Audio.play('spit');
+      }
+      if (T.b <= 0) { // crías
+        T.b = [0, 5, 4.5, 4, 3.5][ph];
+        if (g.aliveEnemies < g.waves.maxAlive) g.summon(this, U.chance(0.25 * ph) ? 'bloater' : 'crawler', 2 + Math.floor(ph / 2) + this.tier);
+      }
+      if (ph >= 2 && T.c <= 0) { // charcos de ácido
+        T.c = 4;
+        const p = g.player;
+        for (let i = 0; i < 3; i++) {
+          const a = Math.random() * U.TAU, r = i === 0 ? 0 : U.rand(70, 150);
+          g.addHazard({ src: 'boss_area', kind: 'telegraph', x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, r: 70, delay: 0.9, dmg: this.dmg * 0.6, color: '255,74,240', leaveAcid: true });
         }
-        if (ph >= 3 && T.d <= 0) { // CADENAS: lanza un garfio telegrafiado; si te alcanza, te arrastra hacia él
-          T.d = ph >= 4 ? 4.2 : 6.5;
-          const fan = ph >= 4 ? [-0.35, 0, 0.35] : [0];
-          for (const o of fan) g.addHazard({ kind: 'chain', boss: this, x: this.x, y: this.y, a: toP + o, len: 560, w: 14, delay: 0.65, life: 0.12, dmg: this.dmg * 0.5, color: '210,190,160' });
-          this.state = 'rooted'; this.stateT = 0.9; this.vx = this.vy = 0;
-          HF.Audio.play('reload');
-        }
-        if (ph >= 3 && T.e <= 0) { T.e = 11; g.summon(this, 'stalker', 3 + this.tier); }
-        if (ph >= 4 && T.f <= 0) { // golpes de área sobre el jugador
-          T.f = 3.6;
-          const p = g.player;
-          for (let i = 0; i < 3; i++) {
-            const a = Math.random() * U.TAU, r = i === 0 ? 0 : U.rand(60, 140);
-            g.addHazard({ src: 'boss_area', kind: 'telegraph', x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, r: 85, delay: 0.85 + i * 0.25, dmg: this.dmg, color: '255,70,40' });
-          }
-        }
-      } else if (this.type === 'forge') {
-        this.patternsForge(g, T, ph, toP);
-      } else if (this.type === 'archon') {
-        this.patternsArchon(g, T, ph, toP);
-      } else {
-        if (T.a <= 0) { // escupitajo en abanico
-          T.a = [0, 1.9, 1.7, 1.5, 1.2][ph];
-          const n = ph >= 3 ? 7 : 5;
-          for (let i = 0; i < n; i++) this.shoot(g, toP + (i - (n - 1) / 2) * 0.14, 260, 8, '#7ff6ff', 'rift');
-          HF.Audio.play('spit');
-        }
-        if (T.b <= 0) { // crías
-          T.b = [0, 5, 4.5, 4, 3.5][ph];
-          if (g.aliveEnemies < g.waves.maxAlive) g.summon(this, U.chance(0.25 * ph) ? 'bloater' : 'crawler', 2 + Math.floor(ph / 2) + this.tier);
-        }
-        if (ph >= 2 && T.c <= 0) { // charcos de ácido
-          T.c = 4;
-          const p = g.player;
-          for (let i = 0; i < 3; i++) {
-            const a = Math.random() * U.TAU, r = i === 0 ? 0 : U.rand(70, 150);
-            g.addHazard({ src: 'boss_area', kind: 'telegraph', x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, r: 70, delay: 0.9, dmg: this.dmg * 0.6, color: '255,74,240', leaveAcid: true });
-          }
-        }
-        if (ph >= 3 && T.d <= 0) { // enterrarse
-          T.d = 9;
-          this.state = 'burrow'; this.stateT = 1.3;
-          this.hidden = true; this.invulnerable = true;
-          g.particles.burst(this.x, this.y, 30, { type: 'debris', speed: [80, 260], life: [0.4, 0.9], size: [3, 7], color: ['#3a3020', '#5a4a30'], spin: 10 });
-          g.shake(6);
-          HF.Audio.play('slam');
-        }
-        if (ph >= 4 && T.e <= 0) { // COLAPSO: pozo gravitatorio que arrastra hacia el núcleo mientras dispara anillos
-          T.e = 9;
-          g.addHazard({ kind: 'well', boss: this, x: this.x, y: this.y, r: 420, delay: 0.9, life: 3.2, force: 120, color: '255,74,240' });
-          this.state = 'rooted'; this.stateT = 4.1; this.vx = this.vy = 0;
-          this.wellRingT = 1.2;
-          HF.Audio.play('boss');
-          g.ui.toast('¡COLAPSO DIMENSIONAL!', 'power');
-        }
+      }
+      if (ph >= 3 && T.d <= 0) { // enterrarse
+        T.d = 9;
+        this.state = 'burrow'; this.stateT = 1.3;
+        this.hidden = true; this.invulnerable = true;
+        g.particles.burst(this.x, this.y, 30, { type: 'debris', speed: [80, 260], life: [0.4, 0.9], size: [3, 7], color: ['#3a3020', '#5a4a30'], spin: 10 });
+        g.shake(6);
+        HF.Audio.play('slam');
+      }
+      if (ph >= 4 && T.e <= 0) { // COLAPSO: pozo gravitatorio que arrastra hacia el núcleo mientras dispara anillos
+        T.e = 9;
+        g.addHazard({ kind: 'well', boss: this, x: this.x, y: this.y, r: 420, delay: 0.9, life: 3.2, force: 120, color: '255,74,240' });
+        this.state = 'rooted'; this.stateT = 4.1; this.vx = this.vy = 0;
+        this.wellRingT = 1.2;
+        HF.Audio.play('boss');
+        g.ui.toast('¡COLAPSO DIMENSIONAL!', 'power');
       }
     }
 
@@ -381,7 +449,9 @@
     emerge(g) {
       const p = g.player;
       let placed = false;
-      const far = this.type === 'archon';
+      const far = !!this.def.far, at = this.emergeAt;
+      if (at && g.map.isFreeCircle(at.x, at.y, this.r + 4)) { this.x = at.x; this.y = at.y; placed = true; }
+      this.emergeAt = null;
       for (let i = 0; i < 12 && !placed; i++) {
         const a = Math.random() * U.TAU, r = far ? U.rand(240, 340) : U.rand(170, 240);
         const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
@@ -392,7 +462,10 @@
       this.state = 'fight';
       g.shake(10);
       HF.Audio.play('roar');
-      if (far) {
+      if (this.def.dive) {
+        this.ring(g, 18, 200, Math.random(), this.def.dive);
+        g.particles.spawn('ring', this.x, this.y, 0, 0, 0.5, 190, this.def.dive, { add: true });
+      } else if (far) {
         g.particles.anim('fx_portalViolet', this.x, this.y, { speed: 1.5 });
         this.ring(g, 12, 180, Math.random(), '#c77aff', 'orb');
       } else {
@@ -403,7 +476,7 @@
     }
 
     shoot(g, a, speed, r, color, type) {
-      type = type || (this.type === 'matriarch' || this.type === 'archon' ? 'rift' : 'boss');
+      type = type || this.def.shot || 'boss';
       this.attackVis = 0.25;
       g.enemyShot(this.x + Math.cos(a) * this.r * 0.7, this.y + Math.sin(a) * this.r * 0.7, a, speed, this.dmg * 0.55, r, type, color);
     }
@@ -429,8 +502,8 @@
     }
 
     /* ---------------- presentación ---------------- */
-    /** El Núcleo y el Arconte se desintegran; los jefes de carne y hierro dejan cuerpo. */
-    get leavesCorpse() { return this.type === 'herald' || this.type === 'forge'; }
+    /** Los seres dimensionales se desintegran; los de carne y hierro dejan cuerpo. */
+    get leavesCorpse() { return !!this.def.corpse; }
     animate(dt) {
       if (!this.anim) this.anim = new HF.Animator();
       const a = this.anim;
@@ -441,7 +514,7 @@
         case 'windup': a.set(sheet, 'windup'); a.progress(1 - this.stateT / 0.75); return;
         case 'charge': a.set(sheet, 'move'); a.update(dt, 2.4); return;
         case 'stunned': case 'transition': a.set(sheet, 'hurt'); return;
-        case 'burrow': a.set(sheet, 'phase'); a.progress(1 - this.stateT / (this.type === 'archon' ? 0.7 : 1.3)); return;
+        case 'burrow': a.set(sheet, 'phase'); a.progress(1 - this.stateT / (this.burrowDur || (this.def.far ? 0.7 : 1.3))); return;
         case 'rooted': a.set(sheet, 'windup'); a.progress(0.99); return;
       }
       if (this.attackVis > 0) { a.set(sheet, 'attack'); a.progress(1 - this.attackVis / 0.25); return; }
@@ -453,6 +526,13 @@
     render(ctx, g) {
       const A = HF.Assets, t = g.time;
       if (!this.anim) this.animate(0);
+      if (this.hidden && this.def.dive) {
+        // estela en la superficie: marca por dónde va
+        const at = this.emergeAt || this;
+        ctx.fillStyle = this.def.dive;
+        for (let k = 0; k < 3; k++) HF.PX.ring(ctx, at.x, at.y, 14 + ((t * 40 + k * 18) % 54), 1);
+        return;
+      }
       if (this.hidden) {
         // grieta dimensional por la que se desplaza
         A.draw(ctx, 'fx_portalViolet', 'play', 4 + (Math.floor(t * 10) % 4), 0, this.x, this.y, { alpha: 0.9 });
@@ -488,6 +568,12 @@
       }
     }
   }
+
+  const M = Boss.prototype;
+  BOSSES.herald.patterns = M.patternsHerald;
+  BOSSES.matriarch.patterns = M.patternsMatriarch;
+  BOSSES.forge.patterns = M.patternsForge;
+  BOSSES.archon.patterns = M.patternsArchon;
 
   HF.BOSSES = BOSSES;
   HF.Boss = Boss;

@@ -86,7 +86,7 @@
         rift: (x, y, r = 200) => L.push({ x: x * T, y: y * T, r, color: '190,90,255', a: 0.55, pulse: true, phase: rng() * 6 }),
       };
       const B = {
-        rect,
+        W, H, rect,
         room: (vx, hy, y0, y1, x0, x1, doorY, doorX) => {
           rect(vx, y0, 2, y1 - y0 + 1);
           rect(x0, hy, x1 - x0 + 1, 2);
@@ -108,6 +108,7 @@
         consoles: (x, y, w, h) => rect(x, y, w, h, CONSOLE),
         vent: (x, y) => vents.push([x, y]),
         light: (kind, x, y, r) => LIGHTS[kind](x, y, r),
+        glow: (color, x, y, r = 210, o = {}) => L.push({ x: x * T, y: y * T, r, color, a: 0.52, phase: rng() * 6, ...o }),
         pool: (x, y, r) => this.toxic.push({ x: x * T, y: y * T, r }),
         barrel: (x, y) => this.barrelSpots.push({ x: x * T + 16, y: y * T + 16 }),
         stencil: (id, x, y) => this.stencils.push([id, x * T, y * T]),
@@ -250,12 +251,12 @@
         ctx.drawImage(at.img, mask * T, v * T, T, T, x * T, y * T, T, T);
       }
       // tuberías sobre los muros exteriores
-      for (let x = 0; x < W; x++) {
+      for (let x = 0; x < W && S.pipes !== false; x++) {
         A.drawImage(ctx, 'prop_pipe_h', x * T + 16, 14);
         A.drawImage(ctx, 'prop_pipe_h', x * T + 16, this.ph - 16);
         if (x % 9 === 4) { A.drawImage(ctx, 'prop_valve', x * T + 16, 14); A.drawImage(ctx, 'prop_valve', x * T + 16, this.ph - 16); }
       }
-      for (let y = 1; y < H - 1; y++) {
+      for (let y = 1; y < H - 1 && S.pipes !== false; y++) {
         A.drawImage(ctx, 'prop_pipe_v', 14, y * T + 16);
         A.drawImage(ctx, 'prop_pipe_v', this.pw - 16, y * T + 16);
       }
@@ -270,7 +271,7 @@
       // sólidos: contenedores, cajas, pilares y consolas (con sombra proyectada)
       const shadow = (x, y, w, h) => { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + 4, y + 5, w + 3, h + 2); ctx.fillRect(x + 4, y + 5, w, h); };
       for (const [x, y, w, h] of this.crateRects) {
-        const id = w === 2 && h === 2 ? (S.props.crate2x2 || 'prop_container_2x2') : 'prop_' + (w === 2 ? 'container_2x1' : h === 2 ? 'container_1x2' : 'crate');
+        const id = S.props[`crate${w}x${h}`] || 'prop_' + (w === 1 && h === 1 ? 'crate' : `container_${w}x${h}`);
         shadow(x * T, y * T, w * T, h * T);
         A.drawImage(ctx, id, (x + w / 2) * T, (y + h / 2) * T);
       }
@@ -419,6 +420,13 @@
     poolAt(x, y) {
       for (const t of this.toxic) if ((x - t.x) ** 2 + (y - t.y) ** 2 < (t.r * 0.85) ** 2) return t;
       return null;
+    }
+    /** 'on' = daña · 'warn' = a punto de activarse · 'off' = se puede cruzar. */
+    poolState(t) {
+      const p = this.poolKind.pulse;
+      if (!p) return 'on';
+      const k = t % (p.on + p.off);
+      return k >= p.off ? 'on' : k > p.off - 0.7 ? 'warn' : 'off';
     }
     inToxic(x, y) {
       for (const t of this.toxic) if ((x - t.x) ** 2 + (y - t.y) ** 2 < (t.r * 0.85) ** 2) return true;

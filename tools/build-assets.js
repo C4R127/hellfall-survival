@@ -19,6 +19,7 @@ const TL = require('./art/tiles');
 const SF = require('./art/surfaces');
 const UIA = require('./art/ui');
 const FONT = require('./art/font');
+require('./art/sectors'); // suma suelos, muros, objetos y jefes de los sectores por módulos
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets');
@@ -59,7 +60,7 @@ const DIRS = {
   world: ['tilesets', 'sprites/props'], ui: ['ui'],
 };
 // las secciones pesadas se reparten entre varios procesos: cada uno genera una de cada N criaturas
-const SHARDS = { bosses: 4, enemies: 3 };
+const SHARDS = { bosses: 8, enemies: 3 };
 let shard = 0, shards = 1;
 const mine = (models) => Object.keys(models).filter((_, i) => i % shards === shard);
 const SECTIONS = {
@@ -81,7 +82,7 @@ buildSheet('player_death', 'sprites/player/death.png', 8, 48, 48, { death: { fra
 
 /* ======================= ENEMIGOS ======================= */
 enemies() {
-const ENEMY_NAMES = { crawler: 'wanderer', stalker: 'stalker', brute: 'colossus', spitter: 'weaver', bloater: 'incinerator', warlock: 'guardian', phantom: 'phantom', mortar: 'mortar', swarm: 'parasite' };
+const ENEMY_NAMES = { crawler: 'wanderer', stalker: 'stalker', brute: 'colossus', spitter: 'weaver', bloater: 'incinerator', warlock: 'guardian', phantom: 'phantom', mortar: 'mortar', swarm: 'parasite', riot: 'bulwark', relay: 'repeater' };
 for (const id of mine(ENEMY_MODELS)) {
   const m = ENEMY_MODELS[id];
   const anims = {};
@@ -103,7 +104,7 @@ for (const id of mine(BOSS_MODELS)) {
   const anims = {};
   for (const a in m.anims) anims[a] = { frames: m.anims[a], fps: m.fps[a], loop: a === 'idle' || a === 'move' };
   for (const rage of [false, true]) {
-    buildSheet('boss_' + id + (rage ? '_rage' : ''), `sprites/bosses/${BOSS_NAMES[id]}${rage ? '_rage' : ''}.png`, 8, m.size, m.size, anims,
+    buildSheet('boss_' + id + (rage ? '_rage' : ''), `sprites/bosses/${m.file || BOSS_NAMES[id]}${rage ? '_rage' : ''}.png`, 8, m.size, m.size, anims,
       (c, a, f) => render(m.fn(a, f, rage), { w: m.size, h: m.size, angle: dirAngle(c, 8) }));
   }
 }

@@ -3,6 +3,7 @@
  * Sectores (niveles) del Complejo Hellfall. Cada sector define su distribución de muros,
  * coberturas, peligros ambientales, tilesets, iluminación, jefe y fauna característica.
  * Una partida recorre los sectores en orden: tras derrotar al jefe de un sector se evacúa al siguiente.
+ * Aquí está el Acto I. Los sectores siguientes son módulos independientes en js/sectors/ (ver registry.js).
  */
 (function (HF) {
   const T = 32;
@@ -111,7 +112,7 @@
       const crack = [0.75, 2.35, -0.8, -2.4].some((g) => Math.abs(((a - g + Math.PI * 3) % (Math.PI * 2)) - Math.PI) < 0.12);
       if (!gap && !crack) B.rect(x, y, 1, 1);
     }
-    B.rect(6, 18, 6, 2); B.rect(64, 36, 6, 2); B.rect(29, 3, 2, 5); B.rect(45, 48, 2, 5);
+    B.rect(6, 18, 6, 2); B.rect(64, 36, 6, 2); B.rect(29, 2, 2, 6); B.rect(45, 48, 2, 6);
     B.rect(60, 6, 2, 6); B.rect(14, 44, 2, 6);
     for (const [x, y] of [[10, 8], [64, 18], [9, 46], [65, 46], [21, 21], [54, 33], [22, 38], [53, 13]]) B.pillar(x, y);
     for (const c of [[4, 30, 2, 2], [70, 24, 2, 2], [33, 50, 2, 1], [41, 4, 2, 1]]) B.crate(...c);
@@ -125,7 +126,7 @@
 
   const SECTORS = {
     s7: {
-      id: 's7', code: 'SECTOR 7', name: 'Laboratorios de contención', boss: 'herald', pool: 'toxic', fauna: [],
+      id: 's7', act: 1, code: 'SECTOR 7', name: 'Laboratorios de contención', boss: 'herald', pool: 'toxic', fauna: [],
       desc: 'Donde empezó todo. Laboratorios, salas de control y almacenes contaminados.',
       layout: layoutS7, zone: zoneS7, wall: wallS7, accent: '#ff5a3a', lamp: '255,190,110', darkness: 0.66, seed: 7331,
       floors: {
@@ -139,7 +140,7 @@
       props: {},
     },
     foundry: {
-      id: 'foundry', code: 'SECTOR 9', name: 'Fundición', boss: 'forge', pool: 'magma', fauna: ['mortar'],
+      id: 'foundry', act: 1, code: 'SECTOR 9', name: 'Fundición', boss: 'forge', pool: 'magma', fauna: ['mortar'],
       desc: 'Hornos fuera de control y ríos de escoria. Los Artilleros dominan la zona.',
       layout: layoutFoundry, zone: (tx) => (tx <= 18 || tx >= 57 ? 'side' : 'hall'), wall: () => 'foundry', accent: '#ff8a2a', lamp: '255,120,40', darkness: 0.64, seed: 919,
       floors: {
@@ -150,7 +151,7 @@
       props: { pillar: 'prop_piston', crate2x2: 'prop_crucible' },
     },
     cryo: {
-      id: 'cryo', code: 'SECTOR 12', name: 'Criogenia', boss: 'archon', pool: 'cryo', fauna: ['phantom'],
+      id: 'cryo', act: 1, code: 'SECTOR 12', name: 'Criogenia', boss: 'archon', pool: 'cryo', fauna: ['phantom'],
       desc: 'Cámaras de hibernación rotas. Los Espectros se desvanecen entre las cápsulas.',
       layout: layoutCryo, zone: (tx, ty) => (ty <= 15 || ty >= 40 ? 'pods' : 'plaza'), wall: () => 'cryo', accent: '#7fd8ff', lamp: '130,215,255', darkness: 0.62, seed: 1212,
       floors: {
@@ -161,7 +162,7 @@
       props: { pillar: 'prop_cryo_column', crate2x2: 'prop_cryo_pod' },
     },
     rift: {
-      id: 'rift', code: 'SECTOR 0', name: 'La Brecha', boss: 'matriarch', pool: 'rift', fauna: ['swarm', 'phantom'],
+      id: 'rift', act: 1, code: 'SECTOR 0', name: 'La Brecha', boss: 'matriarch', pool: 'rift', fauna: ['swarm', 'phantom'],
       desc: 'El origen de la anomalía. La realidad se resquebraja y los Parásitos brotan en enjambres.',
       layout: layoutRift, zone: (tx, ty) => (Math.hypot(tx - 38, ty - 28) < 13 ? 'core' : 'outer'), wall: () => 'rift', accent: '#c07aff', lamp: '255,60,50', darkness: 0.66, seed: 1,
       floors: {
@@ -174,6 +175,10 @@
   };
   const SECTOR_ORDER = ['s7', 'foundry', 'cryo', 'rift'];
 
+  /** Actos de la historia: solo agrupan los sectores en el menú. */
+  const ACTS = { 1: 'ACTO I · EL DESCENSO', 2: 'ACTO II · EL ASCENSO' };
+
+  HF.ACTS = ACTS;
   HF.SECTORS = SECTORS;
   HF.SECTOR_ORDER = SECTOR_ORDER;
   HF.POOL_KINDS = POOL_KINDS;

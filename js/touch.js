@@ -148,7 +148,7 @@
     pick(g, p, range, test) {
       const v = g.view, launcher = p.weapon.def.explode, list = [];
       const add = (e) => {
-        if (!e.alive || e.hidden || e.invulnerable) return;
+        if (!e.alive || e.hidden || e.invulnerable || e.state === 'latched') return;
         const d = U.dist(p.x, p.y, e.x, e.y);
         if (d > range + e.r) return;
         // fuera de pantalla solo alcanza a los cercanos (en móvil se ve poco en vertical)
@@ -160,6 +160,7 @@
         if (out) s += 300;                                                 // antes, los que se ven
         if (e === this.target) s *= 0.75;                                  // no salta de uno a otro sin motivo
         if (e.def.behavior === 'explode' && d < 260) s *= 0.5;             // los que explotan, primero
+        if (!launcher && e.guards && e.guards(U.angleTo(p.x, p.y, e.x, e.y))) s += 260; // de frente, el escudo lo para todo
         if (launcher && d < 100) s += 400;                                 // cohetes: evita la explosión propia
         list.push({ e, s });
       };
