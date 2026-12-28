@@ -17,7 +17,7 @@
       this.speed = o.speed;
       this.r = o.r || 3;
       this.dmg = o.dmg;
-      this.owner = o.owner;          // 'player' | 'enemy'
+      this.owner = o.owner;          // 'player' | 'enemy' | 'mate' (del compañero: solo se ve)
       this.type = o.type || 'bullet';
       this.color = o.color || '#fff';
       this.range = o.range || 800;
@@ -32,6 +32,8 @@
       this.trailT = 0;
       this.hits.length = 0;
       this.weapon = o.weapon || null;
+      this.tgt = null; // jugador al que rastrea (enemigos)
+      if (this.owner === 'player') HF.Coop.trackShot(this);
       return this;
     }
 
@@ -40,8 +42,9 @@
       if (HF.Pools.bend(this, dt, g)) return false;
       if (this.type === 'grenade') return this.updateGrenade(dt, g);
 
-      if (this.homing && this.owner === 'enemy' && !g.player.jammed) {
-        const p = g.player;
+      const prey = this.tgt || g.player;
+      if (this.homing && this.owner === 'enemy' && !prey.jammed) {
+        const p = prey;
         const want = U.angleTo(this.x, this.y, p.x, p.y);
         this.angle += U.clamp(U.angleDiff(this.angle, want), -this.homing * dt, this.homing * dt);
         this.vx = Math.cos(this.angle) * this.speed;
@@ -59,7 +62,7 @@
         if (this.owner === 'player') {
           if (this.checkEnemies(g)) return false;
           if (this.checkBarrels(g)) return false;
-        } else if (this.checkPlayer(g)) return false;
+        } else if (this.owner === 'mate') { if (this.touches(g)) return false; } else if (this.checkPlayer(g)) return false;
       }
 
       if (this.owner === 'player') HF.Pools.ignite(g, this.x, this.y);
@@ -119,6 +122,17 @@
       return false;
     }
 
+    /** Disparo del compañero: se detiene donde lo haría, sin causar daño. */
+    touches(g) {
+      const list = g.hash.query(this.x, this.y, this.r + 48, tmp);
+      for (const e of list) {
+        if (!e.alive || e.invulnerable || this.hits.includes(e.id) || U.dist2(this.x, this.y, e.x, e.y) > (this.r + e.r) ** 2) continue;
+        this.hits.push(e.id);
+        if (!this.explode) HF.FX.hit(e, this.x, this.y, this.angle, this.crit, this.weapon);
+        return true;
+      }
+      return g.barrels.some((b) => b.alive && U.dist2(this.x, this.y, b.x, b.y) < (b.r + this.r) ** 2);
+    }
     checkBarrels(g) {
       for (const b of g.barrels) {
         if (!b.alive) continue;
@@ -144,10 +158,11 @@
     impactWall(g) {
       if (this.explode) { this.detonate(g); return; }
       const x = this.x - Math.cos(this.angle) * 3, y = this.y - Math.sin(this.angle) * 3;
-      HF.FX.impactWall(x, y, this.angle, this.owner === 'player' ? (this.type === 'plasma' ? 'plasma' : 'bullet') : 'enemy');
+      HF.FX.impactWall(x, y, this.angle, this.owner !== 'enemy' ? (this.type === 'plasma' ? 'plasma' : 'bullet') : 'enemy');
     }
 
     detonate(g) {
+      if (this.owner === 'mate') return; // su explosión llega aparte
       g.explode(this.x, this.y, this.explode, this.dmg, {
         byPlayer: this.owner === 'player', hurtPlayer: this.owner === 'player' ? 0.2 : 1, crit: this.crit, weapon: this.weapon,
       });

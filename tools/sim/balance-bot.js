@@ -86,8 +86,12 @@
       const well = map.poolKind.well && HF.Pools.wellAt(map, p.x, p.y);
       if (well) { tx -= Math.cos(well.a) * (0.6 + well.f * 2); ty -= Math.sin(well.a) * (0.6 + well.f * 2); danger += well.f; } // contrarresta el tirón
 
+      const fallen = g.mate && !g.mate.alive && g.mate.down > 0 ? g.mate : null; // cooperativo: va a reanimar
+      if (fallen) { const dx = fallen.x - p.x, dy = fallen.y - p.y, d = Math.hypot(dx, dy) || 1; if (d > 24) { const w = fallen.down < 9 || p.hp > p.maxHp * 0.6 ? 3.5 : 1; // primero despeja, salvo que se acabe el tiempo
+        tx += dx / d * w; ty += dy / d * w; } else { tx *= 0.3; ty *= 0.3; } }
+
       // ---------- objetivos (recoger objetos útiles cuando es seguro) ----------
-      if (danger < 1.2) {
+      if (danger < 1.2 && !fallen) {
         let best = null, bd = 1e9;
         g.items.forEach((it) => {
           if (!it.canPick(p)) return;

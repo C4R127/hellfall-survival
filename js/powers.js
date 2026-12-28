@@ -27,10 +27,7 @@
       use(p) { p.special.tickT = 0; HF.Audio.play('shoot_launcher', { vol: 0.7, pitch: 0.7 }); },
       tick(p, g, dt) {
         const S = p.special, F = FLAME, P = g.particles, a = p.angle, ox = p.x + Math.cos(a) * 20, oy = p.y + Math.sin(a) * 20;
-        for (let i = 0; i < 3; i++) {
-          const b = a + U.rand(-F.half, F.half) * 0.8, d = reach(g, ox, oy, b, F.range - 30), sp = d * U.rand(2.2, 3.1);
-          P.anim('fx_flame', ox, oy, { vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, drag: 1.4, speed: U.rand(0.9, 1.2) });
-        }
+        Powers.flameFx(p, g);
         S.tickT -= dt;
         if (S.tickT > 0) return;
         S.tickT += F.every;
@@ -45,6 +42,7 @@
           // sin dirección: el fuego rodea el escudo del Baluarte
           g.damageEnemy(e, F.dmg * p.dmgTotal, { x: e.x, y: e.y, quiet: true });
           e.burnT = F.burn; e.burnDps = F.burnDps * p.dmgTotal;
+          if (HF.Coop.client) HF.Coop.emit('afflict', e.isBoss ? 65535 : e.nid, e.burnT, e.burnDps, 0);
         });
         for (const b of g.barrels) if (b.alive && inCone(b.x, b.y, b.r)) g.hitBarrel(b, 9);
         for (let d = 40, max = reach(g, p.x, p.y, a, F.range); d <= max; d += 50) HF.Pools.ignite(g, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, d * 0.3, true);
@@ -54,24 +52,11 @@
       id: 'cryo', name: 'Criopulso', color: '#8adcff', cd: 15, dur: 0,
       desc: 'Congela 3 s a los enemigos cercanos. A los jefes los frena 4 s.',
       use(p, g) {
-        const P = g.particles;
-        HF.Audio.play('shockwave', { pitch: 1.5 });
-        HF.Audio.play('shield');
+        Powers.cryoFx(p.x, p.y, g);
+        HF.Coop.emit('fx', 'cryo', Math.round(p.x), Math.round(p.y));
         g.shake(5);
-        for (const [k, c] of [[1, '#8adcff'], [0.7, '#ffffff'], [0.4, '#4ab8f0']]) P.spawn('ring', p.x, p.y, 0, 0, 0.4 * k + 0.1, CRYO.r * k, c, { add: true });
-        P.burst(p.x, p.y, 34, { type: 'dot', speed: [120, 620], life: [0.4, 0.9], size: [1, 3], color: ['#ffffff', '#c8f0ff', '#6ac8f8'], drag: 3 });
-        P.light(p.x, p.y, 360, '120,210,255', 0.9, 0.4);
         g.forEachEnemyInRadius(p.x, p.y, CRYO.r, (e) => {
-          if (e.isBoss) e.chillT = CRYO.chill;
-          else {
-            if (e.state === 'latched') { // suelta a los Parásitos
-              const x = p.x + Math.cos(e.latchA) * 34, y = p.y + Math.sin(e.latchA) * 34;
-              if (g.map.isFreeCircle(x, y, e.r)) { e.x = x; e.y = y; }
-              e.setState('chase');
-            }
-            e.frozenT = CRYO.freeze;
-            e.vx = e.vy = 0;
-          }
+          if (HF.Coop.client) HF.Coop.emit('afflict', e.isBoss ? 65535 : e.nid, 0, 0, 1); else Powers.freeze(e, p, g);
           g.damageEnemy(e, CRYO.dmg * p.dmgTotal, { x: e.x, y: e.y, quiet: true });
         });
         p.latched = 0;
@@ -85,6 +70,7 @@
         let x = p.x + Math.cos(p.angle) * d, y = p.y + Math.sin(p.angle) * d;
         if (!g.map.isFreeCircle(x, y, 12)) { x = p.x; y = p.y; }
         g.turrets.push({ x, y, angle: p.angle, life: TURRET.life, cool: 0.35, scanT: 0, shot: 0, target: null });
+        HF.Coop.emit('turret', Math.round(x), Math.round(y), p.angle);
         HF.Audio.play('reload');
         g.particles.spawn('ring', x, y, 0, 0, 0.3, 34, '#ffd04a', { add: true });
         for (let i = 0; i < 3; i++) HF.FX.smoke(x + U.rand(-8, 8), y + U.rand(-8, 8));
@@ -121,7 +107,35 @@
       if (S.active > 0) { S.active -= dt; def.tick(p, g, dt); }
     },
 
+    /* ---------------- efectos (también para los del compañero) ---------------- */
+    flameFx(p, g) {
+      const F = FLAME, a = p.angle, ox = p.x + Math.cos(a) * 20, oy = p.y + Math.sin(a) * 20;
+      for (let i = 0; i < 3; i++) {
+        const b = a + U.rand(-F.half, F.half) * 0.8, d = reach(g, ox, oy, b, F.range - 30), sp = d * U.rand(2.2, 3.1);
+        g.particles.anim('fx_flame', ox, oy, { vx: Math.cos(b) * sp, vy: Math.sin(b) * sp, drag: 1.4, speed: U.rand(0.9, 1.2) });
+      }
+    },
+    cryoFx(x, y, g) {
+      const P = g.particles;
+      HF.Audio.play('shockwave', { pitch: 1.5 });
+      HF.Audio.play('shield');
+      for (const [k, c] of [[1, '#8adcff'], [0.7, '#ffffff'], [0.4, '#4ab8f0']]) P.spawn('ring', x, y, 0, 0, 0.4 * k + 0.1, CRYO.r * k, c, { add: true });
+      P.burst(x, y, 34, { type: 'dot', speed: [120, 620], life: [0.4, 0.9], size: [1, 3], color: ['#ffffff', '#c8f0ff', '#6ac8f8'], drag: 3 });
+      P.light(x, y, 360, '120,210,255', 0.9, 0.4);
+    },
+
     /* ---------------- estados de los enemigos ---------------- */
+    /** Congela a un enemigo (al jefe solo lo frena); suelta a los Parásitos enganchados a `p`. */
+    freeze(e, p, g) {
+      if (e.isBoss) { e.chillT = CRYO.chill; return; }
+      if (e.state === 'latched') {
+        const x = p.x + Math.cos(e.latchA) * 34, y = p.y + Math.sin(e.latchA) * 34;
+        if (g.map.isFreeCircle(x, y, e.r)) { e.x = x; e.y = y; }
+        e.setState('chase');
+      }
+      e.frozenT = CRYO.freeze;
+      e.vx = e.vy = 0;
+    },
     burn(e, dt, g) {
       const before = Math.ceil(e.burnT * 2);
       e.burnT -= dt;
@@ -163,7 +177,7 @@
         const lead = U.dist(q.x, q.y, e.x, e.y) / 900, want = U.angleTo(q.x, q.y, e.x + (e.vx || 0) * lead, e.y + (e.vy || 0) * lead);
         const off = U.angleDiff(q.angle, want);
         q.angle += U.clamp(off, -T.turn * dt, T.turn * dt);
-        if (q.cool > 0 || Math.abs(off) > 0.2) continue;
+        if (q.ghost || q.cool > 0 || Math.abs(off) > 0.2) continue; // la del compañero la dispara él
         q.cool = 1 / T.rate; q.shot = 0.08;
         const pr = g.projectiles.get();
         if (!pr) continue;

@@ -37,6 +37,23 @@ y abre `http://localhost:8765`.
 | Iniciar / adelantar oleada | Enter |
 | Pausa | Esc / P |
 
+### Cooperativo en línea
+
+Para dos jugadores, cada uno en su ordenador y con la misma versión del juego:
+
+1. Uno abre **COOPERATIVO → CREAR SALA** y pasa el código (por ejemplo, `K7-4QX`) al otro.
+2. El otro abre **COOPERATIVO**, escribe el código y pulsa **UNIRSE**. No hay otra forma de entrar.
+3. Quien creó la sala elige sector.
+
+- Si uno cae, el otro tiene 20 s para reanimarlo quedándose 3 s a su lado; si no, vuelve en la siguiente oleada. La partida acaba si caéis los dos.
+- La experiencia, las monedas, las cajas de armas y los registros cuentan para ambos. No hay fuego amigo.
+- Las cartas (20 s) y la terminal (60 s) detienen el juego para los dos. Cada uno usa su árbol, su poder y gana sus núcleos.
+- Si se va el invitado, el anfitrión sigue solo; si se va el anfitrión, la partida termina. Una partida de dos no se puede reanudar.
+- No minimices ni ocultes la pestaña: el navegador detiene el juego y tu compañero tendrá que esperar.
+- Los códigos usan el servidor público de PeerJS solo para poneros en contacto; después os conectáis directamente. Vuestra dirección IP queda
+  visible para el otro jugador y para ese servicio. Para usar un servidor propio (`npx peer --port 9000`), cambia
+  `HF.Net.config` en `js/net.js` (desde la página pública tiene que ser `wss://`).
+
 ### Móvil y tablet
 
 Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón o teclado). Se juega en horizontal.
@@ -174,6 +191,8 @@ hellfall-survival/
 │   ├── tips.js         consejos contextuales de primera vez
 │   ├── danger.js       flechas de enemigos, dirección del daño y micropausa
 │   ├── touch.js        joysticks, apuntado automático y botones táctiles
+│   ├── net.js          salas en línea: código, servidor de contacto y conexión directa (WebRTC)
+│   ├── coop.js         cooperativo: compañero, réplicas del mundo y mensajes entre los dos
 │   ├── ui.js           HUD, menús y pantallas
 │   ├── game.js         bucle, combate, render pixel-perfect e iluminación
 │   └── main.js         arranque

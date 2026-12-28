@@ -22,6 +22,8 @@
       this.life = type === 'crate' ? 60 : type === 'power' ? 20 : 16;
       this.bob = Math.random() * 10;
       this.magnetized = false;
+      this.grabbed = false; // lo está atrayendo el compañero
+      this.nid = 0;
       this.sprite = 'pickup_' + (type === 'log' ? 'datalog' : type === 'power' ? data : type === 'health' && data > 30 ? 'healthBig' : type === 'ammo' ? 'ammo_' + data.type : type);
       this.age = 0;
       return this;
@@ -37,15 +39,15 @@
     }
 
     update(dt, g) {
-      const p = g.player;
+      const p = this.grabbed && g.mate ? g.mate : g.player;
       this.life -= dt;
       this.age += dt;
       if (this.life <= 0) return false;
       this.bob += dt * 4;
       const d2 = U.dist2(this.x, this.y, p.x, p.y);
-      const can = this.canPick(p);
+      const can = this.grabbed || (p.alive && this.canPick(p));
       if (can && (this.magnetized || d2 < p.magnet * p.magnet) && this.type !== 'crate') {
-        this.magnetized = true;
+        if (!this.magnetized) { this.magnetized = true; HF.Coop.emit('grab', this.nid); }
         const d = Math.sqrt(d2) || 1;
         const s = 560;
         this.vx = U.damp(this.vx, ((p.x - this.x) / d) * s, 10, dt);
@@ -58,8 +60,9 @@
       this.y += this.vy * dt;
       if (!this.magnetized) HF.Collision.resolveCircleMap(this, g.map);
 
-      if (can && d2 < (p.r + this.r) ** 2) {
+      if (can && !this.grabbed && d2 < (p.r + this.r) ** 2) {
         this.apply(g, p);
+        HF.Coop.taken(this);
         return false;
       }
       return true;

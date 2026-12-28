@@ -47,7 +47,7 @@
         this.vanish(g, t);
         g.particles.burst(this.x, this.y, 30, { type: 'dot', speed: [80, 260], life: [0.4, 0.9], size: [2, 4], color: ['#2a7a74', '#7ad8c8', '#e0fff8'] });
         g.particles.spawn('ring', this.x, this.y, 0, 0, 0.5, 120, '#7ad8c8', { add: true });
-        g.addHazard({ src: 'boss_area', kind: 'telegraph', boss: this, track: t - 0.55, x: g.player.x, y: g.player.y, r: this.r + 62, delay: t, dmg: this.dmg, color: '90,230,210' });
+        g.addHazard({ src: 'boss_area', kind: 'telegraph', boss: this, track: t - 0.55, x: g.target(this).x, y: g.target(this).y, r: this.r + 62, delay: t, dmg: this.dmg, color: '90,230,210' });
         HF.Audio.play('slam');
       },
       patterns(g, T, ph, toP) {
@@ -66,7 +66,7 @@
           T.e = 13; T.c = 8;
           const a = Math.floor(Math.random() * 4);
           for (let i = 0; i < 3; i++) this.tide(g, { a: (a + i) * Math.PI / 2, delay: 1.2 + i * 1.9 });
-          g.ui.toast('¡MAREA VIVA! Sigue los pasillos verdes', 'power');
+          g.announce('¡MAREA VIVA! Sigue los pasillos verdes');
           HF.Audio.play('boss');
         } else if (ph >= 2 && T.c <= 0) { // ola con un pasillo seguro
           T.c = [0, 0, 7.5, 6.5, 6][ph];

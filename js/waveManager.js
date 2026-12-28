@@ -34,6 +34,7 @@
     }
 
     get remaining() {
+      if (HF.Coop.client) return this.net ? this.net.remaining : 0;
       return this.queue.length + this.g.spawnMarkers.length + this.g.aliveEnemies + (this.g.boss && this.g.boss.alive ? 1 : 0);
     }
     get total() { return this.cfg ? this.cfg.total : 0; }
@@ -96,6 +97,7 @@
         for (const t in w) add(t, (budget * (w[t] / total)) / cost[t]);
       }
 
+      if (this.g.mate) for (const t in counts) counts[t] = Math.round(counts[t] * HF.Coop.RULES.crowd);
       const list = [];
       for (const t in counts) for (let i = 0; i < counts[t]; i++) list.push(t);
       U.shuffle(list);
@@ -108,7 +110,7 @@
         total: list.length + (isBoss ? 1 : 0),
         interval: Math.max(0.8, 2.2 - n * 0.07),
         group: Math.min(8, 3 + Math.floor(n / 2.5)),
-        maxAlive: Math.min(80, 28 + n * 3),
+        maxAlive: Math.min(80, 28 + n * 3) + (this.g.mate ? 15 : 0),
         patterns: n < 3 ? ['groups', 'frontal'] : n < 6 ? ['groups', 'frontal', 'lateral', 'circular'] : ['groups', 'frontal', 'lateral', 'circular', 'surround', 'combined'],
       };
     }
@@ -125,6 +127,7 @@
       this.bossWave = this.cfg.isBoss;
       g.player.hitThisWave = false;
       g.respawnBarrels();
+      HF.Coop.emit('wave', this.wave, this.cfg.isBoss ? 1 : 0, this.cfg.total, g.barrels.map((b) => b.i));
       g.onWaveStart(this.wave, this.cfg);
       if (this.bossWave) {
         // jefe del sector actual; el nivel sube con cada vuelta completa al complejo
@@ -136,6 +139,7 @@
 
     update(dt) {
       const g = this.g;
+      if (HF.Coop.client) { if (this.state === 'intermission' && !this.prep) this.timer = Math.max(0, this.timer - dt); return; }
       if (this.state === 'intermission') {
         if (!this.prep) {
           this.timer -= dt;
@@ -163,6 +167,7 @@
     }
 
     skipIntermission() {
+      if (HF.Coop.client) { HF.Coop.emit('ready'); return; }
       if (this.state === 'intermission') { this.prep = false; this.timer = 0; }
     }
 
@@ -179,15 +184,16 @@
     }
 
     validPoint(x, y) {
-      const g = this.g, p = g.player;
+      const g = this.g, p = g.player, m = g.mate;
       if (!g.map.isFreeCircle(x, y, 22)) return false;
       if (U.dist2(x, y, p.x, p.y) < MIN_SPAWN_DIST * MIN_SPAWN_DIST) return false;
+      if (m && U.dist2(x, y, m.x, m.y) < MIN_SPAWN_DIST * MIN_SPAWN_DIST) return false;
       return g.map.flowDist(x, y) < 65535;
     }
 
     /** Devuelve posiciones válidas según el patrón de ataque. */
     pickPoints(pattern, n) {
-      const g = this.g, p = g.player;
+      const g = this.g, p = g.anchor();
       const out = [];
       const ventFallback = () => {
         const vents = g.map.spawnVents.filter((v) => this.validPoint(v.x, v.y));

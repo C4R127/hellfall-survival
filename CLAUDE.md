@@ -10,6 +10,7 @@ Shooter cenital de supervivencia en HTML5 Canvas y JavaScript, en español. Se t
 - Textos del juego, documentación y commits en español.
 - Un `push` a `main` actualiza la página pública (https://c4r127.github.io/hellfall-survival/). Pide permiso antes. En la nube, trabaja en una rama.
 - Al añadir un script del juego, inclúyelo en `index.html`.
+- Cooperativo: si `HF.Coop.client` es verdadero, enemigos, objetos y oleadas llegan del anfitrión y no se simulan (ver la cabecera de `js/coop.js`). Los enemigos usan `g.target(this)`, no `g.player`. Al cambiar los mensajes, sube `VERSION` en ese archivo.
 
 ## Comandos
 

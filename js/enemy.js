@@ -123,6 +123,8 @@
       this.attackVis = 0;
       this.summons = 0;
       this.stuckT = 0;
+      this.tgt = null; this.tgtT = 0; // cooperativo: a quién persigue
+      this.nid = 0; this.tx = undefined;
       this.portalT = 0;       // espera para volver a cruzar una grieta
       this.goal = null;       // punto al que va antes que al jugador: una grieta o un cultivo { x, y, t }
       this.sheltered = false; // ya se ha refugiado una vez en un cultivo
@@ -150,7 +152,7 @@
         this.vx = this.vy = this.kx = this.ky = 0;
         return true;
       }
-      const p = g.player, d = this.def;
+      const p = g.target(this), d = this.def;
       const dx = p.x - this.x, dy = p.y - this.y;
       const dist = Math.hypot(dx, dy) || 1;
       const toP = Math.atan2(dy, dx);
@@ -167,7 +169,7 @@
         if (this.hasLos) { this.lastSeenX = p.x; this.lastSeenY = p.y; }
       }
 
-      const spd = this.speed * (this.slowT > 0 ? 0.5 : 1) * (g.player.alive ? 1 : 0.3);
+      const spd = this.speed * (this.slowT > 0 ? 0.5 : 1) * (p.alive ? 1 : 0.3);
       let mvx = 0, mvy = 0, face = null;
 
       const chaseDir = () => {
@@ -298,7 +300,7 @@
       const moved = U.dist(this.x, this.y, this.stuckX, this.stuckY);
       this.stuckT = 0;
       if (moved > 40) return false;
-      const p = g.player;
+      const p = g.target(this);
       const vents = g.map.spawnVents.filter((v) => U.dist(v.x, v.y, p.x, p.y) > 380 && U.dist(v.x, v.y, this.x, this.y) > 120)
         .sort((a, b) => U.dist2(a.x, a.y, p.x, p.y) - U.dist2(b.x, b.y, p.x, p.y)).slice(0, 4);
       if (!vents.length) return false;
@@ -311,7 +313,7 @@
     }
 
     executeAttack(g, dist, toP) {
-      const d = this.def, p = g.player;
+      const d = this.def, p = g.target(this);
       this.atkT = d.attackCd || 1;
       this.attackVis = 0.22;
       switch (d.behavior) {
@@ -374,8 +376,8 @@
           const lead = 0.55;
           const tx = p.x + p.vx * lead, ty = p.y + p.vy * lead;
           const R = this.elite ? 70 : 56;
-          g.addHazard({ kind: 'telegraph', x: tx, y: ty, r: R, delay: 1.2, dmg: this.dmg, color: '255,120,40', leaveAcid: this.elite, src: 'mortar' });
-          g.particles.spawn('lob', this.x, this.y - 6, (tx - this.x) / 1.2, (ty - this.y + 6) / 1.2, 1.2, 1, '#ff8a2a', { drag: 0, sheet: 'proj_shell' });
+          g.addHazard({ kind: 'telegraph', x: tx, y: ty, r: R, delay: 1.2, dmg: this.dmg, color: '255,120,40', leaveAcid: this.elite, src: 'mortar', fx: this.x, fy: this.y - 6 });
+          g.mortarShell(g.hazards[g.hazards.length - 1]);
           HF.Audio.play('slam', { vol: g.sfxVol(this.x, this.y) * 0.6 });
           break;
         }
@@ -393,9 +395,10 @@
 
     /* ---- Parásito: se engancha al jugador ---- */
     latch(g, toP) {
-      const p = g.player;
+      const p = g.target(this);
       if (p.latched >= MAX_LATCHED || p.dash.active > 0 || p.shieldActive || p.power.invul > 0 || !p.alive) return false;
       p.latched++;
+      this.tgt = p;
       this.state = 'latched';
       this.latchA = toP + Math.PI;
       this.biteT = 0.35;
@@ -404,7 +407,7 @@
       return true;
     }
     bite(dt, g) {
-      const p = g.player, d = p.r + 2;
+      const p = g.target(this), d = p.r + 2;
       if (!p.alive) { this.setState('chase'); return; }
       this.x = p.x + Math.cos(this.latchA) * d;
       this.y = p.y + Math.sin(this.latchA) * d;
@@ -441,7 +444,7 @@
       this.reviveT -= dt;
       if (this.reviveT > 0 || this.raised >= MAX_RAISED) return false;
       const n = this.elite ? 3 : 2;
-      const near = g.fallen.filter((f) => !f.used && U.dist(f.x, f.y, this.x, this.y) < this.def.reviveR && U.dist(f.x, f.y, g.player.x, g.player.y) > 70);
+      const near = g.fallen.filter((f) => !f.used && U.dist(f.x, f.y, this.x, this.y) < this.def.reviveR && U.dist(f.x, f.y, g.target(this).x, g.target(this).y) > 70);
       if (!near.length) { this.reviveT = 0.5; return false; }
       this.graves = near.slice(-n);
       for (const f of this.graves) f.used = true;
@@ -453,7 +456,7 @@
     }
 
     doBlink(g) {
-      const p = g.player;
+      const p = g.target(this);
       for (let k = 0; k < 10; k++) {
         const a = Math.random() * U.TAU, r = U.rand(55, 90);
         const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
@@ -482,7 +485,7 @@
         this.ky += opts.ky / this.mass;
       }
       if (opts.slow) this.slowT = Math.max(this.slowT, opts.slow);
-      if (this.state === 'idle' || this.state === 'search') { this.lastSeenX = g.player.x; this.lastSeenY = g.player.y; }
+      if (this.state === 'idle' || this.state === 'search') { const p = g.target(this); this.lastSeenX = p.x; this.lastSeenY = p.y; }
       if ((opts.stagger || dmg > this.maxHp * 0.25) && this.state !== 'attack' && this.mass < 3) this.setState('hurt', 0.12);
       if (this.hp <= 0) this.die(g, opts);
       return dmg;
@@ -496,7 +499,7 @@
       g.onEnemyKilled(this, opts);
       if (this.def.behavior === 'explode') {
         const R = this.def.explodeR * this.scale * (opts && opts.selfDestruct ? 1 : 0.85);
-        g.explode(this.x, this.y, R, this.dmg, { byPlayer: !(opts && opts.selfDestruct), hurtPlayer: 1, enemyDmg: 0.6, color: '255,150,40' });
+        g.explode(this.x, this.y, R, this.dmg, { byPlayer: !(opts && opts.selfDestruct), hurtPlayer: 1, enemyDmg: 0.6, color: '255,150,40', world: true });
       }
     }
 

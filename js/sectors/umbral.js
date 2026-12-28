@@ -45,7 +45,7 @@
           T.f = 16;
           T.e = Math.max(T.e, 5);
           this.echo(g);
-          g.ui.toast('¡ECO! No vuelvas sobre tus pasos', 'power');
+          g.announce('¡ECO! No vuelvas sobre tus pasos');
         }
         if (ph >= 3 && T.e <= 0) { // TRIANGULACIÓN: tres haces que giran
           T.e = 14;

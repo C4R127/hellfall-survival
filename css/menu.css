@@ -6,10 +6,10 @@
     linear-gradient(90deg, rgba(4, 5, 8, 0.88) 0 38%, rgba(4, 5, 8, 0.55) 38% 58%, transparent 58%),
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.3) 0 2px, transparent 2px 4px);
 }
-.menu-wrap { display: flex; flex-direction: column; gap: calc(22px * var(--ui)); max-width: 560px; }
+.menu-wrap { display: flex; flex-direction: column; gap: calc(13px * var(--ui)); max-width: 560px; }
 .logo-img { width: min(90vw, calc(496px * var(--ui))); display: block; }
 .logo-tag { font-family: var(--f-num); font-size: calc(18px * var(--ui)); letter-spacing: 2px; color: var(--muted); margin-top: 8px; }
-.menu-buttons { display: flex; flex-direction: column; gap: calc(var(--s) * 2); align-items: stretch; }
+.menu-buttons { display: flex; flex-direction: column; gap: calc(var(--s) * 1.5); align-items: stretch; }
 #screen-menu .menu-buttons { width: calc(300px * var(--ui)); }
 .menu-buttons.row { flex-direction: row; justify-content: center; }
 .panel .menu-buttons { margin-top: 18px; }
@@ -281,6 +281,19 @@ input[type='range'] { accent-color: var(--red); width: 100%; }
   .node.power .btn img[src*='check'] { display: none; }
   .row { grid-template-columns: 1fr 140px 48px; }
 }
+
+/* ===== Cooperativo ===== */
+.coop-error { min-height: 1.4em; margin: 8px 0; color: #ff8a7a; font-size: calc(15px * var(--ui)); }
+.coop-start { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; margin-bottom: 18px; }
+.coop-join { display: flex; gap: 8px; }
+#coop-code { width: calc(170px * var(--ui)); padding: 6px 10px; font-family: var(--f-num); font-size: calc(26px * var(--ui)); letter-spacing: 4px; text-transform: uppercase; text-align: center; color: var(--text); background: #0a0705; border: 2px solid #54443a; user-select: text; -webkit-user-select: text; }
+#coop-code:focus { outline: 2px solid var(--orange); }
+.coop-room { margin-bottom: 18px; }
+.coop-codebox { display: flex; gap: 16px; align-items: center; margin-bottom: 8px; }
+#coop-shown { font-family: var(--f-num); font-size: calc(56px * var(--ui)); line-height: 1; letter-spacing: 8px; color: #ffd04a; user-select: text; -webkit-user-select: text; }
+#coop-status { font-size: calc(16px * var(--ui)); margin-bottom: 12px; }
+.coop-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+body.coop-guest #btn-restart, body.coop-guest #btn-again { display: none; }
 
 @media (max-width: 760px) {
   .node > img { grid-area: 1 / 1; }

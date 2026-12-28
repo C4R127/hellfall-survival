@@ -47,6 +47,7 @@
       $('btn-restart').onclick = () => this.confirm(HF.SaveManager.data.checkpoint ? '¿Reiniciar la partida? Se guardarán las estadísticas y se borrará el punto de control.' : '¿Reiniciar la partida? Se guardarán las estadísticas de la actual.', () => { game.recordRun(false); game.newRun(); });
       $('btn-quit').onclick = () => this.confirm('¿Volver al menú principal? Se guardarán tus estadísticas.', () => game.quitToMenu());
       $('btn-again').onclick = () => game.newRun();
+      HF.Coop.init();
       $('btn-continue').onclick = () => game.continueRun();
       $('btn-menu').onclick = () => game.quitToMenu();
       $('btn-shop-close').onclick = () => game.closeShop();
@@ -98,6 +99,7 @@
       if (name === 'stats') this.renderStats();
       if (name === 'archive') this.renderArchive();
       if (name === 'settings') this.syncSettings();
+      if (name === 'coop') HF.Coop.renderLobby();
       this.showScreen(name);
     },
     back() {
@@ -249,6 +251,25 @@
       $('go-cores').innerHTML = `${img(ICON('core'))}+${d.cores} NÚCLEOS <small>(total ${HF.SaveManager.data.cores})</small>`
         + (d.lostCheckpoint ? '<div class="go-lost">El punto de control se ha perdido con la derrota.</div>' : '');
       this.showScreen('gameover');
+    },
+
+    /* ---------------- cooperativo ---------------- */
+    /** Aviso sobre lo que hace el compañero ('' lo oculta). */
+    coopMsg(text) {
+      const e = $('coop-msg');
+      if (this.coopText === text) return;
+      this.coopText = text;
+      e.textContent = text;
+      e.classList.toggle('hidden', !text);
+    },
+    renderMate(m) { $('h-mate').classList.toggle('hidden', !m); },
+    updateMate(m) {
+      const el = $('h-mate');
+      if (!m) { el.classList.add('hidden'); return; }
+      el.classList.remove('hidden');
+      el.classList.toggle('down', !m.alive);
+      $('h-mate-hp').style.width = U.clamp(m.hp / m.maxHp, 0, 1) * 100 + '%';
+      $('h-mate-t').textContent = m.alive ? `${Math.round(m.hp)}/${Math.round(m.maxHp)}` : m.down > 0 ? Math.ceil(m.down) + ' S' : 'FUERA';
     },
 
     /* ---------------- jefe / banners / toasts ---------------- */
@@ -484,6 +505,10 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1;
       ctx.strokeRect(Math.round(v.x * k) + 0.5, Math.round(v.y * k) + 0.5, Math.round(v.w * k), Math.round(v.h * k));
       const p = g.player;
+      if (g.mate) {
+        ctx.fillStyle = '#05040a'; ctx.fillRect(Math.round(g.mate.x * k) - 3, Math.round(g.mate.y * k) - 3, 6, 6);
+        ctx.fillStyle = g.mate.alive || Math.floor(g.time * 4) % 2 ? '#ffd04a' : '#ff5a4a'; ctx.fillRect(Math.round(g.mate.x * k) - 2, Math.round(g.mate.y * k) - 2, 4, 4);
+      }
       ctx.fillStyle = '#05040a';
       ctx.fillRect(Math.round(p.x * k) - 3, Math.round(p.y * k) - 3, 6, 6);
       ctx.fillStyle = '#7ff6ff';
@@ -599,7 +624,7 @@
         b.onclick = () => {
           const start = () => { g.selectedSector = id; g.newRun(id); };
           const c = HF.SaveManager.data.checkpoint;
-          if (c) this.confirm(`Tienes una partida guardada (${HF.SECTORS[c.sector].code}, oleada ${c.wave + 1}). Empezar una nueva la borrará. ¿Continuar?`, start);
+          if (c && !HF.Coop.linked) this.confirm(`Tienes una partida guardada (${HF.SECTORS[c.sector].code}, oleada ${c.wave + 1}). Empezar una nueva la borrará. ¿Continuar?`, start);
           else start();
         };
         card.querySelector('.sc-foot').appendChild(b);
@@ -701,18 +726,18 @@
       return el;
     },
     /** Elección del poder antes de desplegarse. */
-    renderPowerPick() {
-      const box = $('power-pick'), P = HF.Powers, have = Object.keys(P.POWERS).filter((id) => P.owned(id));
+    renderPowerPick(id = 'power-pick') {
+      const box = $(id), P = HF.Powers, have = Object.keys(P.POWERS).filter((id) => P.owned(id));
       box.innerHTML = `<b>${HF.Touch.on ? 'PODER' : `PODER [${HF.Input.codeLabel(HF.Input.bindings.power[0]).toUpperCase()}]`}</b>`;
-      for (const id in P.POWERS) {
-        const def = P.POWERS[id], own = have.includes(id), eq = P.equipped === id;
+      for (const pw in P.POWERS) {
+        const def = P.POWERS[pw], own = have.includes(pw), eq = P.equipped === pw;
         const b = document.createElement('button');
         b.className = 'btn small' + (eq ? ' primary' : '');
         b.disabled = !own;
         b.title = own ? def.desc : 'Se desbloquea en MEJORAS';
         b.setAttribute('aria-pressed', eq);
-        b.innerHTML = `${img(ICON(own ? id : 'lock'))}${def.name.toUpperCase()}`;
-        b.onclick = () => { P.equip(id); this.renderPowerPick(); };
+        b.innerHTML = `${img(ICON(own ? pw : 'lock'))}${def.name.toUpperCase()}`;
+        b.onclick = () => { P.equip(pw); this.renderPowerPick(id); };
         box.appendChild(b);
       }
       const s = document.createElement('span');

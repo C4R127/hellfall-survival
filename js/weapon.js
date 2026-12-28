@@ -189,11 +189,12 @@
         g.particles.bolt(mx, my, ex, ey, this.def.color, 0.07, 1);
         return;
       }
-      const hit = [first];
+      const hit = [first], bolts = [];
       let cur = first, px = mx, py = my;
       const chains = this.def.chains + Math.floor((this.level - 1) / 2);
       for (let i = 0; i <= chains; i++) {
         g.particles.bolt(px, py, cur.x, cur.y, this.def.color, 0.1, 1);
+        bolts.push([px, py, cur.x, cur.y].map(Math.round));
         const crit = Math.random() < s.crit;
         g.damageEnemy(cur, s.dmg * (crit ? p.critMult : 1) * (1 - i * 0.08), { crit, kx: 0, ky: 0, x: cur.x, y: cur.y, weapon: this.id, slow: 1.2 });
         HF.FX.zap(cur.x, cur.y);
@@ -210,6 +211,7 @@
         hit.push(next);
         cur = next;
       }
+      HF.Coop.emit('bolts', bolts);
     }
   }
 

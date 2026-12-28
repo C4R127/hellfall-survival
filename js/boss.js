@@ -41,7 +41,7 @@
       this.name = d.name + (tier > 1 ? ' ' + ['', 'II', 'III', 'IV', 'V', 'VI'][Math.min(5, tier - 1)] : '');
       // +4 % por oleada hasta la 20 y +10 % después: el daño del jugador crece deprisa y los últimos caían en medio minuto
       const w = g.waves.wave;
-      this.maxHp = d.hp * (1 + 0.7 * (tier - 1)) * (1 + 0.04 * HF.U.clamp(w - 10, 0, 10) + 0.1 * HF.U.clamp(w - 20, 0, 90));
+      this.maxHp = d.hp * (1 + 0.7 * (tier - 1)) * (1 + 0.04 * HF.U.clamp(w - 10, 0, 10) + 0.1 * HF.U.clamp(w - 20, 0, 90)) * (g.mate ? HF.Coop.RULES.bossHp : 1);
       this.hp = this.maxHp;
       this.r = d.r;
       this.mass = 20;
@@ -81,7 +81,7 @@
         return false;
       }
       if (this.burnT > 0) { HF.Powers.burn(this, dt, g); if (!this.alive) return true; }
-      const p = g.player;
+      const p = g.target(this);
       const toP = U.angleTo(this.x, this.y, p.x, p.y);
       const dist = U.dist(this.x, this.y, p.x, p.y);
       this.flash -= dt;
@@ -200,22 +200,30 @@
     }
 
     enterPhase(np, g) {
-      this.phase = np;
       this.state = 'transition';
       this.stateT = 1.1;
       this.invulnerable = true;
       this.vx = this.vy = 0;
+      this.showPhase(np, g);
+      this.callHelp(np, g);
+    }
+    /** Lo que se ve y se oye al cambiar de fase (también en el ordenador del compañero). */
+    showPhase(np, g) {
+      this.phase = np;
       HF.Audio.play('roar');
       g.shake(12);
       HF.Danger.stop(g, 0.1, true);
       g.particles.spawn('ring', this.x, this.y, 0, 0, 0.6, 300, '#ff5a3a', { add: true });
       g.particles.light(this.x, this.y, 400, this.def.color, 1, 0.5);
-      const p = g.player;
+      const p = g.player; // cada jugador se empuja a sí mismo
       const a = U.angleTo(this.x, this.y, p.x, p.y);
-      if (U.dist(this.x, this.y, p.x, p.y) < 320) { p.kx += Math.cos(a) * 700; p.ky += Math.sin(a) * 700; }
+      if (p.alive && U.dist(this.x, this.y, p.x, p.y) < 320) { p.kx += Math.cos(a) * 700; p.ky += Math.sin(a) * 700; }
       if (np === 4) HF.Story.onBossFinalPhase(this.type);
       g.ui.banner(np === 4 ? 'FASE FINAL' : 'FASE ' + np, np === 4 ? 'El jefe está enfurecido' : 'El jefe se vuelve más peligroso', 1.6);
-      g.forEachEnemyProjectile((pr) => g.projectiles.release(pr));
+      g.clearShots(0, 0, -1, true);
+    }
+    /** Refuerzos al entrar en las fases 3 y 4. */
+    callHelp(np, g) {
       if (np >= 3) g.summon(this, this.def.summon[0], this.def.summon[1] + this.tier);
     }
 
@@ -234,16 +242,16 @@
         s.t += dt; s.next -= dt; s.a += s.spin * dt;
         while (s.next <= 0) {
           s.next += s.every;
-          const base = s.aim ? U.angleTo(this.x, this.y, g.player.x, g.player.y) + U.rand(-s.aim, s.aim) : s.a;
+          const base = s.aim ? U.angleTo(this.x, this.y, g.target(this).x, g.target(this).y) + U.rand(-s.aim, s.aim) : s.a;
           for (let k = 0; k < s.arms; k++) this.shoot(g, base + (k / s.arms) * U.TAU, s.speed, s.r, s.color, s.type);
         }
       }
       this.streams = this.streams.filter((s) => s.t < s.time);
     }
     /** Anillo que se cierra sobre un punto, con un hueco para escapar. */
-    cage(g, o) { g.addHazard({ kind: 'cage', x: g.player.x, y: g.player.y, r: 290, n: 34, speed: 125, gap: Math.random() * U.TAU, gapW: 0.42, delay: 1, dmg: this.dmg * 0.5, color: this.def.color, hex: '#ffffff', type: this.def.shot || 'boss', ...o }); }
+    cage(g, o) { g.addHazard({ kind: 'cage', x: g.target(this).x, y: g.target(this).y, r: 290, n: 34, speed: 125, gap: Math.random() * U.TAU, gapW: 0.42, delay: 1, dmg: this.dmg * 0.5, color: this.def.color, hex: '#ffffff', type: this.def.shot || 'boss', ...o }); }
     /** Muro de proyectiles que barre la zona del jugador en una dirección, con un hueco. */
-    tide(g, o) { g.addHazard({ kind: 'tide', x: g.player.x, y: g.player.y, r: 460, a: Math.floor(Math.random() * 4) * Math.PI / 2, n: 23, step: 30, from: 430, speed: 190, gap: U.randInt(6, 14), gapN: 4, delay: 1.1, dmg: this.dmg * 0.55, color: this.def.color, hex: '#ffffff', type: this.def.shot || 'boss', ...o }); }
+    tide(g, o) { g.addHazard({ kind: 'tide', x: g.target(this).x, y: g.target(this).y, r: 460, a: Math.floor(Math.random() * 4) * Math.PI / 2, n: 23, step: 30, from: 430, speed: 190, gap: U.randInt(6, 14), gapN: 4, delay: 1.1, dmg: this.dmg * 0.55, color: this.def.color, hex: '#ffffff', type: this.def.shot || 'boss', ...o }); }
     /** Rayo que barre girando alrededor del jefe, inmóvil mientras dura. */
     sweep(g, a, spin, life, o) {
       g.addHazard({ kind: 'beam', boss: this, x: this.x, y: this.y, a, spin, len: 900, w: 13, delay: 1, life, dmg: this.dmg * 0.8, color: this.def.color, ...o });
@@ -251,7 +259,7 @@
     }
     /** Bombardeo de toda la zona del jugador salvo un círculo a salvo que hay que alcanzar en `t` segundos. */
     barrage(g, t) {
-      const p = g.player, R = 78;
+      const p = g.target(this), R = 78;
       let safe = { x: p.x, y: p.y };
       for (let k = 0; k < 30; k++) {
         const a = Math.random() * U.TAU, d = U.rand(150, 250), x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
@@ -269,7 +277,7 @@
     }
     /** Copias del jugador que repiten sus pasos y sus disparos `lags` segundos después. */
     echo(g, o) {
-      g.addHazard({ kind: 'echo', boss: this, x: g.player.x, y: g.player.y, r: 200, life: 10, dmg: this.dmg * 0.6, trail: [], shots: g.run.shots,
+      g.addHazard({ kind: 'echo', boss: this, x: g.target(this).x, y: g.target(this).y, r: 200, life: 10, dmg: this.dmg * 0.6, trail: [], shots: g.run.shots,
         echoes: [1.6, 2.9].map((lag) => ({ lag, i: 0, s: null, cool: 0, hitT: 0 })), ...o });
       HF.Audio.play('boss');
     }
@@ -308,7 +316,7 @@
       if (ph >= 3 && T.e <= 0) { T.e = 11; g.summon(this, 'stalker', 3 + this.tier); }
       if (ph >= 4 && T.f <= 0) { // golpes de área sobre el jugador
         T.f = 3.6;
-        const p = g.player;
+        const p = g.target(this);
         for (let i = 0; i < 3; i++) {
           const a = Math.random() * U.TAU, r = i === 0 ? 0 : U.rand(60, 140);
           g.addHazard({ src: 'boss_area', kind: 'telegraph', x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, r: 85, delay: 0.85 + i * 0.25, dmg: this.dmg, color: '255,70,40' });
@@ -330,7 +338,7 @@
       }
       if (ph >= 2 && T.c <= 0) { // charcos de ácido
         T.c = 4;
-        const p = g.player;
+        const p = g.target(this);
         for (let i = 0; i < 3; i++) {
           const a = Math.random() * U.TAU, r = i === 0 ? 0 : U.rand(70, 150);
           g.addHazard({ src: 'boss_area', kind: 'telegraph', x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, r: 70, delay: 0.9, dmg: this.dmg * 0.6, color: '255,74,240', leaveAcid: true });
@@ -350,13 +358,13 @@
         this.state = 'rooted'; this.stateT = 4.1; this.vx = this.vy = 0;
         this.wellRingT = 1.2;
         HF.Audio.play('boss');
-        g.ui.toast('¡COLAPSO DIMENSIONAL!', 'power');
+        g.announce('¡COLAPSO DIMENSIONAL!');
       }
     }
 
     /** Salto de reposicionamiento (evita quedarse atascado en esquinas). */
     relocate(g) {
-      const p = g.player;
+      const p = g.target(this);
       for (let k = 0; k < 24; k++) {
         const a = Math.random() * U.TAU, r = U.rand(260, 380);
         const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
@@ -375,7 +383,7 @@
 
     /* ---- La Forja Viviente ---- */
     patternsForge(g, T, ph, toP) {
-      const p = g.player;
+      const p = g.target(this);
       if (T.a <= 0) { // anillo de fuego con un hueco para esquivar
         T.a = [0, 3, 2.6, 2.2, 1.8][ph];
         const n = 16 + ph * 3, gap = Math.floor(Math.random() * n), off = Math.random();
@@ -399,8 +407,8 @@
       if (ph >= 3 && T.e <= 0) { T.e = 14; g.summon(this, 'mortar', 1); }
       if (ph >= 4 && T.f <= 0) { // MAREA DE ESCORIA: los charcos crecen y brota uno nuevo bajo el jefe
         T.f = 7;
-        for (const h of g.hazards) if (h.kind === 'acid') { h.targetR = Math.min(170, (h.targetR || h.r) + 34); h.life = Math.max(h.life, 7); }
-        g.hazards.push({ kind: 'acid', x: this.x, y: this.y, r: 30, targetR: 120, life: 9, t: 0, tick: 0, dps: 16, color: '255,120,40' });
+        g.growAcid();
+        g.addHazard({ kind: 'acid', x: this.x, y: this.y, r: 30, targetR: 120, life: 9, tick: 0, dps: 16, color: '255,120,40' });
         g.particles.text(this.x, this.y - this.r - 20, '¡LA ESCORIA SE EXPANDE!', '#ffb040', 16, 1.4);
         g.shake(8);
         HF.Audio.play('slam');
@@ -436,7 +444,7 @@
       if (ph >= 2 && T.d <= 0) { T.d = 10; g.summon(this, 'phantom', 1 + this.tier); }
       if (ph >= 4 && T.e <= 0) { // ESPEJISMOS: se teletransporta y crea copias que disparan
         T.e = 11;
-        const p = g.player;
+        const p = g.target(this);
         const n = 2 + Math.min(2, this.tier);
         const off = Math.random() * U.TAU;
         const mods = { hp: 1 + 0.4 * (this.tier - 1), dmg: 1 + 0.15 * (this.tier - 1), speed: 1, summoned: true };
@@ -447,13 +455,13 @@
         }
         this.state = 'burrow'; this.stateT = 0.7; this.hidden = true; this.invulnerable = true;
         g.particles.anim('fx_portalViolet', this.x, this.y, { speed: 1.5 });
-        g.ui.toast('¡ESPEJISMOS! Encuentra al Arconte real', 'power');
+        g.announce('¡ESPEJISMOS! Encuentra al Arconte real');
         HF.Audio.play('summon');
       }
     }
 
     emerge(g) {
-      const p = g.player;
+      const p = g.target(this);
       let placed = false;
       const far = !!this.def.far, at = this.emergeAt;
       if (at && g.map.isFreeCircle(at.x, at.y, this.r + 4)) { this.x = at.x; this.y = at.y; placed = true; }

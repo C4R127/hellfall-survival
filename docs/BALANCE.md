@@ -159,6 +159,18 @@ Muestra pequeña, sobre todo en los dos últimos sectores (5 y 3 partidas): sirv
 - **Jefes:** su vida sube un 4 % por oleada hasta la 20 y un 10 % después. Con el perfil veterano duran 52 s en La Brecha, 57 en Cuarentena, 51 en
   Atalaya y 50 en Umbral (antes, entre 29 y 48), y no muere nadie en esas pruebas.
 
+## Cooperativo para dos
+
+Dos bots (`skill: 0.5`, sin mejoras) en dos navegadores conectados por la red, desde Laboratorios hasta la oleada 20:
+
+| Enemigos · vida del jefe | Partidas completas | Superan la oleada 20 |
+| --- | --- | --- |
+| +50 % · +60 % | 5 | 2 |
+| **+35 % · +50 %** (elegido) | 6 | 6 |
+
+Entre las dos pruebas el bot también aprendió a despejar antes de reanimar, así que la mejora no se debe solo a los números. En los demás
+sectores se ha comprobado que los ocho jefes funcionan en los dos ordenadores, no su dificultad para dos.
+
 ## Pendiente
 
 La economía final deja monedas de sobra en partidas muy largas. Además, conviene validar estas cifras jugando de verdad: el bot es mejor

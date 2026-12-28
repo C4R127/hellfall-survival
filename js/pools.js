@@ -41,20 +41,33 @@
       if (!G || (G.fire && !fire)) return;
       for (const t of g.map.toxic) {
         if (t.gas || (x - t.x) ** 2 + (y - t.y) ** 2 > (t.r * 0.8 + R) ** 2) continue;
+        if (HF.Coop.client) { // lo prende el anfitrión
+          if (g.time - (t.asked ?? -9) > 0.4) { t.asked = g.time; HF.Coop.emit('ignite', Math.round(x), Math.round(y), Math.round(R), fire ? 1 : 0); }
+          continue;
+        }
         t.gas = 'fuse'; t.gasT = G.fuse;
         HF.Audio.play('fuse', { vol: g.sfxVol(t.x, t.y) });
       }
     },
+    /** Estado de un charco según el anfitrión. */
+    setGas(g, t, state) {
+      const G = g.map.poolKind.gas;
+      if (!G || (t.gas || null) === state) return;
+      t.gas = state; t.tick = 0;
+      t.gasT = state === 'fuse' ? G.fuse : state === 'burn' ? G.burn : state === 'spent' ? G.rest : 0;
+      if (state === 'fuse') HF.Audio.play('fuse', { vol: g.sfxVol(t.x, t.y) });
+      if (state === 'burn') HF.Audio.play('explosion', { vol: g.sfxVol(t.x, t.y) * 0.5, pitch: 1.3 });
+    },
     updateGas(dt, g) {
-      const G = g.map.poolKind.gas, P = g.particles;
+      const G = g.map.poolKind.gas, P = g.particles, sim = !HF.Coop.client;
       for (const t of g.map.toxic) {
-        if (!t.gas) { if (G.heal) this.healIn(t, dt, g, G.heal); continue; }
+        if (!t.gas) { if (G.heal && sim) this.healIn(t, dt, g, G.heal); continue; }
         t.gasT -= dt;
         if (t.gas === 'burn') {
           t.tick -= dt;
           if (t.tick <= 0) {
             t.tick = 0.3;
-            g.forEachEnemyInRadius(t.x, t.y, t.r * 0.8, (e) => {
+            if (sim) g.forEachEnemyInRadius(t.x, t.y, t.r * 0.8, (e) => {
               const dps = e.isBoss ? G.bossDps : G.dps + e.maxHp * G.share;
               g.damageEnemy(e, dps * 0.3, { x: e.x, y: e.y });
             });
@@ -63,7 +76,7 @@
           const a = Math.random() * U.TAU, r = Math.sqrt(Math.random()) * t.r * 0.75;
           P.spawn('dot', t.x + Math.cos(a) * r, t.y + Math.sin(a) * r, U.rand(-8, 8), U.rand(-70, -30), U.rand(0.3, 0.7), 2, Math.random() < 0.5 ? '#ffb040' : '#ff6a1a', { drag: 0, add: true });
         }
-        if (t.gasT > 0) continue;
+        if (t.gasT > 0 || !sim) { if (!sim) t.gasT = Math.max(0.05, t.gasT); continue; }
         if (t.gas === 'fuse') {
           t.gas = 'burn'; t.gasT = G.burn; t.tick = 0;
           HF.Audio.play('explosion', { vol: g.sfxVol(t.x, t.y) * 0.5, pitch: 1.3 });
@@ -282,7 +295,7 @@
     update(dt, g) {
       if (g.map.poolKind.gas) this.updateGas(dt, g);
       if (g.map.poolKind.tide) this.syncTide(g.map, g.time);
-      if (g.map.poolKind.hurts) this.hurtEnemies(dt, g);
+      if (g.map.poolKind.hurts && !HF.Coop.client) this.hurtEnemies(dt, g);
     },
     render(ctx, g, v) {
       const K = g.map.poolKind;
@@ -343,8 +356,12 @@
       // la cámara salta con el jugador en vez de barrer el mapa
       g.cam.x += p.x - from.x; g.cam.y += p.y - from.y;
       HF.Audio.play('summon', { pitch: 1.4 });
+      if (HF.Coop.client) HF.Coop.emit('portal', Math.round(from.x), Math.round(from.y), g.map.toxic.indexOf(t)); else this.follow(g, from, t, p);
+    },
+    /** Los que vieron cruzar a `p` van detrás. */
+    follow(g, from, t, p) {
       g.enemies.forEach((e) => {
-        if (this.canCross(e) && e.hasLos && U.dist(e.x, e.y, from.x, from.y) < FOLLOW_R) e.goal = { x: t.x, y: t.y, t: 3.5 };
+        if (this.canCross(e) && e.hasLos && (!g.mate || e.tgt === p) && U.dist(e.x, e.y, from.x, from.y) < FOLLOW_R) e.goal = { x: t.x, y: t.y, t: 3.5 };
       });
     },
     updateEnemy(e, dt, g) {

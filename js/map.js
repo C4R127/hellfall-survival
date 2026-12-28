@@ -377,16 +377,21 @@
     /* ------------------------------------------------------------ */
     /* Navegación                                                     */
     /* ------------------------------------------------------------ */
-    updateFlow(px, py) {
+    /** Distancias hasta (px, py), o hasta el más cercano de los dos si hay compañero; only: solo cuenta él. */
+    updateFlow(px, py, mate, only) {
+      if (only) { px = only.x; py = only.y; }
       const tx = U.clamp(Math.floor(px / T), 0, W - 1), ty = U.clamp(Math.floor(py / T), 0, H - 1);
       const start = ty * W + tx;
-      if (start === this.flowTile) return;
-      this.flowTile = start;
+      const second = mate ? U.clamp(Math.floor(mate.y / T), 0, H - 1) * W + U.clamp(Math.floor(mate.x / T), 0, W - 1) : start;
+      const key = start + (second === start ? 0 : (second + 1) * W * H);
+      if (key === this.flowTile) return;
+      this.flowTile = key;
       const flow = this.flow, q = this.queue, g = this.grid;
       flow.fill(65535);
       let head = 0, tail = 0;
       flow[start] = 0;
       q[tail++] = start;
+      if (second !== start) { flow[second] = 0; q[tail++] = second; }
       while (head < tail) {
         const i = q[head++];
         const x = i % W, y = (i / W) | 0;

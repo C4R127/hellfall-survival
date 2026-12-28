@@ -24,6 +24,8 @@
       this.barrels = [];
       this.boss = null;
       this.player = null;
+      this.mate = null; // compañero en cooperativo (ver coop.js)
+      this.aim = null;  // jugador al que apunta quien está actuando ahora
       this.waves = null;
       this.state = 'menu';
       this.time = 0;
@@ -165,13 +167,14 @@
 
     /* ---------------- partida ---------------- */
     /** Carga (o reutiliza) el mapa de un sector. */
-    loadSector(id) {
+    /** visiting: de invitado en una sala; el sector de salida no se desbloquea. */
+    loadSector(id, visiting) {
       if (!this.map || this.map.sector.id !== id) this.map = new HF.GameMap(id);
       else this.map.clearDecals();
       this.map.flowTile = -1;
       HF.Pools.reset(this.map);
       const d = HF.SaveManager.data;
-      if (!d.unlockedSectors.includes(id)) { d.unlockedSectors.push(id); HF.SaveManager.save(); }
+      if (!d.unlockedSectors.includes(id) && !visiting) { d.unlockedSectors.push(id); HF.SaveManager.save(); }
       if (d.unlockedSectors.length >= 2) this.unlock('evac');
       if (HF.SECTOR_ORDER.every((s) => d.unlockedSectors.includes(s))) this.unlock('allsectors');
     }
@@ -195,7 +198,7 @@
       this.hurtFlash = 0;
       const S = this.map.sector;
       this.particles.light(p.x, p.y, 600, '255,255,255', 1, 0.6);
-      this.saveCheckpoint();
+      if (this.mate) { HF.Coop.spread(); HF.Coop.rep.clear(); } else this.saveCheckpoint(); // una partida de dos no se puede reanudar
       HF.Story.onEvacuate(next, () => this.ui.banner(S.code + ' · ' + S.name.toUpperCase(), 'Evacuación completada. Terminal de preparación activa', 3.2));
     }
 
@@ -232,6 +235,7 @@
     continueRun() {
       const c = this.checkpoint;
       if (!c) return;
+      HF.Coop.leave();
       this.newRun(c.sector, true);
       this.player.fromSave(c.player);
       Object.assign(this.run, JSON.parse(JSON.stringify(c.run)));
@@ -248,9 +252,13 @@
       this.ui.banner('PARTIDA REANUDADA', `${S.code} · ${S.name} · oleada ${c.wave + 1} · terminal activa`, 3);
     }
 
-    newRun(sectorId, resuming) {
-      if (!resuming) this.clearCheckpoint();
-      this.loadSector(sectorId || this.selectedSector || 's7');
+    /** remote: la abre el anfitrión de la sala. */
+    newRun(sectorId, resuming, remote) {
+      const duo = HF.Coop.linked;
+      if (duo && HF.Coop.role === 'guest' && !remote) { this.ui.toast('ESPERA A QUE EL ANFITRIÓN EMPIECE', 'info'); return; }
+      if (!resuming && !duo) this.clearCheckpoint();
+      this.mate = null;
+      this.loadSector(sectorId || this.selectedSector || 's7', remote);
       this.enemies.clear();
       this.projectiles.clear();
       this.items.clear();
@@ -271,6 +279,7 @@
       HF.Tips.reset(this.player);
       HF.Danger.reset();
       this.waves = new HF.WaveManager(this);
+      if (duo) HF.Coop.startRun(this.map.sector.id);
       this.respawnBarrels();
       this.cam.x = this.player.x; this.cam.y = this.player.y;
       this.state = 'playing';
@@ -301,6 +310,7 @@
     quitToMenu() {
       HF.Story.clearRadio();
       if (this.player && (this.state === 'paused' || this.state === 'playing')) this.recordRun(false);
+      HF.Coop.leave();
       this.state = 'menu';
       this.player = null;
       this.boss = null;
@@ -309,9 +319,11 @@
       this.ui.showMenu();
     }
 
-    respawnBarrels() {
-      this.barrels = this.map.barrelSpots.map((s) => ({ x: s.x, y: s.y, r: 13, hp: 25, alive: true, fuse: -1 }));
-      if (this.player) this.barrels = this.barrels.filter((b) => U.dist2(b.x, b.y, this.player.x, this.player.y) > 60 * 60);
+    /** keep: índices que siguen en pie según el anfitrión. */
+    respawnBarrels(keep) {
+      this.barrels = this.map.barrelSpots.map((s, i) => ({ i, x: s.x, y: s.y, r: 13, hp: 25, alive: true, fuse: -1 }));
+      if (keep) this.barrels = this.barrels.filter((b) => keep.includes(b.i));
+      else if (this.player) this.barrels = this.barrels.filter((b) => U.dist2(b.x, b.y, this.player.x, this.player.y) > 60 * 60);
     }
 
     /* ---------------- bucle ---------------- */
@@ -325,6 +337,7 @@
       HF.Story.update(dt);
       HF.Tips.update(dt, this);
       HF.Touch.frame(dt, this);
+      HF.Coop.tick(dt);
       if (this.state === 'story') {
         if (I.pressed('pause')) HF.Story.skip();
         else if (I.pressed('ready') || I.pressed('interact') || I.pressed('dash')) HF.Story.next();
@@ -337,7 +350,7 @@
       if (this.state === 'playing') {
         if (I.pressed('ready') && this.waves.state === 'intermission') this.waves.skipIntermission();
         if (I.pressed('interact') && this.nearTerminal()) this.openShop();
-        this.update(HF.Danger.step(dt));
+        if (!HF.Coop.held) this.update(HF.Danger.step(dt));
       } else if (this.state === 'dying') {
         this.deathT -= dt;
         this.update(HF.Danger.step(dt) * 0.3);
@@ -354,47 +367,51 @@
         this.particles.update(dt);
       }
 
+      HF.Coop.flush(dt);
       this.render();
       this.ui.update(dt);
       I.endFrame();
     }
 
     update(dt) {
-      const p = this.player, map = this.map;
+      const p = this.player, map = this.map, m = this.mate;
+      const sim = !HF.Coop.client; // el invitado de una sala no simula el mundo: lo recibe
       this.time += dt;
       if (this.state === 'playing') this.run.time += dt;
 
-      map.updateFlow(p.x, p.y);
+      if (sim) map.updateFlow(p.x, p.y, m && m.alive ? (p.alive ? m : null) : null, m && !p.alive && m.alive ? m : null);
       HF.Pools.update(dt, this);
       if (p.alive) p.update(dt);
+      if (m) HF.Coop.stepMate(dt);
 
       // rejilla espacial + auras de escudo
       this.hash.clear();
       let alive = 0;
       this.enemies.forEach((e) => {
         if (!e.alive) return;
-        e.shielded = false;
+        if (sim) e.shielded = false;
         this.hash.insert(e);
         alive++;
       });
       this.aliveEnemies = alive;
       if (this.boss && this.boss.alive && !this.boss.hidden) this.hash.insert(this.boss);
       this.enemies.forEach((w) => {
-        if (!w.alive || w.type !== 'warlock') return;
+        if (!sim || !w.alive || w.type !== 'warlock') return;
         const R = w.def.auraR;
         this.hash.query(w.x, w.y, R, tmp);
         for (const e of tmp) if (e !== w && !e.isBoss && U.dist2(w.x, w.y, e.x, e.y) < R * R) e.shielded = true;
       });
 
       // IA y movimiento
-      this.enemies.forEach((e) => { if (!e.update(dt, this)) this.enemies.release(e); });
+      this.enemies.forEach((e) => { if (!(sim ? e.update(dt, this) : HF.Coop.stepReplica(e, dt))) this.enemies.release(e); });
       if (this.boss) {
-        if (!this.boss.update(dt, this)) this.boss = null;
+        if (!(sim ? this.boss.update(dt, this) : HF.Coop.stepReplica(this.boss, dt))) this.boss = null;
       }
 
       // colisiones entre enemigos, barriles y jugador
       this.enemies.forEach((e) => {
         if (!e.alive || e.state === 'latched') return;
+        if (!sim) { if (p.alive && p.dash.active <= 0) HF.Collision.separate(e, p, e.mass, 4); return; }
         this.hash.query(e.x, e.y, e.r + 28, tmp);
         for (const o of tmp) {
           if (o === e || !o.alive || o.isBoss || o.id < e.id || o.state === 'latched') continue;
@@ -422,14 +439,14 @@
       for (let i = this.spawnMarkers.length - 1; i >= 0; i--) {
         const m = this.spawnMarkers[i];
         m.t -= dt;
-        if (m.t <= 0) { this.spawnMarkers.splice(i, 1); this.spawnEnemy(m); }
+        if (m.t <= 0) { this.spawnMarkers.splice(i, 1); if (sim) this.spawnEnemy(m); }
       }
       if (this.fallen.length && this.time - this.fallen[0].t > 14) this.fallen.shift();
       this.updateHazards(dt);
       for (const b of this.barrels) {
         if (b.alive && b.fuse > 0) {
           b.fuse -= dt;
-          if (b.fuse <= 0) { b.alive = false; this.explode(b.x, b.y, 125, 95, { byPlayer: true, hurtPlayer: 0.35 }); }
+          if (b.fuse <= 0) { b.alive = false; HF.Coop.emit('broken', b.i); this.explode(b.x, b.y, 125, 95, { byPlayer: true, hurtPlayer: 0.35, world: true }); }
         }
       }
       this.particles.update(dt);
@@ -453,13 +470,15 @@
       this.hurtFlash = Math.max(0, this.hurtFlash - dt * 3);
       HF.Danger.update(dt);
 
-      if (this.pendingLevelUps > 0 && this.state === 'playing') this.openLevelUp('playing');
+      if (this.pendingLevelUps > 0 && this.state === 'playing' && p.alive) this.openLevelUp('playing');
       this.updateCamera(dt);
       this.shakeAmt = Math.max(0, this.shakeAmt - dt * 40);
     }
 
+    /** Si has caído, la cámara sigue a tu compañero. */
+    get watched() { return this.mate && this.mate.alive && this.player && !this.player.alive && !(this.player.down > 0) ? this.mate : this.player; }
     updateCamera(dt) {
-      const p = this.player;
+      const p = this.watched;
       if (!p) return;
       let ox = 0, oy = 0;
       if (HF.Touch.on) { // en táctil se adelanta hacia donde caminas, no hacia el objetivo
@@ -508,6 +527,7 @@
     /* ---------------- generación de entidades ---------------- */
     addSpawnMarker(x, y, type, elite, mods, t = 0.9) {
       this.spawnMarkers.push({ x, y, type, elite, mods, t, max: t });
+      HF.Coop.emit('mark', Math.round(x), Math.round(y), type, elite ? 1 : 0, mods && mods.summoned ? 1 : 0, t);
     }
     spawnEnemy(m) {
       const e = this.enemies.get();
@@ -538,9 +558,10 @@
       }
       this.particles.burst(src.x, src.y, 14, { type: 'spark', speed: [80, 220], life: [0.3, 0.5], size: [1, 2], color: '#c77aff', add: true });
     }
-    spawnBoss(type, tier) {
-      const p = this.player;
-      let pos = null;
+    /** net: datos del anfitrión { x, y, hp }. */
+    spawnBoss(type, tier, net) {
+      const p = this.anchor();
+      let pos = net || null;
       for (let k = 0; k < 30 && !pos; k++) {
         const a = Math.random() * U.TAU, r = U.rand(380, 520);
         const x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
@@ -548,6 +569,8 @@
       }
       if (!pos) pos = { x: 38 * 32, y: 14 * 32 };
       this.boss = new HF.Boss(this, type, tier, pos.x, pos.y);
+      if (net) this.boss.maxHp = this.boss.hp = net.hp;
+      else HF.Coop.emit('boss', type, tier, Math.round(pos.x), Math.round(pos.y), Math.round(this.boss.maxHp));
       HF.Story.onBossSpawn(type);
       HF.Audio.play('boss');
       HF.Audio.playMusic('boss');
@@ -556,18 +579,50 @@
       this.particles.spawn('ring', pos.x, pos.y, 0, 0, 1, 260, '#ff3a2a', { add: true });
     }
     enemyShot(x, y, a, speed, dmg, r, type, color) {
+      if (HF.Coop.client) return null; // los disparos enemigos llegan del anfitrión
       const pr = this.projectiles.get();
       if (!pr) return null;
-      return pr.init({ x, y, angle: a, speed, dmg, r, owner: 'enemy', type, color, range: 1200 });
+      pr.init({ x, y, angle: a, speed, dmg, r, owner: 'enemy', type, color, range: 1200 });
+      pr.tgt = this.aim;
+      HF.Coop.trackShot(pr);
+      return pr;
     }
     spawnItem(type, x, y, data) {
+      if (HF.Coop.client) return null;
       const it = this.items.get();
-      if (it) it.init(type, x, y, data);
+      if (it) { it.init(type, x, y, data); HF.Coop.trackItem(it); }
       return it;
     }
     addHazard(h) {
       h.t = 0;
       this.hazards.push(h);
+      HF.Coop.trackHazard(h);
+    }
+    /* ---- en cooperativo hay dos jugadores; para uno, siempre es this.player ---- */
+    /** Jugador al que persigue un enemigo o jefe. */
+    target(e) { return (this.aim = this.mate ? HF.Coop.pick(e) : this.player); }
+    /** Jugador alrededor del que se organiza una aparición. */
+    anchor() { const p = this.player, m = this.mate; return m && m.alive && (!p.alive || Math.random() < 0.5) ? m : p; }
+    announce(text) { this.ui.toast(text, 'power'); HF.Coop.emit('say', text); }
+    /** Elimina disparos enemigos en un radio (R < 0: todos). */
+    clearShots(x, y, R, remote) {
+      this.forEachEnemyProjectile((pr) => { if (R < 0 || U.dist2(pr.x, pr.y, x, y) < R * R) this.projectiles.release(pr); });
+      if (!remote) HF.Coop.emit('clear', Math.round(x), Math.round(y), R);
+    }
+    /** Marea de la Forja: crecen los charcos ardientes. */
+    growAcid() {
+      for (const h of this.hazards) if (h.kind === 'acid') { h.targetR = Math.min(170, (h.targetR || h.r) + 34); h.life = Math.max(h.life, 7); }
+      if (!HF.Coop.client) HF.Coop.emit('grow');
+    }
+    mortarShell(h) { this.particles.spawn('lob', h.fx, h.fy, (h.x - h.fx) / h.delay, (h.y - h.fy) / h.delay, h.delay, 1, '#ff8a2a', { drag: 0, sheet: 'proj_shell' }); }
+    /** Aparta a los enemigos de quien se levanta. */
+    shove(x, y) {
+      if (HF.Coop.client) { HF.Coop.emit('shove', Math.round(x), Math.round(y)); return; }
+      this.forEachEnemyInRadius(x, y, 220, (e) => {
+        const a = U.angleTo(x, y, e.x, e.y);
+        if (e.state === 'latched') e.setState('hurt', 0.6);
+        e.kx += Math.cos(a) * 700 / (e.mass || 1); e.ky += Math.sin(a) * 700 / (e.mass || 1);
+      });
     }
     updateHazards(dt) {
       const p = this.player;
@@ -576,7 +631,7 @@
         h.t += dt;
         if (h.kind === 'telegraph') {
           // con track, la marca sigue al jugador hasta ese instante y luego queda fija
-          if (h.track && h.t < h.track) { h.x = p.x; h.y = p.y; if (h.boss) h.boss.emergeAt = { x: p.x, y: p.y }; }
+          if (h.track && h.t < h.track) { const q = h.tgt === undefined ? p : HF.Coop.who(h.tgt); h.x = q.x; h.y = q.y; if (h.boss) h.boss.emergeAt = { x: q.x, y: q.y }; }
           if (h.t >= h.delay) {
             this.hazards.splice(i, 1);
             if (!h.quiet) { this.shake(4); HF.Audio.play('slam', { vol: this.sfxVol(h.x, h.y) }); }
@@ -704,15 +759,16 @@
 
     /* ---------------- combate ---------------- */
     damageEnemy(e, dmg, o = {}) {
+      if (HF.Coop.client) return HF.Coop.hit(e, dmg, o);
       if (!e.alive || e.invulnerable) return 0;
       const dealt = e.takeDamage(this, dmg, o);
       if (dealt <= 0) return 0;
-      this.run.damage += dealt;
-      if (this.settings.damageNumbers) {
+      if (!o.mate) this.run.damage += dealt;
+      if (this.settings.damageNumbers && !o.mate) {
         this.particles.text(e.x, e.y - e.r - 4, String(Math.round(dealt)), o.crit ? '#ff7a3a' : e.shielded ? '#c79aff' : '#ffffff', o.crit ? 17 : 12, 0.55);
       }
       if (!o.quiet) HF.Audio.play(o.crit ? 'crit' : 'hit', { vol: 0.6, pitch: U.rand(0.9, 1.1) });
-      const p = this.player;
+      const p = o.mate ? this.mate : this.player;
       if (p && p.execute && e.alive && !e.isBoss && e.hp < e.maxHp * p.execute) { // Golpe de gracia
         this.particles.text(e.x, e.y - e.r - 14, 'REMATE', '#ff4a2c', 12, 0.5);
         e.hp = 0;
@@ -742,27 +798,29 @@
       const dp = p ? U.dist(x, y, p.x, p.y) : 0;
       this.shake(U.clamp(14 - dp / 60, 2, 14));
       HF.FX.explosion(x, y, R, o.energy ? 'energy' : 'fire');
-      HF.Pools.ignite(this, x, y, R * 0.6, true);
+      const sim = !HF.Coop.client;
+      if (sim) HF.Pools.ignite(this, x, y, R * 0.6, true);
+      if (!o.remote) HF.Coop.emit('boom', Math.round(x), Math.round(y), Math.round(R), Math.round(dmg), { p: o.byPlayer ? 1 : 0, h: o.hurtPlayer || 0, e: o.energy ? 1 : 0, w: o.world ? 1 : 0 });
 
       const ed = o.enemyDmg ?? 1, killsBefore = this.run.kills;
-      this.forEachEnemyInRadius(x, y, R, (e, d) => {
+      if (!o.remote) this.forEachEnemyInRadius(x, y, R, (e, d) => {
         const f = 1 - U.clamp(d / (R + e.r), 0, 1);
         const a = U.angleTo(x, y, e.x, e.y);
         this.damageEnemy(e, dmg * (0.45 + 0.55 * f) * ed, { crit: o.crit, kx: Math.cos(a) * 500 * f, ky: Math.sin(a) * 500 * f, stagger: true, x: e.x, y: e.y, weapon: o.weapon });
       });
       if (this.run.kills - killsBefore >= 3) HF.Danger.stop(this, 0.06);
-      if (p && p.alive && o.hurtPlayer && dp < R + p.r) {
+      if (p && p.alive && o.hurtPlayer && dp < R + p.r && (!o.remote || o.world)) { // las del compañero no te dañan
         const f = 1 - U.clamp(dp / (R + p.r), 0, 1);
         // el daño de tus propias explosiones no escala con tus mejoras de daño (máx. 10)
         const self = dmg * o.hurtPlayer * (0.4 + 0.6 * f) * (o.byPlayer ? 0.5 : 1);
         p.takeDamage(o.byPlayer ? Math.min(10, self) : self, { x, y, source: o.byPlayer ? 'explosion_own' : 'explosion' });
       }
-      for (const b of this.barrels) {
+      if (sim) for (const b of this.barrels) {
         if (b.alive && b.fuse < 0 && U.dist(x, y, b.x, b.y) < R + b.r) b.fuse = 0.12;
       }
     }
     hitBarrel(b, dmg) {
-      b.hp -= dmg;
+      if (HF.Coop.client) HF.Coop.emit('barrel', b.i, Math.round(dmg)); else b.hp -= dmg;
       this.particles.burst(b.x, b.y, 3, { type: 'spark', speed: [60, 160], life: [0.1, 0.2], size: [1, 2], color: '#ffd030', add: true });
       if (b.hp <= 0 && b.fuse < 0) b.fuse = 0.05;
     }
@@ -780,11 +838,12 @@
     get comboMult() { return 1 + Math.min(this.combo, 40) * 0.1; }
 
     onEnemyKilled(e, opts) {
-      const P = this.particles, d = e.def;
+      const P = this.particles, d = e.def, sim = !HF.Coop.client;
+      if (sim) HF.Coop.emit('kill', e.id & 0xffff, opts && opts.selfDestruct ? 1 : 0);
       HF.FX.death(e);
       HF.Audio.play('enemyDie', { vol: this.sfxVol(e.x, e.y), pitch: U.rand(0.85, 1.15) });
       if (opts && opts.selfDestruct) return;
-      if (!e.summoned && e.leavesCorpse && e.mass < 1.3) { this.fallen.push({ x: e.x, y: e.y, type: e.type, t: this.time }); if (this.fallen.length > 24) this.fallen.shift(); }
+      if (sim && !e.summoned && e.leavesCorpse && e.mass < 1.3) { this.fallen.push({ x: e.x, y: e.y, type: e.type, t: this.time }); if (this.fallen.length > 24) this.fallen.shift(); }
 
       const r = this.run;
       r.kills++;
@@ -799,11 +858,12 @@
       if (e.elite) HF.Danger.stop(this, 0.06);
       if (e.elite) P.text(e.x, e.y - 20, 'ÉLITE +' + pts, '#ffbe28', 14, 0.9);
       this.player.gainXp(d.xp * (e.elite ? 3 : 1) * (e.summoned ? 0.5 : 1));
-      if (!e.summoned || Math.random() < 0.4) this.dropLoot(e);
+      if (sim && (!e.summoned || Math.random() < 0.4)) this.dropLoot(e);
       this.unlock('first_blood');
     }
 
     onBossKilled(b) {
+      if (!HF.Coop.client) HF.Coop.emit('bosskill');
       const r = this.run;
       const pts = 5000 * b.tier;
       r.score += pts;
@@ -839,7 +899,7 @@
     }
 
     dropLoot(e) {
-      const p = this.player, d = e.def;
+      const p = this.anchor(), d = e.def;
       const m = p.dropMult * (e.elite ? 2.5 : 1);
       if (Math.random() < d.coin) {
         const v = U.randInt(1, 2) * (e.elite ? 3 : 1);
@@ -861,15 +921,16 @@
 
     /** Suelta una caja con la siguiente arma desbloqueada que el jugador no tenga. */
     dropWeaponCrate(x, y) {
-      const unlocked = HF.SaveManager.data.unlockedWeapons;
-      const id = HF.WEAPON_ORDER.find((w) => unlocked.includes(w) && !this.player.weapons[w]);
-      if (!id) return false;
-      const it = this.spawnItem('crate', x, y, id);
+      const id = this.nextWeapon();
+      if (!id && !(this.mate && this.mate.missing)) return false;
+      const it = this.spawnItem('crate', x, y, id || 'pistol');
       if (it) { it.vx *= 0.3; it.vy *= 0.3; }
       return true;
     }
+    nextWeapon() { const has = HF.SaveManager.data.unlockedWeapons; return HF.WEAPON_ORDER.find((w) => has.includes(w) && !this.player.weapons[w]) || null; }
     openWeaponCrate(id) {
       const p = this.player;
+      if (this.mate) id = this.nextWeapon() || id; // cada uno recibe la que le falta
       const def = HF.WEAPONS[id];
       if (p.addWeapon(id)) {
         p.switchTo(id);
@@ -897,6 +958,8 @@
     }
     onWaveComplete(n, prep) {
       const p = this.player;
+      if (!HF.Coop.client) HF.Coop.emit('done', n, prep ? 1 : 0);
+      HF.Coop.onWaveDone();
       const bonus = 150 * n;
       this.run.score += bonus;
       const coins = p.addCoins(5 + n * 2);
@@ -912,7 +975,7 @@
       if (prep) HF.Audio.playMusic('menu');
       if (this.run.coinsEarned >= 1000) this.unlock('rich');
       if (n % 10 === 0) this.evacuate();
-      else HF.Story.maybeDropLog();
+      else if (!HF.Coop.client) HF.Story.maybeDropLog();
     }
 
     onLevelUp() {
@@ -955,7 +1018,9 @@
       HF.Audio.play('hurt');
       this.particles.burst(this.player.x, this.player.y, 8, { type: 'dot', speed: [60, 200], life: [0.3, 0.5], size: [2, 3], color: '#c01818' });
     }
-    onPlayerDeath() {
+    /** final: han caído los dos (en cooperativo, caer solo no acaba la partida). */
+    onPlayerDeath(final) {
+      if (!final && HF.Coop.fall()) return;
       const p = this.player;
       this.state = 'dying';
       this.deathT = 1.8;
@@ -971,10 +1036,11 @@
     /* ---------------- tienda ---------------- */
     nearTerminal() {
       const p = this.player, t = this.map.terminal;
-      return this.waves.state === 'intermission' && this.waves.prep && U.dist(p.x, p.y, t.x, t.y) < 95;
+      return p.alive && this.waves.state === 'intermission' && this.waves.prep && U.dist(p.x, p.y, t.x, t.y) < 95;
     }
-    openShop() {
+    openShop(remote) {
       this.state = 'shop';
+      if (!remote) HF.Coop.emit('shop'); // la terminal se abre para los dos
       if (document.pointerLockElement) document.exitPointerLock();
       this.ui.showShop();
       HF.Audio.play('ui');
@@ -1021,7 +1087,7 @@
       const cores = Math.max(0, coresFor(r.score, wave, r.bosses) - coresFor(b.score, b.wave, b.bosses))
         + Math.max(0, coinCores(this.player ? this.player.coins : 0) - coinCores(b.coins || 0));
       d.cores += cores;
-      if (d.checkpoint) d.checkpoint.recorded = true;
+      if (d.checkpoint && !this.mate) d.checkpoint.recorded = true;
       d.best.score = Math.max(d.best.score, r.score);
       d.best.wave = Math.max(d.best.wave, wave);
       d.best.level = Math.max(d.best.level, this.player ? this.player.level : 0);
@@ -1050,8 +1116,8 @@
     gameOver() {
       HF.Story.clearRadio();
       const data = this.recordRun(true);
-      data.lostCheckpoint = !!this.checkpoint;
-      this.clearCheckpoint();
+      data.lostCheckpoint = !!this.checkpoint && !this.mate;
+      if (!this.mate) this.clearCheckpoint();
       this.state = 'gameover';
       this.ui.showGameOver(data);
     }
@@ -1104,9 +1170,11 @@
       HF.Powers.renderTurrets(lc, this);
       this.enemies.forEach((e) => { if (e.alive && inView(e.x, e.y)) e.render(lc, this); });
       if (this.boss) this.boss.render(lc, this);
+      if (this.mate) this.mate.render(lc);
       if (this.player) this.player.render(lc);
       this.projectiles.forEach((pr) => { if (inView(pr.x, pr.y, 20)) pr.render(lc); });
       this.particles.render(lc, v, 0);
+      if (this.mate) HF.Coop.render(lc);
 
       if (this.quality !== 'low') this.renderLighting(v);
 
@@ -1117,6 +1185,7 @@
       this.renderScreenFX(lc);
       if (this.player && this.player.jammed) HF.Pools.renderScreenNoise(lc, this);
       HF.Danger.render(lc, this);
+      if (this.mate && this.state === 'playing') HF.Coop.renderEdge(lc);
       if (HF.Touch.on) HF.Touch.render(lc, this);
 
       // presentación: escalado entero con vecino más cercano
@@ -1392,6 +1461,7 @@
       } else if (this.state === 'menu') {
         L(this.cam.x, this.cam.y, 420, 0.55);
       }
+      if (this.mate) L(this.mate.x, this.mate.y, 170, 0.95);
       this.particles.lights.forEach((l) => L(l.x, l.y, l.r, l.a * (l.life / l.max)));
       this.projectiles.forEach((pr) => {
         if (pr.type === 'plasma' || pr.type === 'rocket' || pr.owner === 'enemy') L(pr.x, pr.y, pr.owner === 'enemy' ? 40 : 60, 0.6);

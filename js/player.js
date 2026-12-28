@@ -157,7 +157,7 @@
       }
       if (map.inToxic(this.x, this.y)) speed *= map.poolKind.slow;
       this.latched = 0;
-      g.enemies.forEach((e) => { if (e.alive && e.state === 'latched') this.latched++; });
+      g.enemies.forEach((e) => { if (e.alive && e.state === 'latched' && (!g.mate || e.tgt === this)) this.latched++; });
       if (this.latched) {
         speed *= 1 - this.latched * 0.1;
         this.latchHint = (this.latchHint || 0) - dt;
@@ -273,8 +273,9 @@
     /** El dash arranca a los Parásitos enganchados y los lanza hacia atrás. */
     shakeOff(da) {
       const g = this.game;
+      if (HF.Coop.client) { this.latched = 0; HF.Coop.emit('shake', da); return; }
       g.enemies.forEach((e) => {
-        if (!e.alive || e.state !== 'latched') return;
+        if (!e.alive || e.state !== 'latched' || (g.mate && e.tgt !== this)) return;
         const a = da + Math.PI + U.rand(-0.9, 0.9);
         e.setState('hurt', 0.6);
         e.atkT = 1;
@@ -312,9 +313,8 @@
             const f = 1 - d / (R + e.r);
             g.damageEnemy(e, 45 * this.dmgTotal * (0.5 + f * 0.5), { kx: Math.cos(a) * 900 * f, ky: Math.sin(a) * 900 * f, stagger: true, x: e.x, y: e.y });
           });
-          g.forEachEnemyProjectile((pr) => {
-            if (U.dist2(pr.x, pr.y, this.x, this.y) < R * R) g.projectiles.release(pr);
-          });
+          g.clearShots(this.x, this.y, R);
+          HF.Coop.emit('fx', 'shockwave', Math.round(this.x), Math.round(this.y));
           break;
         }
         case 'shield': HF.Audio.play('shield'); break;
@@ -365,11 +365,7 @@
       this.revives--;
       this.hp = Math.round(this.maxHp * 0.4);
       this.power.invul = Math.max(this.power.invul, 2);
-      g.forEachEnemyInRadius(this.x, this.y, 220, (e) => {
-        const a = U.angleTo(this.x, this.y, e.x, e.y);
-        if (e.state === 'latched') e.setState('hurt', 0.6);
-        e.kx += Math.cos(a) * 700 / (e.mass || 1); e.ky += Math.sin(a) * 700 / (e.mass || 1);
-      });
+      g.shove(this.x, this.y);
       HF.FX.shockwave(this.x, this.y, 220);
       HF.FX.levelUp(this);
       HF.Audio.play('levelup');

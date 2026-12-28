@@ -45,12 +45,12 @@
       id: 'squad', name: 'EL PELOTÓN', hp: 6200, speed: 76, r: 42, dmg: 26, blood: '#c03020', color: '255,150,80', family: 'crimson',
       keep: 230, summon: ['stalker', 2], corpse: true,
       patterns(g, T, ph, toP) {
-        const p = g.player;
+        const p = g.target(this);
         if (T.d <= 0 && ph >= 3) { // FUEGO CRUZADO: los cinco fusiles giran a la vez
           T.d = ph >= 4 ? 8 : 10;
           this.stream({ arms: 5, a: toP + 0.6, spin: U.chance(0.5) ? 0.55 : -0.55, every: 0.17, time: 2.6, speed: 230, color: '#ffd070' });
           this.root(2.7);
-          g.ui.toast('¡FUEGO CRUZADO!', 'power');
+          g.announce('¡FUEGO CRUZADO!');
           return;
         }
         if (T.a <= 0) { // ráfaga de fusil dirigida
@@ -70,7 +70,7 @@
           const gap = Math.random() * U.TAU;
           this.cage(g, { gap, hex: '#ffb060' });
           if (ph >= 4) this.cage(g, { gap: gap + 1.6, delay: 2.3, hex: '#ffb060' });
-          g.ui.toast('¡CERRAD FILAS! Busca el hueco', 'power');
+          g.announce('¡CERRAD FILAS! Busca el hueco');
         }
         if (ph >= 3 && T.e <= 0) { T.e = 13; g.summon(this, 'stalker', 2 + this.tier); }
       },

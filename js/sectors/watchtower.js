@@ -40,11 +40,11 @@
       id: 'sentinel', name: 'EL CENTINELA', hp: 6800, speed: 60, r: 44, dmg: 28, blood: '#3a3632', color: '255,200,70', family: 'oil',
       keep: 300, summon: ['mortar', 1], corpse: true,
       patterns(g, T, ph, toP) {
-        const p = g.player;
+        const p = g.target(this);
         if (ph >= 4 && T.f <= 0) { // FUEGO DE SATURACIÓN: solo queda un círculo a salvo
           T.f = 13;
           this.barrage(g, 2.5);
-          g.ui.toast('¡FUEGO DE SATURACIÓN! Corre al círculo verde', 'power');
+          g.announce('¡FUEGO DE SATURACIÓN! Corre al círculo verde');
           return;
         }
         if (T.c <= 0) { // REFLECTOR: rayo que barre la sala
