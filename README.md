@@ -187,6 +187,17 @@ hellfall-survival/
 - **Sonidos o música reales**: coloca los archivos en `assets/audio/` y regístralos en `assets/audio/manifest.js`.
 - **Retocar el arte**: los scripts de `tools/preview/` generan hojas de contacto ampliadas para revisar sprites.
 
+## Trabajar en local y en la nube
+
+GitHub es el punto común: `main` es la versión buena y cada `push` a `main` actualiza la página pública.
+
+- **Al empezar en el ordenador:** `git pull`.
+- **Al terminar:** commit y `git push`. Lo que no se sube no existe para la nube.
+- **En la nube:** Claude Code (web o app) trabaja sobre una copia de GitHub en su propia rama; se revisa y se une a `main`.
+- **Para no chocar:** no edites los mismos archivos en los dos sitios a la vez, sobre todo los de `assets/`, que se generan.
+
+No hay que instalar dependencias: basta con Node para las herramientas. `CLAUDE.md` reúne las normas del proyecto para ambos entornos.
+
 ## Rendimiento
 
 Object pooling para enemigos, proyectiles, objetos y partículas; rejilla espacial para colisiones; el mapa

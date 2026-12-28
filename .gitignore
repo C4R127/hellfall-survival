@@ -1,2 +1,6 @@
 # vistas previas temporales del generador de arte
 tools/preview/out_*.png
+
+# ajustes propios de cada equipo
+.claude/settings.local.json
+.claude/launch.json

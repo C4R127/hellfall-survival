@@ -238,6 +238,8 @@ async function build(names) {
     for (const k of ['sheets', 'images', 'atlases']) Object.assign(out[k], part[k]);
     if (part.font) out.font = part.font;
   }
+  // siempre en orden alfabético: una generación parcial y una completa dejan el mismo archivo
+  for (const k of ['sheets', 'images', 'atlases']) out[k] = Object.fromEntries(Object.keys(out[k]).sort().map((id) => [id, out[k][id]]));
 
   // comprobación: todas las rutas registradas existen
   const paths = [...Object.values(out.sheets), ...Object.values(out.images), ...Object.values(out.atlases)].map((x) => x.path).concat(out.font.fill, out.font.shadow);
