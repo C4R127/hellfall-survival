@@ -14,7 +14,7 @@
 (function (HF) {
   const U = HF.U;
   const $ = (id) => document.getElementById(id);
-  const VERSION = 'coop-1';                       // debe coincidir en los dos: cámbiala si cambian los mensajes
+  const VERSION = 'coop-2';                       // debe coincidir en los dos: cámbiala si cambian los mensajes
   const RULES = { crowd: 1.35, bossHp: 1.5, down: 20, revive: 3, reviveR: 46, cards: 20, shop: 60 };
   const BOSS_ID = 65535;
   const PROJ = ['bullet', 'pellet', 'plasma', 'rocket', 'grenade', 'acid', 'orb', 'rift', 'boss'];
@@ -686,14 +686,15 @@
 
     /* -- mundo -- */
     mark: [function (x, y, type, elite, summoned, t) { if (HF.ENEMIES[type]) { const T = num(t, 0.05, 5, 0.9); this.g.spawnMarkers.push({ x: num(x), y: num(y), type, elite: !!elite, mods: { summoned: !!summoned }, t: T, max: T }); } }, 'guest'],
-    kill: [function (id, self) {
+    kill: [function (id, self, xp) {
+      xp = num(xp, 0, 10000);
       const e = this.rep.get(id);
       this.dead.set(id, this.g.time);
       for (const [k, t] of this.dead) if (this.g.time - t > 5) this.dead.delete(k);
       this.rep.delete(id);
-      if (!e || !e.alive) return;
+      if (!e || !e.alive) { if (!self) this.g.player.gainXp(xp); return; } // murió antes de llegar a verse: la experiencia cuenta igual
       e.alive = false; e.state = 'dead'; e.dying = 0.45;
-      this.g.onEnemyKilled(e, self ? { selfDestruct: true } : {});
+      this.g.onEnemyKilled(e, self ? { selfDestruct: true } : { xp });
     }, 'guest'],
     wave: [function (n, isBoss, total, barrels) {
       const g = this.g, W = g.waves;

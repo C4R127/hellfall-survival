@@ -839,7 +839,9 @@
 
     onEnemyKilled(e, opts) {
       const P = this.particles, d = e.def, sim = !HF.Coop.client;
-      if (sim) HF.Coop.emit('kill', e.id & 0xffff, opts && opts.selfDestruct ? 1 : 0);
+      // el invitado no sabe si era una criatura invocada: recibe la experiencia ya calculada
+      const xp = opts && opts.xp !== undefined ? opts.xp : d.xp * (e.elite ? 3 : 1) * (e.summoned ? 0.5 : 1);
+      if (sim) HF.Coop.emit('kill', e.id & 0xffff, opts && opts.selfDestruct ? 1 : 0, xp);
       HF.FX.death(e);
       HF.Audio.play('enemyDie', { vol: this.sfxVol(e.x, e.y), pitch: U.rand(0.85, 1.15) });
       if (opts && opts.selfDestruct) return;
@@ -857,7 +859,7 @@
       r.score += pts;
       if (e.elite) HF.Danger.stop(this, 0.06);
       if (e.elite) P.text(e.x, e.y - 20, 'ÉLITE +' + pts, '#ffbe28', 14, 0.9);
-      this.player.gainXp(d.xp * (e.elite ? 3 : 1) * (e.summoned ? 0.5 : 1));
+      this.player.gainXp(xp);
       if (sim && (!e.summoned || Math.random() < 0.4)) this.dropLoot(e);
       this.unlock('first_blood');
     }
