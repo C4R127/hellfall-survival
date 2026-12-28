@@ -39,13 +39,18 @@ HF.BalanceBot.results
 
 ## Resultado (tras los cambios)
 
+> Medido con los 4 sectores del Acto I, antes de que existieran el Acto II, el Baluarte y el Repetidor.
+
 | Perfil | Llega a | Duración |
 | --- | --- | --- |
 | Novato, sin progresión | Oleada ~19 (Fundición) | 12–16 min |
 | Medio, sin progresión | Oleadas 24–33 | 24 min o más |
-| Experto con progresión | Completa los 4 sectores (45 oleadas) | ~60 min |
+| Experto con progresión | Completa los 4 sectores del Acto I (45 oleadas) | ~60 min |
 
 ## Pendiente
+
+Falta medir el Acto II con los mismos perfiles. Hasta ahora el bot solo ha comprobado que sus sectores y jefes funcionan, no que su
+dificultad sea la adecuada.
 
 La economía final sigue dejando monedas de sobra en partidas muy largas. Además, conviene validar estas cifras jugando
 de verdad: el bot es mejor esquivando que una persona.

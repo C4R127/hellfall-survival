@@ -135,6 +135,7 @@ node tools/build-assets.js world ui   # solo algunas secciones: player, enemies,
 - El mundo se dibuja en un canvas lógico (1 unidad = 1 píxel) escalado con vecino más cercano.
 
 La dirección artística y la auditoría están en [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) y el informe de la renovación visual en [docs/VISUAL_REPORT.md](docs/VISUAL_REPORT.md).
+El equilibrado y el bot que lo mide se explican en [docs/BALANCE.md](docs/BALANCE.md).
 
 ## Estructura
 
@@ -172,7 +173,7 @@ hellfall-survival/
 │   └── main.js         arranque
 ├── assets/     sprites/, tilesets/, ui/, audio/, fonts/ (licencia OFL), manifest.json, manifest.js (generados)
 ├── tools/      build-assets.js + check-sectors.js + lib/ (PNG, rasterizador) + art/ (modelos) + preview/ + sim/
-└── docs/       ART_DIRECTION.md, VISUAL_REPORT.md
+└── docs/       ART_DIRECTION.md, VISUAL_REPORT.md, BALANCE.md
 ```
 
 ### Ampliar el juego

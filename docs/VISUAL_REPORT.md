@@ -58,7 +58,7 @@ El manifiesto se valida al generarlo: si una ruta registrada no existe en disco,
 - **Animaciones omitidas a propósito**: no hay pose específica de "usar habilidad" (las habilidades se comunican con efectos) ni animación de aturdimiento del Coloso, porque esa mecánica no existe.
 - **Tipografías CSS**: incluidas en `assets/fonts/`, con `monospace` de respaldo. El texto del canvas usa la fuente bitmap propia, que es local.
 - **FPS reales**: no se midieron con GPU, porque el panel de pruebas estaba oculto y el navegador pausa `requestAnimationFrame`; las cifras son de tiempo de CPU por frame.
-- **`file://`**: no se probó en este entorno. El juego no lee píxeles de las imágenes (sin `getImageData` sobre assets) y el manifiesto se carga como `.js`, así que debería funcionar.
+- **`file://`**: no se probó en esta etapa; se comprobó después (ver «Revisión posterior»).
 
 ## Segunda etapa: infierno industrial
 
@@ -78,4 +78,9 @@ Las cifras de arriba describen la primera etapa. En esta se rehicieron suelos, m
 - **Pruebas**: `node tools/check-sectors.js` en los 8 sectores; capturas de mapas, ataques de los jefes nuevos, menús en 1280 × 720 y 844 × 390, archivo, escenas y reanudación; 36 partidas del bot hasta la oleada 11 sin errores ni oleadas atascadas; con las criaturas nuevas, otras 17 y una de 46 oleadas que recorre todo el acto.
 - **Error corregido**: en los pasos de una casilla las criaturas grandes no cabían y la oleada no terminaba nunca. Se ensancharon (Umbral), se cerraron (Brecha), y una criatura que no logra avanzar sale ahora por otra rejilla. El Baluarte era invencible si se le disparaba siempre de frente: ahora el castigo continuado le rompe la guardia.
 - **Rendimiento** (CPU por `render()`, mediana): 2,1–3,4 ms en los sectores anteriores (2,7–4,2 ms antes de esta etapa) y 2,6–4,0 ms en los nuevos.
-- **Sin probar**: un teléfono real y la apertura directa con `file://`.
+- **Sin probar**: un teléfono real.
+
+## Revisión posterior
+
+- **Apertura directa con `file://`**: probada en Chromium (Linux). El juego carga todas las imágenes, llega al menú y se juega sin errores en la consola. Falta probarla en otros navegadores.
+- **Error corregido**: en los botones de dash, granada y habilidad, el marco recortaba los textos y la tecla se cortaba a cuatro letras («ESPA»). La tecla va ahora en una pestaña sobre el botón y el nombre, sobre el marco. Comprobado de 900 × 560 a 1920 × 1080, con distintos tamaños de interfaz, teclas de nombre largo y vista táctil emulada.
