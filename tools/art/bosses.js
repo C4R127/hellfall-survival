@@ -6,11 +6,12 @@
  */
 const { P, xform } = require('../lib/model');
 const C = require('./palette');
+const { horns, teeth, spikes } = require('./enemies');
 
 const TAU = Math.PI * 2;
 const sin = Math.sin, cos = Math.cos;
 
-const RAGE_FLESH = ['#180606', '#300a0a', '#4c1010', '#6e1814', '#94241a', '#c03a22'];
+const RAGE_FLESH = ['#1e0404', '#440806', '#74100a', '#a81e10', '#d8381c', '#ff7a40'];
 
 function carcelero(anim, f, rage) {
   const flesh = rage ? RAGE_FLESH : C.rust;
@@ -60,6 +61,13 @@ function carcelero(anim, f, rage) {
     P.box({ x: 30 + lean, y: -3, hx: 1.6, hy: 0.7, z: zc(23), h: 0.6, emit: C.eRed, emitIdx: collapse > 0.5 ? 0 : 3 }),
     P.box({ x: 30 + lean, y: 3, hx: 1.6, hy: 0.7, z: zc(23), h: 0.6, emit: C.eRed, emitIdx: collapse > 0.5 ? 0 : 3 }),
   );
+  // cornamenta de toro, colmillos y hombros de carne viva
+  prims.push(
+    ...horns(20 + lean, 7, zc(20), 15, 3.8, { fwd: 1, out: 0.7, up: 6 }),
+    ...teeth(31 + lean, 5, zc(18), 6, 4, 1.1),
+    ...spikes([-26, -19, -11].map((x) => x + lean), zc(27), 6, 2.4),
+    ...[1, -1].map((s) => P.ell({ x: 3 + lean, y: s * 21, z: zc(18), rx: 12, ry: 10, rz: 11 * zk, ramp: flesh, bias: rage ? 0 : 1, group: 'delt' + s })),
+  );
   // brazo derecho masivo con antebrazo-escudo
   const sw = anim === 'move' ? sin(ph) * 4 : 0;
   const rx = 26 + armR + sw, ry = 28;
@@ -101,7 +109,7 @@ function nucleo(anim, f, rage) {
       const na = a + sin(f * 1.3 + i + k) * 0.35;
       const len = 7 - k * 0.8;
       const nx = x + cos(na) * len * (1 - collapse * 0.5), ny = y + sin(na) * len * (1 - collapse * 0.5);
-      prims.push(P.cap({ x0: x, y0: y, z0: z, x1: nx, y1: ny, z1: z - 1.5, r0: 3.4 - k * 0.7, r1: 2.8 - k * 0.7, ramp: C.void, group: 'ten' + i + k }));
+      prims.push(P.cap({ x0: x, y0: y, z0: z, x1: nx, y1: ny, z1: z - 1.5, r0: 3.4 - k * 0.7, r1: 2.8 - k * 0.7, ramp: C.flesh, group: 'ten' + i + k }));
       x = nx; y = ny; a = na; z -= 1.5;
     }
     prims.push(P.ell({ x, y, z: z + 1, rx: 1.6, emit: tip, emitIdx: collapse > 0.6 ? 0 : 3 }));
@@ -121,9 +129,15 @@ function nucleo(anim, f, rage) {
       const aa = a + (k / 4) * 0.95;
       pts.push([cos(aa) * (R - 5), sin(aa) * (R - 5)]);
     }
-    prims.push(P.plate({ pts: pts.map(([x, y]) => [x * (1 + collapse * 0.8) + tilt, y * (1 + collapse * 0.8)]), z: 16 - collapse * 10, h: 4, bevel: 1.5, ramp: C.void, group: 'shell' + i, spec: true }));
+    prims.push(P.plate({ pts: pts.map(([x, y]) => [x * (1 + collapse * 0.8) + tilt, y * (1 + collapse * 0.8)]), z: 16 - collapse * 10, h: 4, bevel: 1.5, ramp: C.rust, group: 'shell' + i, spec: true }));
   }
   prims.push(P.ell({ x: tilt, y: 0, z: 20, rx: (5 + flare) * (1 - collapse), rz: 2, emit: C.eWhite }));
+  // corona de colmillos y ojo central
+  for (let i = 0; i < 10; i++) {
+    const a = i * (TAU / 10) + rot;
+    prims.push(P.cap({ x0: cos(a) * (R + 1) + tilt, y0: sin(a) * (R + 1), z0: 19 - collapse * 14, x1: cos(a) * (R - 7) + tilt, y1: sin(a) * (R - 7), z1: 22 - collapse * 14, r0: 2, r1: 0.4, ramp: C.bone, group: 'fang' + i }));
+  }
+  if (collapse < 0.5) prims.push(P.ell({ x: tilt + 1.5, y: 0, z: 21.6, rx: 1.4, ry: 3.6, rz: 1, ramp: C.void, bias: -4, group: 'pupil' }));
   // núcleos secundarios
   for (let i = 0; i < 3; i++) {
     const a = -rot * 1.6 + i * (TAU / 3);
@@ -187,6 +201,12 @@ function forja(anim, f, rage) {
     P.ell({ x: 22 + lean, y: 0, z: zc(16), rx: 7, ry: 8, rz: 7, ramp: C.jailIron, group: 'head', spec: true }),
     P.box({ x: 27 + lean, y: 0, hx: 1, hy: 4, z: zc(22), h: 0.6, emit: seam, emitIdx: cool > 0.5 ? 0 : 3 }),
   );
+  // cuernos de hierro al rojo
+  prims.push(
+    ...horns(19 + lean, 6, zc(22), 13, 3.4, { fwd: 0.9, out: 0.8, up: 5, ramp: C.jailIron }),
+    ...[1, -1].map((s) => P.ell({ x: 2 + lean, y: s * 21, z: zc(18), rx: 11, ry: 9.5, rz: 11 * zk, ramp: C.char, bias: 1, group: 'delt' + s })),
+    ...teeth(28 + lean, 5, zc(20), 6, 3, 0.9),
+  );
   // brazo derecho: martillo gigante
   const sw = anim === 'move' ? Math.sin(ph) * 3 : 0;
   const hx = hamX + sw, hy = 30;
@@ -234,6 +254,16 @@ function arconte(anim, f, rage) {
     P.ell({ x: 17, y: 0, z: z0 + 10 - collapse * 14, rx: 2.4 + flare * 0.4, ry: 3, rz: 1.5, emit: eye, emitIdx: collapse > 0.6 ? 0 : undefined }),
     // núcleo del pecho
     P.ell({ x: 2, y: 0, z: z0 + 6 - collapse * 12, rx: 3.5 + flare * 0.5, rz: 2, emit: C.eViolet, emitIdx: collapse > 0.7 ? 0 : undefined }),
+  );
+  // cráneo del arconte con corona de astas
+  const hz = -collapse * 14;
+  prims.push(
+    P.ell({ x: 16, y: 0, z: z0 + 5 + hz, rx: 7, ry: 6, rz: 5.4, ramp: C.bone, group: 'skull' }),
+    P.ell({ x: 22, y: 0, z: z0 + 4 + hz, rx: 3.6, ry: 3.6, rz: 4, ramp: C.bone, bias: -1, group: 'jaw' }),
+    ...teeth(24.5, 2.8, z0 + 7 + hz, 5, 2.4, 0.8),
+    ...horns(11, 5, z0 + 9 + hz, 14, 2.4, { fwd: -0.8, out: 0.6 }),
+    ...horns(14, 4.5, z0 + 9.5 + hz, 9, 1.9, { fwd: 1, out: 0.7 }),
+    ...[1, -1].map((s) => P.ell({ x: 19, y: s * 2.8, z: z0 + 10 + hz, rx: 1.6, emit: eye, emitIdx: collapse > 0.6 ? 0 : 3 })),
   );
   // manos con orbes
   for (const s of [1, -1]) {

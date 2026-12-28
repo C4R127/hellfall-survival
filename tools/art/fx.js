@@ -313,25 +313,31 @@ EFFECTS.portalViolet = portal(C.eViolet);
 
 /* ===================== MANCHAS Y SOMBRAS ===================== */
 const BLOOD = {
-  crimson: ['#2a0608', '#4a0c0e', '#6a1414'],
-  violet: ['#1e0a2a', '#36124a', '#4e1e6a'],
-  green: ['#122a08', '#1e4a0e', '#2e6a16'],
-  ash: ['#1a0e08', '#2e1a0e', '#4a2a12'],
-  energy: ['#1a0a3a', '#2e145a', '#46207e'],
-  rust: ['#24090a', '#3e100e', '#5a1a12'],
-  oil: ['#060608', '#0c0c10', '#16161c'],
-  frost: ['#0e2a3a', '#1a4a6a', '#2a6a9a'],
+  crimson: ['#3a0505', '#680c08', '#96180e', '#d04028'],
+  violet: ['#260a30', '#461458', '#6c2486', '#b05ac8'],
+  green: ['#16300a', '#285410', '#407e18', '#84c83a'],
+  ash: ['#1e0c06', '#3e1c0c', '#683014', '#e07a28'],
+  energy: ['#1e0a44', '#381672', '#5828a4', '#a670f0'],
+  rust: ['#320806', '#5a120a', '#842010', '#c04a28'],
+  oil: ['#060606', '#0e0d0c', '#1a1816', '#3a3632'],
+  frost: ['#0e2c3c', '#1a4e6c', '#2c74a0', '#86ccee'],
 };
+const SPLAT = 44;
+/** Charco con salpicaduras radiales y brillo húmedo. */
 function splat(shades, seed) {
-  const im = new Img(24, 24);
-  const r = rng(seed);
-  im.disc(12, 12, 5 + r() * 2, shades[1]);
-  for (let i = 0; i < 9; i++) {
-    const a = r() * TAU, d = 3 + r() * 8;
-    im.disc(12 + Math.cos(a) * d, 12 + Math.sin(a) * d, 0.8 + r() * 2.2, shades[i % 3 === 0 ? 0 : 1]);
+  const im = new Img(SPLAT, SPLAT), r = rng(seed), c = SPLAT / 2;
+  const R = 5 + r() * 5, dir = r() * TAU;
+  const blobs = [[c, c, R]];
+  for (let i = 0; i < 7; i++) { const a = r() * TAU, d = R * (0.5 + r() * 0.7); blobs.push([c + Math.cos(a) * d, c + Math.sin(a) * d, R * (0.25 + r() * 0.4)]); }
+  for (const [x, y, q] of blobs) im.disc(x, y, q + 1, shades[0]);
+  for (const [x, y, q] of blobs) im.disc(x, y, q, shades[1]);
+  for (const [x, y, q] of blobs) if (q > 2.4) im.disc(x + 0.5, y + 0.5, q - 2, shades[2]);
+  for (let i = 0; i < 16; i++) {
+    const a = r() < 0.6 ? dir + (r() - 0.5) * 1.2 : r() * TAU, d = R + 2 + r() * (c - R - 4), q = 0.6 + r() * 1.5;
+    im.disc(c + Math.cos(a) * d, c + Math.sin(a) * d, q, shades[1]);
+    if (r() < 0.5) im.line(c + Math.cos(a) * d * 0.7, c + Math.sin(a) * d * 0.7, c + Math.cos(a) * d, c + Math.sin(a) * d, shades[1]);
   }
-  im.disc(11, 11, 2.4, shades[2]);
-  for (let i = 0; i < 6; i++) { const a = r() * TAU, d = 9 + r() * 3; im.set(12 + Math.cos(a) * d, 12 + Math.sin(a) * d, shades[1]); }
+  for (let i = 0; i < 4; i++) im.rect(c - R * 0.6 + r() * R, c - R * 0.6 + r() * R * 0.6, 2, 1, shades[3]);
   return im;
 }
 function scorch(seed) {
@@ -450,4 +456,4 @@ const PICKUPS = {
   ] },
 };
 
-module.exports = { PROJ, MUZZLE, EFFECTS, BLOOD, splat, scorch, shadow, PICKUPS, directional, render };
+module.exports = { PROJ, MUZZLE, EFFECTS, BLOOD, SPLAT, splat, scorch, shadow, PICKUPS, directional, render };

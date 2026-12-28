@@ -6,9 +6,9 @@ const M=JSON.parse(fs.readFileSync('assets/manifest.json'));
 const out=new Img(640,560); out.rect(0,0,640,560,'#3a3f47');
 let x=4,y=4,rowH=0;
 function put(im){ if(x+im.w>636){x=4;y+=rowH+4;rowH=0;} out.blit(im,x,y); x+=im.w+4; rowH=Math.max(rowH,im.h); }
-put(load(M.atlases.floors.path)); for (const s of ['steel','lab','concrete']) put(load(M.atlases['walls_'+s].path));
+
 for (const k in M.images) if (k.startsWith('prop_')||k.startsWith('pickup')) put(load(M.images[k].path));
-for (const k in M.sheets) if (k.startsWith('pickup_')) put(load(M.sheets[k].path));
+put(load(M.images.k7_face.path));put(load(M.images.decal_crimson.path));put(load(M.images.decal_green.path));
 for (const k in M.images) if (k.startsWith('icon_')) put(load(M.images[k].path));
 for (const k in M.images) if (k.startsWith('weapon_')||k==='logo'||k.startsWith('ui_')) put(load(M.images[k].path));
 out.scaled(2).save('tools/preview/out_misc.png');

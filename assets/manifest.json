@@ -1,6 +1,5 @@
 {
  "version": 2,
- "generated": "2026-10-31",
  "sheets": {
   "player_legs": {
    "path": "assets/sprites/player/legs.png",
@@ -272,8 +271,8 @@
   },
   "enemy_crawler": {
    "path": "assets/sprites/enemies/wanderer/wanderer.png",
-   "fw": 32,
-   "fh": 32,
+   "fw": 38,
+   "fh": 38,
    "dirs": 8,
    "anims": {
     "idle": {
@@ -316,8 +315,8 @@
   },
   "enemy_crawler_elite": {
    "path": "assets/sprites/enemies/wanderer/wanderer_elite.png",
-   "fw": 40,
-   "fh": 40,
+   "fw": 48,
+   "fh": 48,
    "dirs": 8,
    "anims": {
     "idle": {
@@ -354,182 +353,6 @@
      "row": 12,
      "frames": 6,
      "fps": 14,
-     "loop": false
-    }
-   }
-  },
-  "enemy_stalker": {
-   "path": "assets/sprites/enemies/stalker/stalker.png",
-   "fw": 34,
-   "fh": 34,
-   "dirs": 8,
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 2,
-     "fps": 3,
-     "loop": true
-    },
-    "move": {
-     "row": 2,
-     "frames": 6,
-     "fps": 16,
-     "loop": true
-    },
-    "windup": {
-     "row": 8,
-     "frames": 2,
-     "fps": 10,
-     "loop": false
-    },
-    "attack": {
-     "row": 10,
-     "frames": 2,
-     "fps": 14,
-     "loop": false
-    },
-    "hurt": {
-     "row": 12,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "death": {
-     "row": 13,
-     "frames": 6,
-     "fps": 14,
-     "loop": false
-    }
-   }
-  },
-  "enemy_stalker_elite": {
-   "path": "assets/sprites/enemies/stalker/stalker_elite.png",
-   "fw": 44,
-   "fh": 44,
-   "dirs": 8,
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 2,
-     "fps": 3,
-     "loop": true
-    },
-    "move": {
-     "row": 2,
-     "frames": 6,
-     "fps": 16,
-     "loop": true
-    },
-    "windup": {
-     "row": 8,
-     "frames": 2,
-     "fps": 10,
-     "loop": false
-    },
-    "attack": {
-     "row": 10,
-     "frames": 2,
-     "fps": 14,
-     "loop": false
-    },
-    "hurt": {
-     "row": 12,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "death": {
-     "row": 13,
-     "frames": 6,
-     "fps": 14,
-     "loop": false
-    }
-   }
-  },
-  "enemy_brute": {
-   "path": "assets/sprites/enemies/colossus/colossus.png",
-   "fw": 56,
-   "fh": 56,
-   "dirs": 8,
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 2,
-     "fps": 2,
-     "loop": true
-    },
-    "move": {
-     "row": 2,
-     "frames": 4,
-     "fps": 6,
-     "loop": true
-    },
-    "windup": {
-     "row": 6,
-     "frames": 3,
-     "fps": 5,
-     "loop": false
-    },
-    "attack": {
-     "row": 9,
-     "frames": 3,
-     "fps": 12,
-     "loop": false
-    },
-    "hurt": {
-     "row": 12,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "death": {
-     "row": 13,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    }
-   }
-  },
-  "enemy_brute_elite": {
-   "path": "assets/sprites/enemies/colossus/colossus_elite.png",
-   "fw": 70,
-   "fh": 70,
-   "dirs": 8,
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 2,
-     "fps": 2,
-     "loop": true
-    },
-    "move": {
-     "row": 2,
-     "frames": 4,
-     "fps": 6,
-     "loop": true
-    },
-    "windup": {
-     "row": 6,
-     "frames": 3,
-     "fps": 5,
-     "loop": false
-    },
-    "attack": {
-     "row": 9,
-     "frames": 3,
-     "fps": 12,
-     "loop": false
-    },
-    "hurt": {
-     "row": 12,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "death": {
-     "row": 13,
-     "frames": 6,
-     "fps": 10,
      "loop": false
     }
    }
@@ -622,182 +445,6 @@
     }
    }
   },
-  "enemy_bloater": {
-   "path": "assets/sprites/enemies/incinerator/incinerator.png",
-   "fw": 34,
-   "fh": 34,
-   "dirs": 8,
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 2,
-     "fps": 3,
-     "loop": true
-    },
-    "move": {
-     "row": 2,
-     "frames": 4,
-     "fps": 8,
-     "loop": true
-    },
-    "windup": {
-     "row": 6,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "attack": {
-     "row": 10,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "hurt": {
-     "row": 11,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "death": {
-     "row": 12,
-     "frames": 4,
-     "fps": 14,
-     "loop": false
-    }
-   }
-  },
-  "enemy_bloater_elite": {
-   "path": "assets/sprites/enemies/incinerator/incinerator_elite.png",
-   "fw": 44,
-   "fh": 44,
-   "dirs": 8,
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 2,
-     "fps": 3,
-     "loop": true
-    },
-    "move": {
-     "row": 2,
-     "frames": 4,
-     "fps": 8,
-     "loop": true
-    },
-    "windup": {
-     "row": 6,
-     "frames": 4,
-     "fps": 10,
-     "loop": false
-    },
-    "attack": {
-     "row": 10,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "hurt": {
-     "row": 11,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "death": {
-     "row": 12,
-     "frames": 4,
-     "fps": 14,
-     "loop": false
-    }
-   }
-  },
-  "enemy_warlock": {
-   "path": "assets/sprites/enemies/guardian/guardian.png",
-   "fw": 44,
-   "fh": 44,
-   "dirs": 8,
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 2,
-     "fps": 3,
-     "loop": true
-    },
-    "move": {
-     "row": 2,
-     "frames": 4,
-     "fps": 6,
-     "loop": true
-    },
-    "windup": {
-     "row": 6,
-     "frames": 3,
-     "fps": 6,
-     "loop": false
-    },
-    "attack": {
-     "row": 9,
-     "frames": 3,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 12,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "death": {
-     "row": 13,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    }
-   }
-  },
-  "enemy_warlock_elite": {
-   "path": "assets/sprites/enemies/guardian/guardian_elite.png",
-   "fw": 56,
-   "fh": 56,
-   "dirs": 8,
-   "anims": {
-    "idle": {
-     "row": 0,
-     "frames": 2,
-     "fps": 3,
-     "loop": true
-    },
-    "move": {
-     "row": 2,
-     "frames": 4,
-     "fps": 6,
-     "loop": true
-    },
-    "windup": {
-     "row": 6,
-     "frames": 3,
-     "fps": 6,
-     "loop": false
-    },
-    "attack": {
-     "row": 9,
-     "frames": 3,
-     "fps": 10,
-     "loop": false
-    },
-    "hurt": {
-     "row": 12,
-     "frames": 1,
-     "fps": 1,
-     "loop": false
-    },
-    "death": {
-     "row": 13,
-     "frames": 6,
-     "fps": 10,
-     "loop": false
-    }
-   }
-  },
   "enemy_phantom": {
    "path": "assets/sprites/enemies/phantom/phantom.png",
    "fw": 36,
@@ -886,10 +533,186 @@
     }
    }
   },
+  "enemy_stalker": {
+   "path": "assets/sprites/enemies/stalker/stalker.png",
+   "fw": 36,
+   "fh": 36,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 3,
+     "loop": true
+    },
+    "move": {
+     "row": 2,
+     "frames": 6,
+     "fps": 16,
+     "loop": true
+    },
+    "windup": {
+     "row": 8,
+     "frames": 2,
+     "fps": 10,
+     "loop": false
+    },
+    "attack": {
+     "row": 10,
+     "frames": 2,
+     "fps": 14,
+     "loop": false
+    },
+    "hurt": {
+     "row": 12,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "death": {
+     "row": 13,
+     "frames": 6,
+     "fps": 14,
+     "loop": false
+    }
+   }
+  },
+  "enemy_stalker_elite": {
+   "path": "assets/sprites/enemies/stalker/stalker_elite.png",
+   "fw": 46,
+   "fh": 46,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 3,
+     "loop": true
+    },
+    "move": {
+     "row": 2,
+     "frames": 6,
+     "fps": 16,
+     "loop": true
+    },
+    "windup": {
+     "row": 8,
+     "frames": 2,
+     "fps": 10,
+     "loop": false
+    },
+    "attack": {
+     "row": 10,
+     "frames": 2,
+     "fps": 14,
+     "loop": false
+    },
+    "hurt": {
+     "row": 12,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "death": {
+     "row": 13,
+     "frames": 6,
+     "fps": 14,
+     "loop": false
+    }
+   }
+  },
+  "enemy_bloater": {
+   "path": "assets/sprites/enemies/incinerator/incinerator.png",
+   "fw": 38,
+   "fh": 38,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 3,
+     "loop": true
+    },
+    "move": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8,
+     "loop": true
+    },
+    "windup": {
+     "row": 6,
+     "frames": 4,
+     "fps": 10,
+     "loop": false
+    },
+    "attack": {
+     "row": 10,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "hurt": {
+     "row": 11,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "death": {
+     "row": 12,
+     "frames": 4,
+     "fps": 14,
+     "loop": false
+    }
+   }
+  },
+  "enemy_bloater_elite": {
+   "path": "assets/sprites/enemies/incinerator/incinerator_elite.png",
+   "fw": 48,
+   "fh": 48,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 3,
+     "loop": true
+    },
+    "move": {
+     "row": 2,
+     "frames": 4,
+     "fps": 8,
+     "loop": true
+    },
+    "windup": {
+     "row": 6,
+     "frames": 4,
+     "fps": 10,
+     "loop": false
+    },
+    "attack": {
+     "row": 10,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "hurt": {
+     "row": 11,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "death": {
+     "row": 12,
+     "frames": 4,
+     "fps": 14,
+     "loop": false
+    }
+   }
+  },
   "enemy_mortar": {
    "path": "assets/sprites/enemies/mortar/mortar.png",
-   "fw": 40,
-   "fh": 40,
+   "fw": 42,
+   "fh": 42,
    "dirs": 8,
    "anims": {
     "idle": {
@@ -932,8 +755,8 @@
   },
   "enemy_mortar_elite": {
    "path": "assets/sprites/enemies/mortar/mortar_elite.png",
-   "fw": 50,
-   "fh": 50,
+   "fw": 54,
+   "fh": 54,
    "dirs": 8,
    "anims": {
     "idle": {
@@ -968,6 +791,182 @@
     },
     "death": {
      "row": 12,
+     "frames": 6,
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "enemy_brute": {
+   "path": "assets/sprites/enemies/colossus/colossus.png",
+   "fw": 60,
+   "fh": 60,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 2,
+     "loop": true
+    },
+    "move": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6,
+     "loop": true
+    },
+    "windup": {
+     "row": 6,
+     "frames": 3,
+     "fps": 5,
+     "loop": false
+    },
+    "attack": {
+     "row": 9,
+     "frames": 3,
+     "fps": 12,
+     "loop": false
+    },
+    "hurt": {
+     "row": 12,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "death": {
+     "row": 13,
+     "frames": 6,
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "enemy_brute_elite": {
+   "path": "assets/sprites/enemies/colossus/colossus_elite.png",
+   "fw": 76,
+   "fh": 76,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 2,
+     "loop": true
+    },
+    "move": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6,
+     "loop": true
+    },
+    "windup": {
+     "row": 6,
+     "frames": 3,
+     "fps": 5,
+     "loop": false
+    },
+    "attack": {
+     "row": 9,
+     "frames": 3,
+     "fps": 12,
+     "loop": false
+    },
+    "hurt": {
+     "row": 12,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "death": {
+     "row": 13,
+     "frames": 6,
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "enemy_warlock": {
+   "path": "assets/sprites/enemies/guardian/guardian.png",
+   "fw": 46,
+   "fh": 46,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 3,
+     "loop": true
+    },
+    "move": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6,
+     "loop": true
+    },
+    "windup": {
+     "row": 6,
+     "frames": 3,
+     "fps": 6,
+     "loop": false
+    },
+    "attack": {
+     "row": 9,
+     "frames": 3,
+     "fps": 10,
+     "loop": false
+    },
+    "hurt": {
+     "row": 12,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "death": {
+     "row": 13,
+     "frames": 6,
+     "fps": 10,
+     "loop": false
+    }
+   }
+  },
+  "enemy_warlock_elite": {
+   "path": "assets/sprites/enemies/guardian/guardian_elite.png",
+   "fw": 58,
+   "fh": 58,
+   "dirs": 8,
+   "anims": {
+    "idle": {
+     "row": 0,
+     "frames": 2,
+     "fps": 3,
+     "loop": true
+    },
+    "move": {
+     "row": 2,
+     "frames": 4,
+     "fps": 6,
+     "loop": true
+    },
+    "windup": {
+     "row": 6,
+     "frames": 3,
+     "fps": 6,
+     "loop": false
+    },
+    "attack": {
+     "row": 9,
+     "frames": 3,
+     "fps": 10,
+     "loop": false
+    },
+    "hurt": {
+     "row": 12,
+     "frames": 1,
+     "fps": 1,
+     "loop": false
+    },
+    "death": {
+     "row": 13,
      "frames": 6,
      "fps": 10,
      "loop": false
@@ -2128,74 +2127,74 @@
  "images": {
   "decal_crimson": {
    "path": "assets/sprites/effects/decals/blood_crimson.png",
-   "w": 96,
-   "h": 24,
+   "w": 264,
+   "h": 44,
    "meta": {
-    "variants": 4,
-    "w": 24
+    "variants": 6,
+    "w": 44
    }
   },
   "decal_violet": {
    "path": "assets/sprites/effects/decals/blood_violet.png",
-   "w": 96,
-   "h": 24,
+   "w": 264,
+   "h": 44,
    "meta": {
-    "variants": 4,
-    "w": 24
+    "variants": 6,
+    "w": 44
    }
   },
   "decal_green": {
    "path": "assets/sprites/effects/decals/blood_green.png",
-   "w": 96,
-   "h": 24,
+   "w": 264,
+   "h": 44,
    "meta": {
-    "variants": 4,
-    "w": 24
+    "variants": 6,
+    "w": 44
    }
   },
   "decal_ash": {
    "path": "assets/sprites/effects/decals/blood_ash.png",
-   "w": 96,
-   "h": 24,
+   "w": 264,
+   "h": 44,
    "meta": {
-    "variants": 4,
-    "w": 24
+    "variants": 6,
+    "w": 44
    }
   },
   "decal_energy": {
    "path": "assets/sprites/effects/decals/blood_energy.png",
-   "w": 96,
-   "h": 24,
+   "w": 264,
+   "h": 44,
    "meta": {
-    "variants": 4,
-    "w": 24
+    "variants": 6,
+    "w": 44
    }
   },
   "decal_rust": {
    "path": "assets/sprites/effects/decals/blood_rust.png",
-   "w": 96,
-   "h": 24,
+   "w": 264,
+   "h": 44,
    "meta": {
-    "variants": 4,
-    "w": 24
+    "variants": 6,
+    "w": 44
    }
   },
   "decal_oil": {
    "path": "assets/sprites/effects/decals/blood_oil.png",
-   "w": 96,
-   "h": 24,
+   "w": 264,
+   "h": 44,
    "meta": {
-    "variants": 4,
-    "w": 24
+    "variants": 6,
+    "w": 44
    }
   },
   "decal_frost": {
    "path": "assets/sprites/effects/decals/blood_frost.png",
-   "w": 96,
-   "h": 24,
+   "w": 264,
+   "h": 44,
    "meta": {
-    "variants": 4,
-    "w": 24
+    "variants": 6,
+    "w": 44
    }
   },
   "decal_scorch": {
@@ -2312,13 +2311,13 @@
    "w": 16,
    "h": 16
   },
-  "prop_door_h": {
-   "path": "assets/tilesets/doors/door_h.png",
+  "prop_door_face": {
+   "path": "assets/tilesets/doors/door_face.png",
    "w": 32,
    "h": 32
   },
-  "prop_door_v": {
-   "path": "assets/tilesets/doors/door_v.png",
+  "prop_door_top": {
+   "path": "assets/tilesets/doors/door_top.png",
    "w": 32,
    "h": 32
   },
@@ -2464,6 +2463,11 @@
   },
   "ui_panel_inset": {
    "path": "assets/ui/panels/panel_inset.png",
+   "w": 24,
+   "h": 24
+  },
+  "ui_inset_rare": {
+   "path": "assets/ui/panels/inset_rare.png",
    "w": 24,
    "h": 24
   },
@@ -2907,6 +2911,14 @@
    "w": 84,
    "h": 30
   },
+  "k7_face": {
+   "path": "assets/ui/hud/k7_face.png",
+   "w": 190,
+   "h": 190,
+   "meta": {
+    "w": 38
+   }
+  },
   "logo": {
    "path": "assets/ui/logo/logo.png",
    "w": 248,
@@ -2917,7 +2929,7 @@
   "floors": {
    "path": "assets/tilesets/floors/floors.png",
    "tile": 32,
-   "cols": 8,
+   "variants": 4,
    "names": [
     "metal_a",
     "metal_b",
@@ -2959,37 +2971,57 @@
    "path": "assets/tilesets/walls/walls_steel.png",
    "tile": 32,
    "masks": 16,
-   "variants": 2
+   "variants": 4
   },
   "walls_lab": {
    "path": "assets/tilesets/walls/walls_lab.png",
    "tile": 32,
    "masks": 16,
-   "variants": 2
+   "variants": 4
   },
   "walls_concrete": {
    "path": "assets/tilesets/walls/walls_concrete.png",
    "tile": 32,
    "masks": 16,
-   "variants": 2
+   "variants": 4
   },
   "walls_foundry": {
    "path": "assets/tilesets/walls/walls_foundry.png",
    "tile": 32,
    "masks": 16,
-   "variants": 2
+   "variants": 4
   },
   "walls_cryo": {
    "path": "assets/tilesets/walls/walls_cryo.png",
    "tile": 32,
    "masks": 16,
-   "variants": 2
+   "variants": 4
   },
   "walls_rift": {
    "path": "assets/tilesets/walls/walls_rift.png",
    "tile": 32,
    "masks": 16,
-   "variants": 2
+   "variants": 4
+  },
+  "liquid_toxic": {
+   "path": "assets/tilesets/liquids/toxic.png",
+   "tile": 64,
+   "frames": 4
+  },
+  "liquid_magma": {
+   "path": "assets/tilesets/liquids/magma.png",
+   "tile": 64,
+   "frames": 4
+  },
+  "liquid_cryo": {
+   "path": "assets/tilesets/liquids/cryo.png",
+   "tile": 64,
+   "frames": 4
+  },
+  "liquid_rift": {
+   "path": "assets/tilesets/liquids/rift.png",
+   "tile": 64,
+   "frames": 4
   }
  },
  "font": {

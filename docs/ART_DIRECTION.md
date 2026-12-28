@@ -52,8 +52,20 @@
 - **Escala**: 1 píxel de arte = 1 unidad del mundo. Protagonista 32 px (torso de 48 px con el arma), Errante/Tejedor/Incinerador/Acechador 32 px, Guardián 40 px, Coloso 56 px, jefes 112 px, objetos 16–24 px y tiles de 32 px. Las colisiones no cambian; el arte se dibujó para que encaje con ellas.
 - **Resolución lógica**: el mundo se dibuja en un canvas lógico a 1:1 y se escala con vecino más cercano. Por defecto se usa un **factor entero** según la resolución física (pixel-perfect); como alternativa, la opción "Escalado ajustado" permite un zoom no entero.
 - **Rotación**: ningún sprite de personaje o criatura se rota en tiempo de ejecución. Se elige el frame direccional más cercano.
-- **Tipografía**: *Silkscreen* para títulos y botones, *Pixelify Sans* para textos y *VT323* para cifras (Google Fonts, con respaldo `monospace`). En el canvas se usa una fuente bitmap propia de 5 × 7.
+- **Tipografía**: *Silkscreen* para títulos y botones, *Pixelify Sans* para textos y *VT323* para cifras (incluidas en `assets/fonts/`, con respaldo `monospace`). En el canvas se usa una fuente bitmap propia de 5 × 7.
 - **Animación**: duraciones cortas para no bloquear el control. La animación es presentación (`HF.Animator`) y no modifica la lógica.
+
+## 2 bis. Segunda etapa: infierno industrial
+
+El juego toma el **ambiente** de los shooters clásicos de los 90 (piedra parda, metal oxidado, demonios musculosos, sangre abundante, panel de estado macizo). Todo el arte es original: no se usa ni se copia ningún sprite, textura, logotipo ni nombre de DOOM.
+
+- **Color**: los grises azulados pasan a pardos y óxidos. El azul queda reservado al protagonista, la tecnología y el sector criogénico, así el jugador destaca siempre sobre el fondo.
+- **Superficies** (`tools/art/surfaces.js`, `tools/lib/surface.js`): suelos y muros se componen como un mapa de alturas y material (bloques, pernos, grietas, óxido, chorretones) y se iluminan con la misma luz fija. Cada suelo tiene 4 variantes y cada muro una cara frontal alta de 21 px con 4 motivos.
+- **Grano**: textura fina anclada a la superficie de cada pieza; gira con la criatura y no "nada" al animarse.
+- **Criaturas**: cuernos, colmillos, púas y hueso sobre carne roja. La silueta sigue distinguiendo cada tipo.
+- **Violencia**: manchas de 44 px en 6 variantes. Los cuerpos quedan en el suelo, oscurecidos para no confundirse con enemigos vivos; los que estallan o se desvanecen no dejan cuerpo, y en calidad baja no se pintan.
+- **Luz**: halos por bandas y lámparas de pared con el color de cada sector. `darkness` se eligió para que ninguna zona quede en negro.
+- **HUD**: marcos de hierro remachado, cifras rojas y el rostro del Operador K-7, que mira alrededor, sangra según la vida (5 niveles), se queja al recibir daño y se enfurece con el combo. En táctil no se muestra por falta de sitio.
 
 ## 3. Estrategia de integración
 

@@ -30,7 +30,7 @@
     init(game) {
       this.game = game;
       const ids = ['hud', 'h-wave', 'h-score', 'h-combo', 'h-combo-n', 'h-combo-mult', 'h-combo-bar', 'minimap', 'h-enemies',
-        'h-intermission', 'h-level', 'h-xp', 'h-hp', 'h-hp-lag', 'h-hp-t', 'h-armor', 'h-armor-t', 'h-stamina', 'h-stamina-bar', 'h-powers',
+        'h-intermission', 'h-level', 'h-xp', 'h-hp', 'h-face', 'h-hp-lag', 'h-hp-t', 'h-armor', 'h-armor-t', 'h-stamina', 'h-stamina-bar', 'h-powers',
         'h-weapon', 'h-weapon-art', 'h-wlvl', 'h-mag', 'h-reserve', 'h-ammotype', 'h-ammo-ico', 'h-slots', 'h-coins', 'boss-bar', 'boss-name', 'boss-phase',
         'boss-hp', 'boss-hp-lag', 'banner', 'banner-title', 'banner-sub', 'toasts'];
       for (const id of ids) this.el[id] = $(id);
@@ -362,6 +362,12 @@
       const hpF = p.hp / p.maxHp;
       this.hpLag = Math.max(hpF, U.damp(this.hpLag, hpF, 3, dt));
       this.setWidth(E['h-hp'], hpF);
+      // rostro del operador: fila según la vida; mira alrededor, sufre al recibir daño y se enfurece con el combo
+      this.faceT = (this.faceT || 0) - dt;
+      if (this.faceT <= 0) { this.faceLook = this.faceLook ? 0 : 1 + (Math.random() * 2 | 0); this.faceT = U.rand(0.5, 1.6); }
+      const look = g.hurtFlash > 0.25 || !p.alive ? 3 : g.combo >= 15 || p.berserkActive ? 4 : this.faceLook;
+      const pos = `${look * 25}% ${Math.min(4, Math.floor((1 - hpF) * 5)) * 25}%`;
+      if (this.cache.get('face') !== pos) { this.cache.set('face', pos); E['h-face'].style.backgroundPosition = pos; }
       this.setWidth(E['h-hp-lag'], this.hpLag);
       this.setText(E['h-hp-t'], `${Math.ceil(p.hp)}/${p.maxHp}`);
       this.setWidth(E['h-armor'], p.armor / p.maxArmor);
@@ -398,7 +404,7 @@
       const at = w.def.ammoType;
       this.setAttr(E['h-ammo-ico'], 'src', ICON(at ? AMMO_ICON[at] : 'ammo_inf'));
       this.setText(E['h-ammotype'], w.reloading ? 'RECARGANDO…' : at ? HF.AMMO_TYPES[at].name.toUpperCase() : 'MUNICIÓN INFINITA');
-      E['h-ammotype'].style.color = w.reloading ? '#ffcc3a' : at ? HF.AMMO_TYPES[at].color : '#9aa4b2';
+      E['h-ammotype'].style.color = w.reloading ? '#ffcc3a' : at ? HF.AMMO_TYPES[at].color : '#b2a49a';
       this.setText(E['h-coins'], U.fmtNum(p.coins));
 
       const b = g.boss;
@@ -430,7 +436,7 @@
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, cw, ch);
       ctx.drawImage(m.mini, 0, 0, cw, ch);
-      ctx.fillStyle = 'rgba(120,255,60,0.35)';
+      ctx.fillStyle = `rgba(${m.poolKind.light},0.4)`;
       for (const t of m.toxic) { const r = Math.round(t.r * k); ctx.fillRect(Math.round(t.x * k - r), Math.round(t.y * k - r), r * 2, r * 2); }
       if (g.waves && g.waves.state === 'intermission' && g.waves.prep && Math.floor(g.time * 3) % 2) {
         ctx.fillStyle = '#3affaa';
@@ -580,7 +586,7 @@
         const ammoName = w.ammoType ? HF.AMMO_TYPES[w.ammoType].name : 'Munición infinita';
         card.innerHTML = `
           <div class="wc-head"><span class="wc-slot">${w.slot}</span><div><div class="wc-name">${w.name}</div>
-          <div class="wc-ammo" style="color:${w.ammoType ? HF.AMMO_TYPES[w.ammoType].color : '#9aa4b2'}">${img(ICON(w.ammoType ? AMMO_ICON[w.ammoType] : 'ammo_inf'))}${ammoName}</div></div></div>
+          <div class="wc-ammo" style="color:${w.ammoType ? HF.AMMO_TYPES[w.ammoType].color : '#b2a49a'}">${img(ICON(w.ammoType ? AMMO_ICON[w.ammoType] : 'ammo_inf'))}${ammoName}</div></div></div>
           <div class="wc-art">${img(WART(id))}</div>
           <p class="wc-desc">${w.desc}</p>
           ${bar('Daño', (w.dmg * w.pellets) / 100, w.pellets > 1 ? `${w.dmg}×${w.pellets}` : w.dmg + (w.explode ? ' área' : ''))}

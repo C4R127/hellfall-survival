@@ -30,6 +30,9 @@
       this.playerStart = { x: 0, y: 0 };
       this.generate();
       this.render();
+      // cada lámpara mural ilumina el suelo que tiene delante
+      const lamp = this.sector.lamp;
+      this.wallLamps.forEach((l, i) => this.lights.push({ x: l.x, y: l.y, r: 105, color: lamp, a: 0.62, flicker: i % 5 === 2, phase: i }));
       this.renderMini();
       // capa de trabajo: mapa base + manchas persistentes de la partida (un solo blit por frame)
       this.dctx = this.canvas.getContext('2d');
@@ -77,7 +80,7 @@
       const L = this.lights;
       const LIGHTS = {
         alarm: (x, y) => L.push({ x: x * T, y: y * T, r: 170, color: '255,40,30', a: 0.6, rot: true, phase: rng() * 6 }),
-        work: (x, y, r = 230) => L.push({ x: x * T, y: y * T, r, color: '170,200,255', a: 0.5, flicker: rng() < 0.3, phase: rng() * 6 }),
+        work: (x, y, r = 230) => L.push({ x: x * T, y: y * T, r, color: '255,206,150', a: 0.5, flicker: rng() < 0.3, phase: rng() * 6 }),
         furnace: (x, y, r = 180) => L.push({ x: x * T, y: y * T, r, color: '255,140,50', a: 0.6, pulse: true, phase: rng() * 6 }),
         cold: (x, y, r = 220) => L.push({ x: x * T, y: y * T, r, color: '150,215,255', a: 0.5, flicker: rng() < 0.2, phase: rng() * 6 }),
         rift: (x, y, r = 200) => L.push({ x: x * T, y: y * T, r, color: '190,90,255', a: 0.55, pulse: true, phase: rng() * 6 }),
@@ -160,8 +163,7 @@
       const fIdx = {};
       floors.names.forEach((n, i) => { fIdx[n] = i; });
       const drawFloor = (name, tx, ty) => {
-        const i = fIdx[name] ?? 0;
-        ctx.drawImage(floors.img, (i % floors.cols) * T, Math.floor(i / floors.cols) * T, T, T, tx * T, ty * T, T, T);
+        ctx.drawImage(floors.img, Math.floor(rng() * floors.variants) * T, (fIdx[name] ?? 0) * T, T, T, tx * T, ty * T, T, T);
       };
       const pickW = (list) => { let s = 0; for (const [, w] of list) s += w; let r = rng() * s; for (const [n, w] of list) { r -= w; if (r <= 0) return n; } return list[0][0]; };
       const S = this.sector;
@@ -186,31 +188,17 @@
         drawFloor(name, x, y);
       }
 
-      // charcos contaminados con bandas de color (sin degradados)
-      for (const t of this.toxic) {
-        for (let y = -t.r; y <= t.r; y += 2) for (let x = -t.r; x <= t.r; x += 2) {
-          const a = Math.atan2(y, x);
-          const edge = t.r * (0.8 + 0.12 * Math.sin(a * 5 + t.x) + 0.06 * Math.sin(a * 11));
-          const d = Math.hypot(x, y);
-          if (d > edge) continue;
-          const k = d / edge;
-          const bands = this.poolKind.bands;
-          ctx.fillStyle = k > 0.85 ? bands[0] : k > 0.6 ? bands[1] : k > 0.3 ? bands[2] : bands[3];
-          ctx.fillRect(Math.round(t.x + x), Math.round(t.y + y), 2, 2);
-        }
-        for (let n = 0; n < 14; n++) {
-          const a = rng() * U.TAU, d = rng() * t.r * 0.6;
-          ctx.fillStyle = this.poolKind.spark;
-          ctx.fillRect(Math.round(t.x + Math.cos(a) * d), Math.round(t.y + Math.sin(a) * d), 2, 1);
-        }
-      }
+      for (const t of this.toxic) this.buildPool(t, ctx);
 
       // sombras de contacto de las paredes sobre el suelo (bandas duras)
-      ctx.fillStyle = 'rgba(0,0,0,0.38)';
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         if (this.grid[y * W + x] !== FLOOR) continue;
-        if (this.solidTile(x, y - 1)) ctx.fillRect(x * T, y * T, T, 5);
-        if (this.solidTile(x - 1, y)) ctx.fillRect(x * T, y * T, 4, T);
+        const n = this.solidTile(x, y - 1), w = this.solidTile(x - 1, y);
+        for (const [k, a] of [[4, 0.34], [9, 0.26]]) {
+          ctx.fillStyle = `rgba(0,0,0,${a})`;
+          if (n) ctx.fillRect(x * T, y * T, T, k);
+          if (w) ctx.fillRect(x * T, y * T + (n ? k : 0), k - 1, T - (n ? k : 0));
+        }
       }
 
       // decoración de suelo (no colisiona)
@@ -224,9 +212,19 @@
         ['debris_b', 31, 40], ['debris_a', 6, 36], ['remains', 69, 20], ['debris_b', 11, 50], ['debris_a', 66, 52]]) {
         if (this.grid[y * W + x] === FLOOR && !this.inToxic(x * T + 16, y * T + 16)) deco(id, x * T + 16, y * T + 16);
       }
+      // rastro de la masacre: sangre seca repartida por el sector
+      for (let n = 0; n < 90; n++) {
+        const x = rng() * this.pw, y = rng() * this.ph;
+        if (!this.solidAt(x, y) && !this.inToxic(x, y)) A.drawImage(ctx, 'decal_' + (n % 3 ? 'rust' : 'crimson'), x, y, { variant: (rng() * 6) | 0, alpha: 0.6 });
+      }
       for (const v of this.spawnVents) A.drawImage(ctx, 'prop_spawn_vent', v.x, v.y);
 
       // paredes autoconectadas (máscara de vecinos abiertos)
+      this.wallScreens = [];
+      this.wallLamps = [];
+      this.steamSpots = [];
+      const signs = [];
+      let k = 0;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
         if (this.grid[y * W + x] !== WALL) continue;
         const open = (dx, dy) => {
@@ -235,7 +233,20 @@
         };
         const mask = (open(0, -1) ? 1 : 0) | (open(1, 0) ? 2 : 0) | (open(0, 1) ? 4 : 0) | (open(-1, 0) ? 8 : 0);
         const at = A.atlas('walls_' + this.wallStyle(x, y));
-        const v = (x * 7 + y * 3) % 5 === 0 ? 1 : 0;
+        let v = (x * 7 + y * 3) % 2;
+        if (mask & 4) {
+          // cara frontal: lisa, viga, detalle técnico o motivo (lámpara o emblema)
+          v = x % 4 === 0 || mask & 10 ? 1 : 0;
+          if (y > 0 && y < H - 1 && !(mask & 10)) {
+            k++;
+            const z = this.zoneAt(x, y + 1), cx = x * T + 16, cy = y * T + 21;
+            if (k % 11 === 3) { v = 0; signs.push([z === 'storage' ? 'prop_sign_bio' : 'prop_sign_warn', cx, cy]); }
+            else if (k % 11 === 7 && (z === 'control' || z === 'lab')) { v = 0; signs.push(['prop_wall_screen', cx, cy]); this.wallScreens.push({ x: x * T + 9, y: y * T + 17 }); }
+            else if (k % 9 === 5) { v = 3; this.wallLamps.push({ x: cx, y: y * T + 34 }); }
+            else if (k % 5 === 2) v = 2;
+            if (k % 13 === 9) this.steamSpots.push({ x: cx, y: y * T + 30 });
+          }
+        }
         ctx.drawImage(at.img, mask * T, v * T, T, T, x * T, y * T, T, T);
       }
       // tuberías sobre los muros exteriores
@@ -248,30 +259,16 @@
         A.drawImage(ctx, 'prop_pipe_v', 14, y * T + 16);
         A.drawImage(ctx, 'prop_pipe_v', this.pw - 16, y * T + 16);
       }
-      // carcasas de puertas de seguridad
+      // carcasas de puertas de seguridad (con cara frontal donde hay suelo debajo)
+      const post = (x, y) => A.drawImage(ctx, this.tileAt(x, y + 1) === FLOOR ? 'prop_door_face' : 'prop_door_top', x * T + 16, y * T + 16);
       for (const d of this.doors) {
-        if (d.vertical) {
-          for (let i = 0; i < 2; i++) { A.drawImage(ctx, 'prop_door_v', (d.x + i) * T + 16, (d.y - 1) * T + 16); A.drawImage(ctx, 'prop_door_v', (d.x + i) * T + 16, (d.y + d.h) * T + 16); }
-        } else {
-          for (let j = 0; j < 2; j++) { A.drawImage(ctx, 'prop_door_h', (d.x - 1) * T + 16, (d.y + j) * T + 16); A.drawImage(ctx, 'prop_door_h', (d.x + d.w) * T + 16, (d.y + j) * T + 16); }
-        }
+        if (d.vertical) for (let i = 0; i < 2; i++) { post(d.x + i, d.y - 1); post(d.x + i, d.y + d.h); }
+        else for (let j = 0; j < 2; j++) { post(d.x - 1, d.y + j); post(d.x + d.w, d.y + j); }
       }
-      // señalización y pantallas en las caras de los muros
-      this.wallScreens = [];
-      this.steamSpots = [];
-      let k = 0;
-      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-        if (this.grid[y * W + x] !== WALL || this.grid[(y + 1) * W + x] === WALL) continue;
-        if (this.grid[y * W + x - 1] !== WALL || this.grid[y * W + x + 1] !== WALL) continue;
-        k++;
-        const z = this.zoneAt(x, y + 1);
-        if (k % 11 === 3) A.drawImage(ctx, z === 'storage' ? 'prop_sign_bio' : 'prop_sign_warn', x * T + 16, y * T + 25);
-        else if (k % 11 === 7 && (z === 'control' || z === 'lab')) { A.drawImage(ctx, 'prop_wall_screen', x * T + 16, y * T + 25); this.wallScreens.push({ x: x * T + 9, y: y * T + 21 }); }
-        else if (k % 13 === 9) this.steamSpots.push({ x: x * T + 16, y: y * T + 30 });
-      }
+      for (const [id, x, y] of signs) A.drawImage(ctx, id, x, y);
 
       // sólidos: contenedores, cajas, pilares y consolas (con sombra proyectada)
-      const shadow = (x, y, w, h) => { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(x + 4, y + 5, w, h); };
+      const shadow = (x, y, w, h) => { ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + 4, y + 5, w + 3, h + 2); ctx.fillRect(x + 4, y + 5, w, h); };
       for (const [x, y, w, h] of this.crateRects) {
         const id = w === 2 && h === 2 ? (S.props.crate2x2 || 'prop_container_2x2') : 'prop_' + (w === 2 ? 'container_2x1' : h === 2 ? 'container_1x2' : 'crate');
         shadow(x * T, y * T, w * T, h * T);
@@ -291,6 +288,38 @@
       this.canvas.getContext('2d').drawImage(c, 0, 0);
     }
 
+    /** Líquido animado: recorta la textura del sector con el contorno irregular del charco. */
+    buildPool(t, ctx) {
+      const liquid = HF.Assets.atlas('liquid_' + this.sector.pool), N = liquid.tile;
+      const R = t.r + 8, size = R * 2;
+      t.x0 = Math.round(t.x - R); t.y0 = Math.round(t.y - R);
+      const mask = U.makeCanvas(size, size), m = mask.getContext('2d');
+      const rim = U.makeCanvas(size, size), q = rim.getContext('2d');
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        const dx = x + 0.5 - R, dy = y + 0.5 - R, a = Math.atan2(dy, dx), d = Math.hypot(dx, dy);
+        const edge = t.r * (0.8 + 0.12 * Math.sin(a * 5 + t.x) + 0.06 * Math.sin(a * 11));
+        if (d < edge) {
+          m.fillRect(x, y, 1, 1);
+          // sombra que la orilla superior izquierda proyecta sobre el líquido
+          const e = edge - d;
+          if (e < 5 && dx + dy < 0) { q.fillStyle = e < 2.5 ? 'rgba(0,0,0,0.55)' : 'rgba(0,0,0,0.28)'; q.fillRect(x, y, 1, 1); }
+          else if (e < 1.5) { q.fillStyle = this.poolKind.shine; q.fillRect(x, y, 1, 1); }
+        } else if (d < edge + 6) {
+          ctx.fillStyle = d < edge + 2 ? 'rgba(4,2,2,0.8)' : 'rgba(4,2,2,0.4)';
+          ctx.fillRect(t.x0 + x, t.y0 + y, 1, 1);
+        }
+      }
+      t.frames = Array.from({ length: liquid.frames }, (_, f) => {
+        const c = U.makeCanvas(size, size), x = c.getContext('2d');
+        for (let j = 0; j < size; j += N) for (let i = 0; i < size; i += N) x.drawImage(liquid.img, f * N, 0, N, N, i, j, N, N);
+        x.globalCompositeOperation = 'destination-in';
+        x.drawImage(mask, 0, 0);
+        x.globalCompositeOperation = 'source-over';
+        x.drawImage(rim, 0, 0);
+        return c;
+      });
+    }
+
     /** Minimapa: un píxel por tile. */
     renderMini() {
       const c = U.makeCanvas(W, H);
@@ -298,7 +327,7 @@
       const img = x.createImageData(W, H);
       for (let i = 0; i < W * H; i++) {
         const t = this.grid[i];
-        const col = t === FLOOR ? [22, 26, 32, 255] : t === WALL ? [80, 90, 104, 255] : t === TERMINAL ? [60, 255, 170, 255] : [60, 66, 76, 255];
+        const col = t === FLOOR ? [36, 27, 20, 255] : t === WALL ? [122, 98, 72, 255] : t === TERMINAL ? [60, 255, 170, 255] : [84, 66, 50, 255];
         img.data.set(col, i * 4);
       }
       x.putImageData(img, 0, 0);
@@ -312,8 +341,12 @@
       const n = r > 30 ? 4 : r > 16 ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const a = Math.random() * U.TAU, d = i ? Math.random() * r * 0.8 : 0;
-        HF.Assets.drawImage(this.dctx, id, x + Math.cos(a) * d, y + Math.sin(a) * d, { variant: (Math.random() * 4) | 0 });
+        HF.Assets.drawImage(this.dctx, id, x + Math.cos(a) * d, y + Math.sin(a) * d, { variant: (Math.random() * 6) | 0 });
       }
+    }
+    /** Deja el último fotograma de la muerte pintado en el suelo. */
+    corpse(sheet, dir, x, y) {
+      HF.Assets.draw(this.dctx, sheet, 'death', 99, dir, x, y, { tint: { color: '#0a0302', a: 0.35 } });
     }
     scorch(x, y) {
       HF.Assets.drawImage(this.dctx, 'decal_scorch', x, y, { variant: (Math.random() * 2) | 0 });

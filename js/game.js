@@ -110,7 +110,8 @@
     }
     /** Luces con bandas duras (sin degradados suaves) para mantener el estilo pixel art. */
     buildLightSprites() {
-      const band = (d) => (d < 0.45 ? 1 : d < 0.75 ? 0.62 : d < 1 ? 0.26 : 0);
+      const LEVELS = 8;
+      const band = (d) => Math.ceil(Math.max(0, 1 - d ** 1.7) * LEVELS) / LEVELS;
       const make = (w, h, fn) => {
         const c = U.makeCanvas(w, h), x = c.getContext('2d');
         const img = x.createImageData(w, h);
@@ -123,12 +124,12 @@
         x.putImageData(img, 0, 0);
         return c;
       };
-      this.lightSprite = make(48, 48, (x, y) => band(Math.hypot(x - 24, y - 24) / 24));
+      this.lightSprite = make(160, 160, (x, y) => band(Math.hypot(x - 80, y - 80) / 80));
       // cono de la linterna (apunta a +x desde el borde izquierdo)
-      this.coneSprite = make(128, 90, (x, y) => {
-        const dy = y - 45, ang = Math.abs(Math.atan2(dy, x));
+      this.coneSprite = make(210, 150, (x, y) => {
+        const dy = y - 75, ang = Math.abs(Math.atan2(dy, x));
         if (ang > 0.36) return 0;
-        const d = x / 128;
+        const d = x / 210;
         return band(Math.max(d, ang / 0.36 * 0.8)) * 0.95;
       });
     }
@@ -136,13 +137,14 @@
       let c = this.glowCache[color];
       if (c) return c;
       const [r, g, b] = color.split(',').map(Number);
-      c = U.makeCanvas(32, 32);
+      const N = 128;
+      c = U.makeCanvas(N, N);
       const x = c.getContext('2d');
-      const img = x.createImageData(32, 32);
-      for (let y = 0; y < 32; y++) for (let i = 0; i < 32; i++) {
-        const d = Math.hypot(i + 0.5 - 16, y + 0.5 - 16) / 16;
-        const a = d < 0.3 ? 0.9 : d < 0.6 ? 0.5 : d < 1 ? 0.2 : 0;
-        const k = (y * 32 + i) * 4;
+      const img = x.createImageData(N, N);
+      for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) {
+        const d = Math.hypot(i + 0.5 - N / 2, y + 0.5 - N / 2) / (N / 2);
+        const a = Math.ceil(Math.max(0, 1 - d) * 7) / 7 * 0.8;
+        const k = (y * N + i) * 4;
         img.data[k] = r; img.data[k + 1] = g; img.data[k + 2] = b; img.data[k + 3] = Math.round(a * 255);
       }
       x.putImageData(img, 0, 0);
@@ -1042,6 +1044,11 @@
 
     renderMapDynamic(ctx, v) {
       const A = HF.Assets, t = this.time, map = this.map;
+      // líquidos: cuatro fotogramas con desfase por charco
+      for (const p of map.toxic) {
+        const f = p.frames[Math.floor(t * 4 + p.x) % p.frames.length];
+        if (p.x0 < v.x + v.w && p.y0 < v.y + v.h && p.x0 + f.width > v.x && p.y0 + f.height > v.y) ctx.drawImage(f, p.x0, p.y0);
+      }
       // pantallas murales con texto que parpadea
       for (const s of map.wallScreens || []) {
         if (s.x < v.x - 20 || s.x > v.x + v.w || s.y < v.y - 20 || s.y > v.y + v.h) continue;
@@ -1169,7 +1176,8 @@
       x.setTransform(1, 0, 0, 1, 0, 0);
       x.globalCompositeOperation = 'source-over';
       x.globalAlpha = 1;
-      x.fillStyle = `rgba(3,4,10,${this.map.sector.darkness})`;
+      x.clearRect(0, 0, lcv.width, lcv.height); // si no, la oscuridad se acumula entre fotogramas
+      x.fillStyle = `rgba(6,2,2,${this.map.sector.darkness})`;
       x.fillRect(0, 0, lcv.width, lcv.height);
       x.globalCompositeOperation = 'destination-out';
       x.setTransform(k, 0, 0, k, -v.x * k, -v.y * k);

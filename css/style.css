@@ -2,11 +2,11 @@
 :root {
   --ui: 1;
   --s: calc(2px * var(--ui));            /* tamaño de un píxel de arte en la interfaz */
-  --bg: #050608;
+  --bg: #080605;
   --ink: #05040a;
-  --text: #e2e6ec;
-  --muted: #8a94a2;
-  --line: #2b313b;
+  --text: #ece6e2;
+  --muted: #a2948a;
+  --line: #3b322b;
   --red: #ff3a2a;
   --red-d: #8a1a12;
   --orange: #e86a1a;
@@ -43,7 +43,7 @@ body.in-game #game { cursor: none; }
 .red { color: #ff5a3a; }
 .yellow { color: var(--yellow); }
 .violet { color: var(--violet); }
-.dim { color: #9aa4b2; }
+.dim { color: #b2a49a; }
 .lbl { font-family: var(--f-title); font-size: calc(9px * var(--ui)); letter-spacing: 1px; color: var(--muted); }
 
 /* ===== Paneles 9-slice pixelados ===== */
@@ -159,25 +159,25 @@ body.in-game #game { cursor: none; }
 .btn.ghost { color: var(--muted); }
 .btn.danger { color: #ff8a7a; }
 .btn.small { font-size: calc(11px * var(--ui)); min-height: calc(var(--s) * 16); }
-.btn[disabled] { border-image-source: url('../assets/ui/panels/btn_disabled.png'); color: #4e5664; cursor: not-allowed; }
+.btn[disabled] { border-image-source: url('../assets/ui/panels/btn_disabled.png'); color: #64574e; cursor: not-allowed; }
 .btn[disabled] img { opacity: 0.4; }
 
 kbd {
   font-family: var(--f-num);
   font-size: calc(17px * var(--ui));
-  background: #12161d;
+  background: #1d1612;
   color: var(--text);
   padding: 0 6px;
   margin-right: 6px;
-  box-shadow: 0 0 0 2px var(--ink), inset 0 -3px 0 #050608, inset 0 2px 0 #2b313b;
+  box-shadow: 0 0 0 2px var(--ink), inset 0 -3px 0 #080605, inset 0 2px 0 #3b322b;
 }
 
 /* ===== Barras pixeladas ===== */
 .px-bar {
   position: relative;
   height: calc(var(--s) * 5);
-  background: #05060a;
-  box-shadow: 0 0 0 var(--s) var(--ink), 0 0 0 calc(var(--s) * 2) #2b313b;
+  background: #0a0705;
+  box-shadow: 0 0 0 var(--s) var(--ink), 0 0 0 calc(var(--s) * 2) #3b322b;
   overflow: hidden;
   flex: 1;
 }
@@ -256,7 +256,7 @@ kbd {
 }
 .loading.done { animation: fadeOut 0.4s steps(4) forwards; pointer-events: none; }
 .loading-logo { width: min(80vw, 744px); }
-.loading-bar-wrap { width: min(70vw, 420px); height: 12px; background: #0c0e13; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #2b313b; }
+.loading-bar-wrap { width: min(70vw, 420px); height: 12px; background: #130f0c; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #3b322b; }
 .loading-bar-wrap i { display: block; height: 100%; width: 0; background: url('../assets/ui/bars/fill_hp.png') repeat-x; background-size: 8px 100%; }
 .loading-txt { font-family: var(--f-title); font-size: 12px; letter-spacing: 3px; color: var(--muted); }
 .loading-errors { max-width: 680px; font-family: var(--f-num); font-size: 18px; color: #ff8a7a; text-align: left; line-height: 1.25; background: #120808; padding: 10px 14px; box-shadow: 0 0 0 2px #5a1a14; }
@@ -264,5 +264,5 @@ kbd {
 .loading-errors .hint { color: var(--muted); margin-top: 6px; }
 
 ::-webkit-scrollbar { width: 10px; }
-::-webkit-scrollbar-track { background: #07080b; }
-::-webkit-scrollbar-thumb { background: #2b313b; border: 2px solid #07080b; }
+::-webkit-scrollbar-track { background: #0b0807; }
+::-webkit-scrollbar-thumb { background: #3b322b; border: 2px solid #0b0807; }

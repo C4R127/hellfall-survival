@@ -56,6 +56,17 @@ El manifiesto se valida al generarlo: si una ruta registrada no existe en disco,
 - **Puntería del torso**: el torso usa 32 direcciones (11,25°). El arma dibujada puede desviarse hasta ~5,6° del cursor; las balas salen siempre del ángulo real.
 - **Escalado automático no entero**: en pantallas cuyo factor entero daría una vista demasiado amplia o estrecha (p. ej. 1280 × 720 o 1366 × 768 físicos), el modo automático usa un factor no entero y algunos píxeles se ven ligeramente desiguales. La opción "Entero" fuerza el escalado pixel-perfect.
 - **Animaciones omitidas a propósito**: no hay pose específica de "usar habilidad" (las habilidades se comunican con efectos) ni animación de aturdimiento del Coloso, porque esa mecánica no existe.
-- **Tipografías CSS**: se cargan de Google Fonts y sin conexión se usa `monospace`. El texto del canvas usa la fuente bitmap propia, que es local.
+- **Tipografías CSS**: incluidas en `assets/fonts/`, con `monospace` de respaldo. El texto del canvas usa la fuente bitmap propia, que es local.
 - **FPS reales**: no se midieron con GPU, porque el panel de pruebas estaba oculto y el navegador pausa `requestAnimationFrame`; las cifras son de tiempo de CPU por frame.
 - **`file://`**: no se probó en este entorno. El juego no lee píxeles de las imágenes (sin `getImageData` sobre assets) y el manifiesto se carga como `.js`, así que debería funcionar.
+
+## Segunda etapa: infierno industrial
+
+Las cifras de arriba describen la primera etapa. En esta se rehicieron suelos, muros, líquidos, puertas, criaturas, jefes, manchas, paneles y logotipo, y se añadieron los cadáveres y el rostro del HUD. Los criterios están en `docs/ART_DIRECTION.md` (apartado 2 bis).
+
+- **Reglas sin cambios**: colisiones, IA, armas, oleadas y guardado son los mismos.
+- **Generador**: las secciones se generan en paralelo y se pueden pedir sueltas (`node tools/build-assets.js world ui`). El resultado no depende del orden en que terminan.
+- **Error corregido**: la capa de oscuridad no se limpiaba entre fotogramas y se acumulaba hasta dejar en negro lo que no estaba iluminado.
+- **Pruebas**: capturas en el navegador de los cuatro sectores, menú, selección de sector, tienda, subida de nivel y vista móvil de 844 × 390; partidas del bot en los cuatro sectores hasta el primer jefe.
+- **Rendimiento** (CPU por `render()`, mediana, antes → ahora): Sector 7 1,5 → 1,4 ms; Fundición 1,2 → 1,1 ms; Brecha 1,2 → 1,0 ms. Construir un mapa pasa de 105 a 147 ms.
+- **Sin probar**: un teléfono real.

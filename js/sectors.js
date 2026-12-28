@@ -9,10 +9,10 @@
 
   /** Charcos/zonas de peligro por tipo. dps = daño por segundo; slow = multiplicador de velocidad. */
   const POOL_KINDS = {
-    toxic: { name: 'Zona contaminada', dps: 8.5, slow: 0.85, bands: ['#24400e', '#335a14', '#3f7018', '#4c861c'], spark: '#7ac02a', bubble: '#b6ff5a', light: '120,255,90' },
-    magma: { name: 'Escoria fundida', dps: 12, slow: 0.8, bands: ['#3a1206', '#7a2a08', '#c0520e', '#ff8a1e'], spark: '#ffd04a', bubble: '#ffb040', light: '255,130,40' },
-    cryo: { name: 'Fuga criogénica', dps: 3, slow: 0.55, bands: ['#1a3448', '#2c5a78', '#4a8ab0', '#9ad8f0'], spark: '#e8faff', bubble: '#c8f0ff', light: '140,210,255' },
-    rift: { name: 'Grieta dimensional', dps: 11, slow: 0.9, bands: ['#1a0a30', '#36125a', '#5a1e8a', '#a050e0'], spark: '#ff4af0', bubble: '#e0a0ff', light: '190,90,255' },
+    toxic: { name: 'Zona contaminada', dps: 8.5, slow: 0.85, bubble: '#b6ff5a', light: '120,255,90', shine: '#c8ff7a' },
+    magma: { name: 'Escoria fundida', dps: 12, slow: 0.8, bubble: '#ffb040', light: '255,130,40', shine: '#ffe9a0' },
+    cryo: { name: 'Fuga criogénica', dps: 3, slow: 0.55, bubble: '#c8f0ff', light: '140,210,255', shine: '#e8faff' },
+    rift: { name: 'Grieta dimensional', dps: 11, slow: 0.9, bubble: '#e0a0ff', light: '190,90,255', shine: '#f0c8ff' },
   };
 
   /* ---------------- utilidades de distribución ---------------- */
@@ -127,12 +127,12 @@
     s7: {
       id: 's7', code: 'SECTOR 7', name: 'Laboratorios de contención', boss: 'herald', pool: 'toxic', fauna: [],
       desc: 'Donde empezó todo. Laboratorios, salas de control y almacenes contaminados.',
-      layout: layoutS7, zone: zoneS7, wall: wallS7, accent: '#ff5a3a', darkness: 0.74, seed: 7331,
+      layout: layoutS7, zone: zoneS7, wall: wallS7, accent: '#ff5a3a', lamp: '255,190,110', darkness: 0.66, seed: 7331,
       floors: {
-        hangar: [['metal_a', 45], ['metal_b', 20], ['metal_c', 14], ['tread', 10], ['metal_d', 5], ['damaged', 1.5]],
-        lab: [['lab_a', 60], ['lab_b', 20], ['lab_crack', 12], ['lab_stain', 8]],
+        hangar: [['metal_a', 45], ['metal_b', 24], ['metal_c', 18], ['tread', 1.5], ['metal_d', 1.5], ['damaged', 1.5]],
+        lab: [['lab_a', 68], ['lab_b', 14], ['lab_crack', 12], ['lab_stain', 2]],
         control: [['control_b', 60], ['control_a', 40]],
-        storage: [['concrete_a', 55], ['concrete_crack', 15], ['concrete_stain', 15], ['concrete_patch', 10]],
+        storage: [['concrete_a', 55], ['concrete_crack', 15], ['concrete_stain', 3], ['concrete_patch', 10]],
         power: [['tread', 50], ['metal_b', 30], ['metal_c', 20]],
       },
       nearWall: ['grate_a', 'grate_b'], poolFloor: 'toxic',
@@ -141,7 +141,7 @@
     foundry: {
       id: 'foundry', code: 'SECTOR 9', name: 'Fundición', boss: 'forge', pool: 'magma', fauna: ['mortar'],
       desc: 'Hornos fuera de control y ríos de escoria. Los Artilleros dominan la zona.',
-      layout: layoutFoundry, zone: (tx) => (tx <= 18 || tx >= 57 ? 'side' : 'hall'), wall: () => 'foundry', accent: '#ff8a2a', darkness: 0.72, seed: 919,
+      layout: layoutFoundry, zone: (tx) => (tx <= 18 || tx >= 57 ? 'side' : 'hall'), wall: () => 'foundry', accent: '#ff8a2a', lamp: '255,120,40', darkness: 0.64, seed: 919,
       floors: {
         hall: [['foundry_a', 60], ['foundry_b', 30], ['foundry_c', 8]],
         side: [['foundry_b', 40], ['foundry_a', 40], ['foundry_c', 20]],
@@ -152,7 +152,7 @@
     cryo: {
       id: 'cryo', code: 'SECTOR 12', name: 'Criogenia', boss: 'archon', pool: 'cryo', fauna: ['phantom'],
       desc: 'Cámaras de hibernación rotas. Los Espectros se desvanecen entre las cápsulas.',
-      layout: layoutCryo, zone: (tx, ty) => (ty <= 15 || ty >= 40 ? 'pods' : 'plaza'), wall: () => 'cryo', accent: '#7fd8ff', darkness: 0.7, seed: 1212,
+      layout: layoutCryo, zone: (tx, ty) => (ty <= 15 || ty >= 40 ? 'pods' : 'plaza'), wall: () => 'cryo', accent: '#7fd8ff', lamp: '130,215,255', darkness: 0.62, seed: 1212,
       floors: {
         plaza: [['cryo_a', 60], ['cryo_b', 30], ['cryo_c', 10]],
         pods: [['cryo_b', 50], ['cryo_a', 40], ['cryo_c', 10]],
@@ -163,10 +163,10 @@
     rift: {
       id: 'rift', code: 'SECTOR 0', name: 'La Brecha', boss: 'matriarch', pool: 'rift', fauna: ['swarm', 'phantom'],
       desc: 'El origen de la anomalía. La realidad se resquebraja y los Parásitos brotan en enjambres.',
-      layout: layoutRift, zone: (tx, ty) => (Math.hypot(tx - 38, ty - 28) < 13 ? 'core' : 'outer'), wall: () => 'rift', accent: '#c07aff', darkness: 0.78, seed: 1,
+      layout: layoutRift, zone: (tx, ty) => (Math.hypot(tx - 38, ty - 28) < 13 ? 'core' : 'outer'), wall: () => 'rift', accent: '#c07aff', lamp: '255,60,50', darkness: 0.66, seed: 1,
       floors: {
-        core: [['rift_a', 70], ['rift_b', 22], ['rift_c', 8]],
-        outer: [['rift_a', 60], ['rift_b', 28], ['rift_c', 12]],
+        core: [['rift_a', 80], ['rift_b', 12], ['rift_c', 6]],
+        outer: [['rift_a', 74], ['rift_b', 16], ['rift_c', 8]],
       },
       nearWall: ['rift_a'], poolFloor: 'rift_c',
       props: { pillar: 'prop_crystal', crate2x2: 'prop_crystal' },

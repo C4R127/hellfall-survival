@@ -111,12 +111,14 @@ luz fija del mundo, cuantiza a la paleta del juego y exporta **PNG transparentes
 `assets/manifest.json` (y `assets/manifest.js`, una copia que permite abrir el juego con `file://`).
 
 ```bash
-node tools/build-assets.js
+node tools/build-assets.js            # todo
+node tools/build-assets.js world ui   # solo algunas secciones: player, enemies, bosses, fx, world, ui
 ```
 
 - El protagonista tiene piernas en 8 direcciones y torso con arma en 32 direcciones (una hoja por arma).
 - 6 enemigos con variante élite y 2 jefes con paleta normal/enfurecida, en 8 direcciones.
 - Proyectiles, fogonazos (16 direcciones), explosiones por capas, objetos, tilesets por zona, props, iconos, paneles 9-slice, fuente bitmap y logotipo.
+- Ambiente de infierno industrial inspirado en los shooters de los 90, con arte propio: muros con cara frontal, demonios con cuernos, cadáveres que quedan en el suelo y rostro reactivo del K-7 en el HUD.
 - El mundo se dibuja en un canvas lógico (1 unidad = 1 píxel) escalado con vecino más cercano.
 
 La dirección artística y la auditoría están en [docs/ART_DIRECTION.md](docs/ART_DIRECTION.md) y el informe de la renovación visual en [docs/VISUAL_REPORT.md](docs/VISUAL_REPORT.md).

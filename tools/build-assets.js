@@ -1,11 +1,14 @@
 'use strict';
 /*
  * Genera todos los recursos gráficos de Hellfall: Survival en assets/ y su manifiesto.
- *   node tools/build-assets.js
+ *   node tools/build-assets.js                 → todo (las secciones se generan en paralelo)
+ *   node tools/build-assets.js world ui        → solo esas secciones (player, enemies, bosses, fx, world, ui)
  * Sin dependencias: solo Node (zlib) y los módulos de tools/lib y tools/art.
  */
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
+const { spawn } = require('child_process');
 const { Img } = require('./lib/image');
 const { render, sheet } = require('./lib/model');
 const PL = require('./art/player');
@@ -13,6 +16,7 @@ const { ENEMY_MODELS } = require('./art/enemies');
 const { BOSS_MODELS } = require('./art/bosses');
 const FX = require('./art/fx');
 const TL = require('./art/tiles');
+const SF = require('./art/surfaces');
 const UIA = require('./art/ui');
 const FONT = require('./art/font');
 
@@ -20,14 +24,12 @@ const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets');
 const TAU = Math.PI * 2;
 
-const manifest = { version: 2, generated: new Date().toISOString().slice(0, 10), sheets: {}, images: {}, atlases: {}, font: null };
-let files = 0, bytes = 0;
+const newManifest = () => ({ version: 2, sheets: {}, images: {}, atlases: {}, font: null });
+let manifest = newManifest();
 
 function save(img, rel) {
   const file = path.join(OUT, rel);
   img.save(file);
-  files++;
-  bytes += fs.statSync(file).size;
   return 'assets/' + rel.replace(/\\/g, '/');
 }
 
@@ -50,12 +52,19 @@ const dirAngle = (c, dirs) => (c / dirs) * TAU;
 const t0 = Date.now();
 const log = (s) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)}s] ${s}`);
 
-fs.rmSync(OUT + '/sprites', { recursive: true, force: true });
-fs.rmSync(OUT + '/tilesets', { recursive: true, force: true });
-fs.rmSync(OUT + '/ui', { recursive: true, force: true });
-for (const d of ['player', 'enemies', 'bosses', 'weapons', 'maps', 'effects']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
-
+// carpetas que regenera cada sección (se vacían antes de escribir)
+const DIRS = {
+  player: ['sprites/player'], enemies: ['sprites/enemies'], bosses: ['sprites/bosses'],
+  fx: ['sprites/projectiles', 'sprites/effects', 'sprites/pickups'],
+  world: ['tilesets', 'sprites/props'], ui: ['ui'],
+};
+// las secciones pesadas se reparten entre varios procesos: cada uno genera una de cada N criaturas
+const SHARDS = { bosses: 4, enemies: 3 };
+let shard = 0, shards = 1;
+const mine = (models) => Object.keys(models).filter((_, i) => i % shards === shard);
+const SECTIONS = {
 /* ======================= PROTAGONISTA ======================= */
+player() {
 buildSheet('player_legs', 'sprites/player/legs.png', 8, 32, 32,
   { idle: { frames: 1, fps: 1, loop: true }, walk: { frames: 6, fps: 11, loop: true }, run: { frames: 6, fps: 15, loop: true } },
   (c, a, f) => render(PL.legs(a, f), { w: 32, h: 32, angle: dirAngle(c, 8) }));
@@ -68,11 +77,12 @@ for (const w of Object.keys(PL.WEAPONS)) {
 }
 buildSheet('player_death', 'sprites/player/death.png', 8, 48, 48, { death: { frames: PL.DEATH_FRAMES, fps: 10, loop: false } },
   (c, a, f) => render(PL.death(f), { w: 48, h: 48, angle: dirAngle(c, 8) }));
-log('protagonista');
+},
 
 /* ======================= ENEMIGOS ======================= */
+enemies() {
 const ENEMY_NAMES = { crawler: 'wanderer', stalker: 'stalker', brute: 'colossus', spitter: 'weaver', bloater: 'incinerator', warlock: 'guardian', phantom: 'phantom', mortar: 'mortar', swarm: 'parasite' };
-for (const id in ENEMY_MODELS) {
+for (const id of mine(ENEMY_MODELS)) {
   const m = ENEMY_MODELS[id];
   const anims = {};
   for (const a in m.anims) anims[a] = { frames: m.anims[a], fps: m.fps[a], loop: a === 'idle' || a === 'move' };
@@ -83,11 +93,12 @@ for (const id in ENEMY_MODELS) {
       (c, a, f) => render(m.fn(a, f, elite), { w: size, h: size, angle: dirAngle(c, 8), scale: (m.scale || 1) * k }));
   }
 }
-log('enemigos');
+},
 
 /* ======================= JEFES ======================= */
+bosses() {
 const BOSS_NAMES = { herald: 'jailer', matriarch: 'rupture_core', forge: 'living_forge', archon: 'void_archon' };
-for (const id in BOSS_MODELS) {
+for (const id of mine(BOSS_MODELS)) {
   const m = BOSS_MODELS[id];
   const anims = {};
   for (const a in m.anims) anims[a] = { frames: m.anims[a], fps: m.fps[a], loop: a === 'idle' || a === 'move' };
@@ -96,9 +107,10 @@ for (const id in BOSS_MODELS) {
       (c, a, f) => render(m.fn(a, f, rage), { w: m.size, h: m.size, angle: dirAngle(c, 8) }));
   }
 }
-log('jefes');
+},
 
 /* ======================= PROYECTILES Y EFECTOS ======================= */
+fx() {
 for (const id in FX.PROJ) {
   const d = FX.PROJ[id];
   buildSheet('proj_' + id, `sprites/projectiles/${id}.png`, d.dirs, d.size, d.size, { fly: { frames: d.frames, fps: 12, loop: true } },
@@ -113,13 +125,12 @@ for (const id in FX.EFFECTS) {
   buildSheet('fx_' + id, `sprites/effects/${id}.png`, 1, d.size, d.size, { play: { frames: d.frames, fps: d.fps, loop: false } }, (c, a, f) => d.fn(f));
 }
 for (const col in FX.BLOOD) {
-  const im = new Img(24 * 4, 24);
-  for (let v = 0; v < 4; v++) im.blit(FX.splat(FX.BLOOD[col], 100 + v * 7 + col.length), v * 24, 0);
-  image('decal_' + col, im, `sprites/effects/decals/blood_${col}.png`, { variants: 4, w: 24 });
+  const im = new Img(FX.SPLAT * 6, FX.SPLAT);
+  for (let v = 0; v < 6; v++) im.blit(FX.splat(FX.BLOOD[col], 100 + v * 7 + col.length), v * FX.SPLAT, 0);
+  image('decal_' + col, im, `sprites/effects/decals/blood_${col}.png`, { variants: 6, w: FX.SPLAT });
 }
 { const im = new Img(128, 64); im.blit(FX.scorch(5), 0, 0); im.blit(FX.scorch(9), 64, 0); image('decal_scorch', im, 'sprites/effects/decals/scorch.png', { variants: 2, w: 64 }); }
 for (const [id, w, h] of [['s', 22, 10], ['m', 30, 14], ['l', 56, 22], ['xl', 96, 36]]) image('shadow_' + id, FX.shadow(w, h), `sprites/effects/shadow_${id}.png`);
-log('proyectiles y efectos');
 
 /* ======================= OBJETOS RECOGIBLES ======================= */
 for (const id in FX.PICKUPS) {
@@ -128,35 +139,37 @@ for (const id in FX.PICKUPS) {
   buildSheet('pickup_' + id, `sprites/pickups/${id}.png`, 1, d.size, d.size, { idle: { frames, fps: id === 'barrel' ? 6 : 5, loop: true } },
     (c, a, f) => render(d.fn(f), { w: d.size, h: d.size }));
 }
-log('objetos');
+},
 
 /* ======================= ESCENARIO ======================= */
+world() {
 {
-  const names = Object.keys(TL.FLOORS);
-  const cols = 8, rows = Math.ceil(names.length / cols);
-  const atlas = new Img(cols * 32, rows * 32);
-  const r = require('./lib/image').rng(1234);
-  names.forEach((n, i) => atlas.blit(TL.FLOORS[n](r), (i % cols) * 32, Math.floor(i / cols) * 32));
-  manifest.atlases.floors = { path: save(atlas, 'tilesets/floors/floors.png'), tile: 32, cols, names };
+  // cada suelo tiene varias versiones con distinta suciedad para que no se note la repetición
+  const names = Object.keys(SF.FLOORS), variants = 4;
+  const atlas = new Img(variants * 32, names.length * 32);
+  names.forEach((n, i) => { for (let v = 0; v < variants; v++) atlas.blit(SF.FLOORS[n](), v * 32, i * 32); });
+  manifest.atlases.floors = { path: save(atlas, 'tilesets/floors/floors.png'), tile: 32, variants, names };
 }
-for (const style in TL.WALL_STYLES) {
-  const r = require('./lib/image').rng(77 + style.length);
-  const atlas = new Img(16 * 32, 2 * 32);
-  for (let v = 0; v < 2; v++) for (let m = 0; m < 16; m++) atlas.blit(TL.wallTile(style, m, v, r), m * 32, v * 32);
-  manifest.atlases['walls_' + style] = { path: save(atlas, `tilesets/walls/walls_${style}.png`), tile: 32, masks: 16, variants: 2 };
+for (const style in SF.STYLES) {
+  const atlas = new Img(16 * 32, SF.WALL_VARIANTS * 32);
+  for (let v = 0; v < SF.WALL_VARIANTS; v++) for (let m = 0; m < 16; m++) atlas.blit(SF.wallTile(style, m, v), m * 32, v * 32);
+  manifest.atlases['walls_' + style] = { path: save(atlas, `tilesets/walls/walls_${style}.png`), tile: 32, masks: 16, variants: SF.WALL_VARIANTS };
 }
+for (const id in SF.LIQUIDS) manifest.atlases['liquid_' + id] = { path: save(SF.liquid(id), `tilesets/liquids/${id}.png`), tile: SF.LIQUID_SIZE, frames: SF.LIQUID_FRAMES };
 for (const id in TL.PROPS) {
   const folder = id.startsWith('stencil') || id.startsWith('sign') || id === 'wall_screen' ? 'tilesets/industrial' : id.startsWith('door') ? 'tilesets/doors' : 'sprites/props';
   image('prop_' + id, TL.PROPS[id](), `${folder}/${id}.png`);
 }
-log('escenario');
+},
 
 /* ======================= INTERFAZ ======================= */
+ui() {
 for (const id in UIA.UI) image('ui_' + id, UIA.UI[id](), `ui/panels/${id}.png`);
 for (const id in UIA.FILLS) image('fill_' + id, UIA.fill(UIA.FILLS[id]), `ui/bars/fill_${id}.png`);
 for (const id in UIA.ICONS) image('icon_' + id, UIA.ICONS[id], `ui/icons/${id}.png`);
 for (const id in UIA.PORTRAITS) image('portrait_' + id, UIA.PORTRAITS[id](), `ui/portraits/${id}.png`);
 for (const w of Object.keys(PL.WEAPONS)) image('weapon_' + w, UIA.weaponArt(w), `ui/weapons/${w}.png`);
+image('k7_face', UIA.faceSheet(), 'ui/hud/k7_face.png', { w: UIA.FACE });
 image('logo', UIA.logo(), 'ui/logo/logo.png');
 {
   const f = FONT.fontSheets();
@@ -165,20 +178,75 @@ image('logo', UIA.logo(), 'ui/logo/logo.png');
     chars: FONT.CHARS, cw: f.cw, ch: f.ch, advance: FONT.GW + 1,
   };
 }
-log('interfaz');
+},
+};
 
-/* ======================= MANIFIESTO ======================= */
-// comprobación: todas las rutas registradas existen
-const missing = [];
-const check = (p) => { if (!fs.existsSync(path.join(ROOT, p))) missing.push(p); };
-for (const k in manifest.sheets) check(manifest.sheets[k].path);
-for (const k in manifest.images) check(manifest.images[k].path);
-for (const k in manifest.atlases) check(manifest.atlases[k].path);
-check(manifest.font.fill); check(manifest.font.shadow);
-if (missing.length) { console.error('Faltan archivos:', missing); process.exit(1); }
+/* ======================= EJECUCIÓN ======================= */
+const NAMES = Object.keys(SECTIONS);
+const PART = '--part=';
+const partArg = process.argv.find((a) => a.startsWith(PART));
 
-fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 1));
-fs.writeFileSync(path.join(OUT, 'manifest.js'),
-  '/* Generado por tools/build-assets.js — no editar a mano. Copia de manifest.json para poder abrir el juego con file:// */\n' +
-  'window.HF_ASSET_MANIFEST = ' + JSON.stringify(manifest) + ';\n');
-log(`${files} archivos PNG · ${(bytes / 1024).toFixed(0)} KB · ${Object.keys(manifest.sheets).length} hojas animadas · ${Object.keys(manifest.images).length} imágenes`);
+if (partArg) {
+  // proceso hijo: genera una sección y devuelve su trozo de manifiesto al padre
+  const [name, k, n] = partArg.slice(PART.length).split(':');
+  shard = Number(k); shards = Number(n);
+  SECTIONS[name]();
+  process.send(manifest);
+} else {
+  const wanted = process.argv.slice(2);
+  const bad = wanted.filter((n) => !SECTIONS[n]);
+  if (bad.length) { console.error(`Sección desconocida: ${bad.join(', ')}. Disponibles: ${NAMES.join(', ')}`); process.exit(1); }
+  build(wanted.length ? wanted : NAMES).catch((e) => { console.error(e.message); process.exit(1); });
+}
+
+function runPart(job) {
+  return new Promise((ok, fail) => {
+    let part = null;
+    const p = spawn(process.execPath, [__filename, PART + job.join(':')], { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] });
+    p.on('message', (m) => { part = m; });
+    p.on('error', fail);
+    p.on('close', (code) => {
+      if (code || !part) { fail(new Error(`La sección "${job[0]}" ha fallado`)); return; }
+      log(job[2] > 1 ? `${job[0]} (${job[1] + 1}/${job[2]})` : job[0]);
+      ok(part);
+    });
+  });
+}
+
+async function build(names) {
+  for (const n of names) for (const d of DIRS[n]) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
+  // los trabajos más lentos primero; se usa como mucho la mitad de los núcleos
+  const queue = ['bosses', 'enemies', 'player', 'ui', 'world', 'fx'].filter((n) => names.includes(n))
+    .flatMap((n) => Array.from({ length: SHARDS[n] || 1 }, (_, k) => [n, k, SHARDS[n] || 1]));
+  const parts = [];
+  const worker = async () => { while (queue.length) { const job = queue.shift(); parts.push([job, await runPart(job)]); } };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(8, os.cpus().length >> 1)) }, worker));
+  // orden estable del manifiesto, sin depender de qué proceso termina antes
+  parts.sort(([a], [b]) => NAMES.indexOf(a[0]) - NAMES.indexOf(b[0]) || a[1] - b[1]);
+
+  // en una generación parcial se conserva del manifiesto anterior lo que no se ha tocado
+  const file = path.join(OUT, 'manifest.json');
+  const out = newManifest();
+  if (names.length < NAMES.length) {
+    const old = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const touched = (p) => names.some((n) => DIRS[n].some((d) => p.startsWith(`assets/${d}/`)));
+    for (const k of ['sheets', 'images', 'atlases']) for (const id in old[k]) if (!touched(old[k][id].path)) out[k][id] = old[k][id];
+    if (!names.includes('ui')) out.font = old.font;
+  }
+  for (const [, part] of parts) {
+    for (const k of ['sheets', 'images', 'atlases']) Object.assign(out[k], part[k]);
+    if (part.font) out.font = part.font;
+  }
+
+  // comprobación: todas las rutas registradas existen
+  const paths = [...Object.values(out.sheets), ...Object.values(out.images), ...Object.values(out.atlases)].map((x) => x.path).concat(out.font.fill, out.font.shadow);
+  const missing = paths.filter((p) => !fs.existsSync(path.join(ROOT, p)));
+  if (missing.length) throw new Error('Faltan archivos: ' + missing.join(', '));
+
+  fs.writeFileSync(file, JSON.stringify(out, null, 1));
+  fs.writeFileSync(path.join(OUT, 'manifest.js'),
+    '/* Generado por tools/build-assets.js — no editar a mano. Copia de manifest.json para poder abrir el juego con file:// */\n' +
+    'window.HF_ASSET_MANIFEST = ' + JSON.stringify(out) + ';\n');
+  const kb = paths.reduce((t, p) => t + fs.statSync(path.join(ROOT, p)).size, 0) / 1024;
+  log(`${paths.length} archivos PNG · ${kb.toFixed(0)} KB · ${Object.keys(out.sheets).length} hojas animadas · ${Object.keys(out.images).length} imágenes`);
+}

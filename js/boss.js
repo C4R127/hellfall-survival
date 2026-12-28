@@ -63,7 +63,9 @@
           const a = Math.random() * U.TAU, r = Math.random() * this.r;
           g.particles.spawn('flash', this.x + Math.cos(a) * r, this.y + Math.sin(a) * r, 0, 0, 0.2, U.rand(10, 26), '#ffb060', { add: true });
         }
-        return this.dying > 0;
+        if (this.dying > 0) return true;
+        if (this.leavesCorpse && g.quality !== 'low') g.map.corpse(this.anim.sheet, HF.Assets.dirIndex(this.angle, 8), this.x, this.y);
+        return false;
       }
       const p = g.player;
       const toP = U.angleTo(this.x, this.y, p.x, p.y);
@@ -427,6 +429,8 @@
     }
 
     /* ---------------- presentación ---------------- */
+    /** El Núcleo y el Arconte se desintegran; los jefes de carne y hierro dejan cuerpo. */
+    get leavesCorpse() { return this.type === 'herald' || this.type === 'forge'; }
     animate(dt) {
       if (!this.anim) this.anim = new HF.Animator();
       const a = this.anim;
@@ -471,7 +475,7 @@
       }
       let alpha = 1;
       if (this.state === 'intro') alpha = Math.min(1, 1 - this.stateT / 2 + 0.15);
-      if (!this.alive) alpha = Math.min(1, this.dying / 0.4);
+      if (!this.alive && !this.leavesCorpse) alpha = Math.min(1, this.dying / 0.4);
       A.drawImage(ctx, 'shadow_xl', this.x + 4, this.y + 18, { alpha: alpha * 0.9 });
       const flash = this.flash > 0.03 ? 0.4 : this.state === 'transition' && Math.floor(t * 20) % 2 ? 0.7 : 0;
       this.anim.draw(ctx, A.dirIndex(this.angle, 8), this.x, this.y, { alpha, flash });

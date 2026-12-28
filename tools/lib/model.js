@@ -7,7 +7,7 @@
  * se cuantizan a la rampa de su material (sombreado por bloques) y se contornean.
  * Así las 8/32 direcciones comparten iluminación coherente sin rotar bitmaps.
  */
-const { Img, hex, darken } = require('./image');
+const { Img, hex, darken, mix, toHex } = require('./image');
 
 const L = (() => { const v = [-0.5, -0.65, 0.75]; const m = Math.hypot(...v); return v.map((c) => c / m); })();
 
@@ -25,6 +25,21 @@ const P = {
   plate: (o) => ({ t: 'plate', z: 0, bevel: 1, ...o }),
 };
 
+/** Rampa con tonos intermedios (n → 2n − 1): sombreado más rico con la misma paleta. */
+const wideCache = new Map();
+function wide(ramp) {
+  const key = ramp.join();
+  let w = wideCache.get(key);
+  if (!w) { w = []; ramp.forEach((c, i) => { if (i) w.push(toHex(mix(ramp[i - 1], c, 0.5))); w.push(c); }); wideCache.set(key, w); }
+  return w;
+}
+/** Grano fijo por punto de la superficie: la textura se mueve con el cuerpo, no parpadea. */
+function grit(x, y, s) {
+  let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295 - 0.5;
+}
+
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
 function bounds(p) {
@@ -41,6 +56,10 @@ function bounds(p) {
   return [0, 0, 0];
 }
 
+function capReach(p) {
+  const r = Math.max(p.r0, p.r1);
+  return [Math.min(p.x0, p.x1) - r, Math.max(p.x0, p.x1) + r, Math.min(p.y0, p.y1) - r, Math.max(p.y0, p.y1) + r];
+}
 /** Evalúa la primitiva en (lx,ly). Devuelve [z, nx, ny, nz, w] o null. */
 function evalPrim(p, lx, ly) {
   switch (p.t) {
@@ -148,7 +167,7 @@ function xform(prims, { dx = 0, dy = 0, dz = 0, yaw = 0, ox = 0, oy = 0, s = 1 }
 /* ---------------- render ---------------- */
 /**
  * opts: w, h, cx, cy (origen en px), angle (rad, 0 = +x, horario), scale,
- *       outline (true | false | color), amb (luz ambiente), selout (líneas internas)
+ *       outline (true | false | color), amb (luz ambiente), selout (líneas internas), grain (textura)
  */
 function render(prims, opts) {
   const { w, h } = opts;
@@ -165,10 +184,12 @@ function render(prims, opts) {
     const sx = cx + (bx * ca - by * sa) * sc, sy = cy + (bx * sa + by * ca) * sc, r = br * sc + 1;
     const x0 = Math.max(0, Math.floor(sx - r)), x1 = Math.min(w - 1, Math.ceil(sx + r));
     const y0 = Math.max(0, Math.floor(sy - r)), y1 = Math.min(h - 1, Math.ceil(sy + r));
+    const near = p.t === 'cap' ? capReach(p) : null;
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         const dx = (x + 0.5 - cx) / sc, dy = (y + 0.5 - cy) / sc;
         const lx = dx * ca + dy * sa, ly = -dx * sa + dy * ca;
+        if (near && (lx < near[0] || lx > near[1] || ly < near[2] || ly > near[3])) continue;
         const e = evalPrim(p, lx, ly);
         if (!e) continue;
         const z = e[0] + pi * 1e-4;
@@ -185,7 +206,7 @@ function render(prims, opts) {
   });
 
   const img = new Img(w, h);
-  const amb = opts.amb ?? 0.2;
+  const amb = opts.amb ?? 0.12, grain = opts.grain ?? 1.7;
   const idx = new Int8Array(N);
   for (let i = 0; i < N; i++) {
     const pi = id[i];
@@ -198,8 +219,10 @@ function render(prims, opts) {
     }
     const d = nx[i] * L[0] + ny[i] * L[1] + nz[i] * L[2];
     const lum = amb + (1 - amb) * Math.max(0, d);
-    const r = p.ramp;
-    let k = Math.floor(lum * r.length) + (p.bias || 0);
+    const r = wide(p.ramp);
+    const dx = (i % w) + 0.5 - cx, dy = ((i / w) | 0) + 0.5 - cy; // el grano se lee en coordenadas del cuerpo
+    const g = grit(Math.floor(dx * ca + dy * sa + 500), Math.floor(-dx * sa + dy * ca + 500), 1);
+    let k = Math.floor(lum * r.length + g * (p.grain ?? grain)) + (p.bias || 0) * 2;
     if (p.spec && d > 0.97) k = r.length - 1;
     idx[i] = clamp(k, 0, r.length - 1);
   }
@@ -218,13 +241,13 @@ function render(prims, opts) {
         if ((prims[pj].group ?? pj) !== g && zb[j] > zb[i] + (opts.seloutDepth ?? 1.2)) { dark[i] = 1; break; }
       }
     }
-    for (let i = 0; i < N; i++) if (dark[i]) idx[i] = Math.max(0, idx[i] - 1);
+    for (let i = 0; i < N; i++) if (dark[i]) idx[i] = Math.max(0, idx[i] - 3);
   }
   for (let i = 0; i < N; i++) {
     const pi = id[i];
     if (pi < 0) continue;
     const p = prims[pi];
-    const r = p.emit || p.ramp;
+    const r = p.emit || wide(p.ramp);
     img.set(i % w, (i / w) | 0, hex(r[idx[i]]));
   }
   if (opts.outline !== false) {

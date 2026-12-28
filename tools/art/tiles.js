@@ -1,228 +1,59 @@
 'use strict';
 /*
- * Tilesets y props del Complejo Hellfall (tiles de 32 × 32).
- * Zonas: hangar (metal), laboratorio, control, almacén contaminado (hormigón) y energía.
+ * Props del Complejo Hellfall. Los suelos y muros están en surfaces.js.
+ * Los sólidos con forma de caja se esculpen como los muros: tapa + cara frontal alta.
  */
-const { Img, rng, mix, darken, lighten } = require('../lib/image');
+const { Img, darken } = require('../lib/image');
+const { Surface } = require('../lib/surface');
+const { RAMPS: R, LAMP, idol } = require('./surfaces');
 const { P, render } = require('../lib/model');
 const C = require('./palette');
 const { drawText, textWidth } = require('./font');
 
-const T = 32;
-
-/* ---------------- utilidades de textura ---------------- */
-function plateBase(im, base, seam, hi, lo, x = 0, y = 0, w = T, h = T) {
-  im.rect(x, y, w, h, base);
-  im.rect(x, y, w, 1, seam); im.rect(x, y, 1, h, seam);
-  im.rect(x + 1, y + 1, w - 2, 1, hi); im.rect(x + 1, y + 1, 1, h - 2, hi);
-  im.rect(x + 1, y + h - 1, w - 1, 1, lo); im.rect(x + w - 1, y + 1, 1, h - 1, lo);
-}
-function rivet(im, x, y, base) {
-  im.set(x, y, lighten(base, 0.18)); im.set(x + 1, y, base); im.set(x, y + 1, base); im.set(x + 1, y + 1, darken(base, 0.4));
-}
-function scratches(im, r, n, color, x0 = 2, y0 = 2, w = 28, h = 28) {
-  for (let i = 0; i < n; i++) {
-    const x = x0 + Math.floor(r() * w), y = y0 + Math.floor(r() * h);
-    const len = 2 + Math.floor(r() * 4), d = r() < 0.5 ? 1 : -1;
-    for (let k = 0; k < len; k++) im.set(x + k, y + k * d * (r() < 0.6 ? 1 : 0), color);
-  }
-}
-function crack(im, r, x, y, len, color) {
-  let cx = x, cy = y;
-  for (let i = 0; i < len; i++) {
-    im.set(cx, cy, color);
-    cx += r() < 0.7 ? 1 : 0; cy += r() < 0.5 ? 1 : r() < 0.5 ? -1 : 0;
-    if (r() < 0.12) { let bx = cx, by = cy; for (let k = 0; k < 3; k++) { by += 1; bx += r() < 0.5 ? 1 : 0; im.set(bx, by, color); } }
-  }
-}
-function stain(im, r, cx, cy, R, color, alpha = 90) {
-  for (let i = 0; i < 7; i++) {
-    const a = r() * Math.PI * 2, d = r() * R * 0.6;
-    im.disc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, R * (0.3 + r() * 0.4), color, alpha);
-  }
-}
-
-/* ---------------- suelos ---------------- */
-const FLOORS = {};
-const metal = { base: '#20242b', seam: '#121419', hi: '#2b3039', lo: '#181b21' };
-FLOORS.metal_a = (r) => { const im = new Img(T, T); plateBase(im, metal.base, metal.seam, metal.hi, metal.lo); [[3, 3], [27, 3], [3, 27], [27, 27]].forEach(([x, y]) => rivet(im, x, y, '#2a2f38')); scratches(im, r, 2, '#262a32'); return im; };
-FLOORS.metal_b = (r) => { const im = new Img(T, T); plateBase(im, metal.base, metal.seam, metal.hi, metal.lo, 0, 0, T, 16); plateBase(im, '#1e2229', metal.seam, metal.hi, metal.lo, 0, 16, T, 16); [[3, 3], [27, 3], [3, 19], [27, 19]].forEach(([x, y]) => rivet(im, x, y, '#2a2f38')); return im; };
-FLOORS.metal_c = (r) => { const im = FLOORS.metal_a(r); scratches(im, r, 7, '#2c313a'); scratches(im, r, 3, '#181b20'); return im; };
-FLOORS.metal_d = (r) => { const im = FLOORS.metal_a(r); stain(im, r, 10 + r() * 12, 10 + r() * 12, 9, '#0c0d10', 120); return im; };
-FLOORS.tread = (r) => {
-  const im = new Img(T, T); plateBase(im, '#23272f', metal.seam, metal.hi, metal.lo);
-  for (let y = 3; y < 30; y += 4) for (let x = 3; x < 30; x += 4) {
-    const o = ((x + y) / 4) % 2;
-    if (o) { im.set(x, y, '#323844'); im.set(x + 1, y + 1, '#1a1d23'); } else { im.set(x + 1, y, '#323844'); im.set(x, y + 1, '#1a1d23'); }
-  }
-  return im;
-};
-const lab = { base: '#363c46', grout: '#22262d', hi: '#434a56', lo: '#2c313a' };
-function labTiles(r, mod) {
-  const im = new Img(T, T);
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
-    const b = mod && mod(i, j) ? mod(i, j) : lab.base;
-    plateBase(im, b, lab.grout, lab.hi, lab.lo, i * 16, j * 16, 16, 16);
-  }
-  return im;
-}
-FLOORS.lab_a = (r) => labTiles(r);
-FLOORS.lab_b = (r) => labTiles(r, (i, j) => (i === 1 && j === 0 ? '#323843' : null));
-FLOORS.lab_crack = (r) => { const im = labTiles(r); crack(im, r, 3, 9 + r() * 10, 26, '#1e2228'); return im; };
-FLOORS.lab_stain = (r) => { const im = labTiles(r); stain(im, r, 16, 16, 12, '#3a5a2a', 70); return im; };
-FLOORS.control_a = (r) => {
-  const im = new Img(T, T); plateBase(im, '#191d24', '#0e1014', '#222731', '#14171c');
-  im.rect(15, 1, 2, 30, '#121419'); im.rect(15, 1, 1, 30, '#0c0d10');
-  for (let y = 4; y < 30; y += 8) im.set(16, y, '#1a6a7a');
-  return im;
-};
-FLOORS.control_b = (r) => { const im = new Img(T, T); plateBase(im, '#1b1f27', '#0e1014', '#242a34', '#14171c'); [[3, 3], [27, 3], [3, 27], [27, 27]].forEach(([x, y]) => rivet(im, x, y, '#262b34')); return im; };
-const conc = { base: '#29292b', light: '#323234', dark: '#212123' };
-function concrete(r) {
-  const im = new Img(T, T); im.rect(0, 0, T, T, conc.base);
-  for (let y = 1; y < T; y += 4) for (let x = 1; x < T; x += 4) {
-    const jx = x + Math.floor(r() * 3), jy = y + Math.floor(r() * 3);
-    const k = r();
-    if (k < 0.3) im.set(jx, jy, conc.light); else if (k < 0.55) im.set(jx, jy, conc.dark);
-    if (k < 0.08) im.rect(jx, jy, 2, 1, conc.light);
-  }
-  im.rect(0, 0, T, 1, '#202022'); im.rect(0, 0, 1, T, '#202022');
-  return im;
-}
-FLOORS.concrete_a = (r) => concrete(r);
-FLOORS.concrete_crack = (r) => { const im = concrete(r); crack(im, r, 2, 6 + r() * 18, 28, '#18181a'); return im; };
-FLOORS.concrete_stain = (r) => { const im = concrete(r); stain(im, r, 16, 16, 13, '#101012', 110); return im; };
-FLOORS.concrete_patch = (r) => { const im = concrete(r); im.rect(6, 8, 14, 12, '#2f2f31'); im.rect(6, 8, 14, 1, '#38383a'); im.rect(6, 19, 14, 1, '#1e1e20'); return im; };
-FLOORS.toxic = (r) => { const im = concrete(r); stain(im, r, 16, 16, 15, '#2a4a14', 120); stain(im, r, 16, 16, 8, '#3a6a1a', 100); return im; };
-FLOORS.grate_a = (r) => {
-  const im = new Img(T, T); im.rect(0, 0, T, T, '#0a0b0e');
-  im.rect(2, 13, 28, 5, '#121418'); im.rect(2, 13, 28, 1, '#181b20');
-  for (let y = 3; y < 30; y += 4) { im.rect(2, y, 28, 2, '#2c313a'); im.rect(2, y, 28, 1, '#3b424d'); }
-  plateFrame(im, '#2a2f37', '#3a414c', '#15181d');
-  return im;
-};
-FLOORS.grate_b = (r) => {
-  const im = new Img(T, T); im.rect(0, 0, T, T, '#0a0b0e');
-  im.rect(9, 2, 4, 28, '#14171c');
-  for (let x = 3; x < 30; x += 4) { im.rect(x, 2, 2, 28, '#2c313a'); im.rect(x, 2, 1, 28, '#3b424d'); }
-  plateFrame(im, '#2a2f37', '#3a414c', '#15181d');
-  return im;
-};
-function plateFrame(im, c, hi, lo) {
-  im.rect(0, 0, T, 2, c); im.rect(0, 0, 2, T, c); im.rect(0, T - 2, T, 2, lo); im.rect(T - 2, 0, 2, T, lo);
-  im.rect(0, 0, T, 1, hi); im.rect(0, 0, 1, T, hi);
-}
-function cables(im, horiz) {
-  const cols = [['#0e0f12', '#24272e'], ['#3a0e0a', '#6a1e14'], ['#0e0f12', '#24272e'], ['#3a300a', '#6a5a14']];
-  cols.forEach(([d, l], i) => {
-    const o = 11 + i * 3;
-    for (let k = 0; k < T; k++) {
-      const w = Math.round(Math.sin((k + i * 5) * 0.35) * 0.6);
-      if (horiz) { im.set(k, o + w, d); im.set(k, o + w - 1, l); } else { im.set(o + w, k, d); im.set(o + w - 1, k, l); }
-    }
-  });
-  return im;
-}
-FLOORS.cable_h = (r) => cables(FLOORS.metal_a(r), true);
-FLOORS.cable_v = (r) => cables(FLOORS.metal_a(r), false);
-FLOORS.hazard = (r) => {
-  const im = new Img(T, T);
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) im.set(x, y, Math.floor((x + y) / 6) % 2 ? '#7a6416' : '#17171a');
-  for (let i = 0; i < 18; i++) im.set(Math.floor(r() * T), Math.floor(r() * T), '#5a4a12');
-  return im;
-};
-FLOORS.track = (r) => { const im = FLOORS.metal_b(r); im.rect(0, 7, T, 2, '#0c0d10'); im.rect(0, 23, T, 2, '#0c0d10'); im.rect(0, 9, T, 1, '#2e333c'); im.rect(0, 25, T, 1, '#2e333c'); return im; };
-FLOORS.damaged = (r) => {
-  const im = FLOORS.metal_a(r);
-  im.disc(17, 15, 7, '#08090b'); im.disc(15, 14, 5, '#050607');
-  for (let i = 0; i < 4; i++) im.line(10 + i * 4, 9, 11 + i * 4, 21, '#5a3a24');
-  im.ring(17, 15, 8, 1, '#3a2a1e');
-  return im;
-};
-
-/* ---------------- paredes autoconectadas ---------------- */
-const WALL_STYLES = {
-  steel: { top: '#262b33', top2: '#2d333c', seam: '#1a1e24', rimN: '#4a5361', rimW: '#3c4450', rimE: '#15181d', face: ['#0f1115', '#16191e', '#1d2127'], detail: '#2a2f38', stripe: true },
-  lab: { top: '#3a414c', top2: '#424a56', seam: '#2a3038', rimN: '#5c6674', rimW: '#4e5764', rimE: '#20242b', face: ['#1a1e24', '#252a32', '#2e343d'], detail: '#3e7aa0', stripe: false },
-  concrete: { top: '#2c2c2e', top2: '#333335', seam: '#1e1e20', rimN: '#48484b', rimW: '#3c3c3f', rimE: '#18181a', face: ['#121213', '#19191a', '#202021'], detail: '#2a2a2c', stripe: true },
-};
-/** mask: 1=N abierto, 2=E, 4=S, 8=W (abierto = suelo vecino). */
-function wallTile(styleName, mask, variant, r) {
-  const s = WALL_STYLES[styleName];
-  const im = new Img(T, T);
-  im.rect(0, 0, T, T, s.top);
-  // patrón superior por estilo
-  const pat = s.pattern || styleName;
-  if (pat === 'steel') {
-    im.rect(0, 15, T, 1, s.seam); im.rect(15, 0, 1, 15, s.seam); im.rect(7 + variant * 10, 16, 1, 16, s.seam);
-    [[4, 4], [26, 4], [4, 20], [26, 26]].forEach(([x, y]) => rivet(im, x, y, s.top2));
-    if (variant) im.rect(4, 8, 8, 3, s.top2);
-  } else if (pat === 'lab') {
-    for (let x = 3; x < T; x += 6) im.rect(x, 0, 1, T, s.top2);
-    im.rect(0, 15, T, 1, s.seam);
-  } else {
-    for (let y = 0; y < T; y += 8) { im.rect(0, y, T, 1, s.seam); const off = (y / 8) % 2 ? 8 : 0; for (let x = off; x < T; x += 16) im.rect(x, y, 1, 8, s.seam); }
-    for (let i = 0; i < 10; i++) im.set(Math.floor(r() * T), Math.floor(r() * T), s.top2);
-  }
-  // bordes iluminados (luz desde arriba-izquierda)
-  if (mask & 1) { im.rect(0, 0, T, 2, s.rimN); im.rect(0, 2, T, 1, s.top2); }
-  if (mask & 8) { im.rect(0, 0, 2, T, s.rimW); }
-  if (mask & 2) { im.rect(T - 2, 0, 2, T, s.rimE); }
-  // cara frontal (cuando hay suelo debajo)
-  if (mask & 4) {
-    const fh = 12, fy = T - fh;
-    im.rect(0, fy - 1, T, 1, s.rimN);
-    im.rect(0, fy, T, 4, s.face[2]); im.rect(0, fy + 4, T, 4, s.face[1]); im.rect(0, fy + 8, T, 4, s.face[0]);
-    if (pat === 'lab') { im.rect(0, fy + 3, T, 2, s.detail); im.rect(0, fy + 3, T, 1, lighten(s.detail, 0.25)); }
-    if (variant === 0) { [6, 22].forEach((x) => { im.rect(x, fy + 2, 1, 8, s.face[0]); im.set(x + 2, fy + 2, s.detail); im.set(x + 2, fy + 8, s.detail); }); }
-    else if (s.stripe) { for (let x = 0; x < T; x++) im.rect(x, T - 3, 1, 2, Math.floor((x + 2) / 4) % 2 ? '#7a6416' : '#141416'); }
-    else { im.rect(9, fy + 2, 14, 6, '#121418'); for (let x = 10; x < 23; x += 2) im.rect(x, fy + 3, 1, 4, '#262b33'); }
-    if (mask & 8) im.rect(0, fy, 1, fh, s.rimW);
-    if (mask & 2) im.rect(T - 1, fy, 1, fh, s.rimE);
-  }
-  // esquinas interiores
-  if ((mask & 1) && (mask & 8)) im.set(0, 0, lighten(s.rimN, 0.2));
-  return im;
-}
 
 /* ---------------- props (modelados con volumen) ---------------- */
-const RUSTY = ['#1a0c06', '#33170a', '#4e240e', '#6e3414', '#8e4a1e', '#b0662e'];
-function container(hx, hy, ramp, angle, w, h, label) {
-  const ribs = [];
-  const n = Math.round(hx / 6);
-  for (let i = 0; i < n; i++) ribs.push(P.box({ x: -hx + 3 + i * ((hx * 2 - 6) / Math.max(1, n - 1)), y: 0, hx: 1, hy: hy + 0.2, z: 0, h: 15.6, bevel: 0.5, ramp, bias: -1, group: 'rib' + i }));
-  const im = render([
-    P.box({ x: 0, y: 0, hx, hy, z: 0, h: 15, bevel: 2, ramp, group: 'b' }),
-    ...ribs,
-    ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy], i) => P.box({ x: sx * (hx - 2), y: sy * (hy - 2), hx: 2.2, hy: 2.2, z: 0, h: 16, bevel: 0.6, ramp: C.gunmetal, group: 'c' + i })),
-  ], { w, h, angle });
-  if (label) {
-    const tw = textWidth(label);
-    const bx = Math.floor((w - tw) / 2), by = Math.floor(h / 2 - 4);
-    im.rect(bx - 2, by - 2, tw + 4, 11, '#a8821a');
-    drawText(im, label, bx, by, '#1a1408');
-  }
-  return im;
+let seed = 5000;
+/** Bloque macizo de w × h con una cara frontal de `face` px. top/front esculpen cada superficie. */
+function solid(w, h, face, { ramp, base = 4, frontBase = base - 0.6, top, front }) {
+  const im = new Img(w, h), W = w - 2, th = h - 2 - face;
+  const t = new Surface(W, th, R[ramp], base, (seed += 31)), f = new Surface(W, face, R[ramp], frontBase, (seed += 31));
+  t.grime(1.6, 4, 0.8); f.grime(1.6, 4, 0.8);
+  t.block(0, 0, W, th, 2.6, 2); f.block(0, 0, W, face, 2, 1);
+  top(t, W, th); front(f, W, face);
+  f.tone(0, face - 4, W, 4, -1);
+  im.blit(t.render({ relief: 0.6 }), 1, 1); im.blit(f.render({ relief: 0.6 }), 1, 1 + th);
+  if (face) { im.rect(1, th, W, 1, R[ramp][7]); im.rect(1, 1 + th, W, 1, R[ramp][1]); }
+  return im.outline(darken(R[ramp][0], 0.5));
+}
+const corners = (s, w, h, d = 3) => { for (const [x, y] of [[d, d], [w - d - 2, d], [d, h - d - 2], [w - d - 2, h - d - 2]]) s.bolt(x, y); };
+/** Contenedor de chapa acanalada. */
+function container(w, h, ramp, label) {
+  return solid(w, h, 15, {
+    ramp, base: 4,
+    top: (s, W, H) => {
+      if (w >= h) for (let x = 7; x < W - 6; x += 6) s.block(x, 3, 3, H - 6, 1.8, 1);
+      else for (let y = 6; y < H - 5; y += 6) s.block(3, y, W - 6, 3, 1.8, 1);
+      s.splash(W * 0.7, H * 0.4, 7, R.rust, 3).scratch(8, 6); corners(s, W, H, 2);
+      if (label) { const tw = textWidth(label), x = Math.floor((W - tw) / 2), y = Math.floor(H / 2 - 5); s.block(x - 3, y - 2, tw + 6, 12, 1, 1, { ramp: R.hazard, base: 4.4 }); s.label = [x, y]; }
+    },
+    front: (s, W, H) => { for (let x = 4; x < W - 4; x += 6) s.block(x, 2, 3, H - 3, 1.8, 1); s.drips(W / 8, 1, 10, R.rust, 3); s.tone(0, 0, W, 2, 0.8); },
+  });
 }
 const PROPS = {
-  container_2x2: () => container(29, 28, C.military, 0, 64, 64, 'HF-7'),
-  container_2x1: () => container(29.5, 13, RUSTY, 0, 64, 32, ''),
-  container_1x2: () => container(29.5, 13, C.armor, Math.PI / 2, 32, 64, ''),
-  crate: () => render([
-    P.box({ x: 0, y: 0, hx: 14, hy: 13.5, z: 0, h: 12, bevel: 1.6, ramp: C.gunmetal, group: 'b' }),
-    P.box({ x: 0, y: 0, hx: 15.5, hy: 1.4, z: 0, h: 12.6, yaw: 0.76, ramp: C.steel, group: 'x1', bevel: 0.5 }),
-    P.box({ x: 0, y: 0, hx: 15.5, hy: 1.4, z: 0, h: 12.6, yaw: -0.76, ramp: C.steel, group: 'x2', bevel: 0.5 }),
-    P.box({ x: -8, y: 9, hx: 4, hy: 1.4, z: 12.5, h: 0.3, ramp: C.yellow, bevel: 0 }),
-  ], { w: 32, h: 32 }),
-  pillar: () => {
-    const im = render([
-      P.box({ x: 0, y: 0, hx: 30, hy: 30, z: 0, h: 40, bevel: 3, ramp: C.steel, group: 'b' }),
-      P.box({ x: 0, y: 0, hx: 22, hy: 22, z: 40, h: 2, bevel: 1.5, ramp: C.steel, bias: -1, group: 'i' }),
-      ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy], i) => P.cyl({ x: sx * 25, y: sy * 25, r: 1.6, z: 40, h: 1.4, bevel: 0.5, ramp: C.gunmetal, group: 'bolt' + i })),
-    ], { w: 64, h: 64 });
-    for (let i = 0; i < 64; i++) for (const [x, y] of [[i, 5], [i, 58], [5, i], [58, i]]) if (x >= 5 && x <= 58 && y >= 5 && y <= 58) im.set(x, y, Math.floor(i / 4) % 2 ? '#a8821a' : '#16161a');
-    return im;
-  },
+  container_2x2: () => { const im = container(64, 64, 'green', 'HF-7'); drawText(im, 'HF-7', Math.floor((62 - textWidth('HF-7')) / 2) + 1, 19, '#1a1206'); return im; },
+  container_2x1: () => container(64, 32, 'rust'),
+  container_1x2: () => container(32, 64, 'tan'),
+  crate: () => solid(32, 32, 12, {
+    ramp: 'brown', base: 4.6,
+    top: (t, W, H) => { t.block(3, 3, W - 6, H - 6, -2, 1); for (let k = 3; k < W - 4; k++) t.block(k, 3 + Math.floor((k - 3) * (H - 8) / (W - 7)), 3, 3, 0.9, 0); corners(t, W, H, 1); },
+    front: (t, W, H) => { t.block(3, 2, W - 6, H - 4, -2, 1); t.block(13, 0, 4, H, 2, 1); },
+  }),
+  // columna de carga con el emblema astado
+  pillar: () => solid(64, 64, 24, {
+    ramp: 'stone', base: 4,
+    top: (t, W, H) => { t.block(7, 6, W - 14, H - 12, -2, 2); t.block(13, 11, W - 26, H - 22, 2.4, 2, { ramp: R.metal, base: 4 }); corners(t, W, H, 2); t.crack(10, 6, 20, { angle: 0.7 }); },
+    front: (t, W, H) => { t.block(0, 0, 10, H, 2.6, 2); t.block(W - 10, 0, 10, H, 2.6, 2); idol(t, 'stone', 5, LAMP.red, 31, 2); t.drips(8, 1, 14, R.blood, 3); },
+  }),
   console_s: () => consoleProp(0), console_n: () => consoleProp(Math.PI), console_e: () => consoleProp(-Math.PI / 2), console_w: () => consoleProp(Math.PI / 2),
   generator_0: () => generator(2), generator_1: () => generator(3),
   terminal_0: () => terminal(1), terminal_1: () => terminal(3),
@@ -247,7 +78,15 @@ const PROPS = {
     P.cyl({ x: 0, y: 0, r: 4.6, z: 7, h: 1, bevel: 0.6, ramp: ['#3a0806', '#6a0e0a', '#a01a10', '#d03a1c', '#f0683a'], group: 'w' }),
     P.cyl({ x: 0, y: 0, r: 1.4, z: 8, h: 1, bevel: 0.4, ramp: C.steel, group: 'c' }),
   ], { w: 16, h: 16 }),
-  door_h: () => doorPost(0), door_v: () => doorPost(Math.PI / 2),
+  door_face: () => solid(32, 32, 20, {
+    ramp: 'metal', base: 4.6,
+    top: (t, W, H) => { t.block(0, 0, W, 4, 0.6, 0, { ramp: R.hazard, base: 4 }); for (let x = 0; x < W; x += 6) t.block(x, 0, 3, 4, 0, 0, { ramp: R.metal, base: 1 }); },
+    front: (t, W, H) => { t.block(5, 0, W - 10, H, 2, 2); t.block(9, 4, 12, 7, -2, 1, { base: 1 }); t.paint(11, 6, 8, 3, LAMP.green[1]); t.paint(12, 6, 6, 2, LAMP.green[2]); for (const x of [1, W - 3]) for (const y of [2, 9, 15]) t.bolt(x, y); },
+  }),
+  door_top: () => solid(32, 32, 0, {
+    ramp: 'metal', base: 4.6, front: () => {},
+    top: (t, W, H) => { t.block(5, 5, W - 10, H - 10, 1.4, 2); corners(t, W, H, 1); },
+  }),
   debris_a: () => render([
     P.box({ x: -4, y: 2, hx: 5, hy: 2, z: 0, h: 1.5, yaw: 0.4, ramp: C.gunmetal, group: 'a' }),
     P.box({ x: 4, y: -3, hx: 3, hy: 2.4, z: 0, h: 1.2, yaw: -0.7, ramp: C.steel, group: 'b' }),
@@ -333,14 +172,6 @@ function terminal(k) {
     ...[[-22, -22], [22, -22], [-22, 22], [22, 22]].map(([x, y]) => P.ell({ x, y, z: 6, rx: 1.4, emit: C.eGreen, emitIdx: k })),
   ], { w: 64, h: 64 });
 }
-function doorPost(angle) {
-  const im = render([
-    P.box({ x: 0, y: 0, hx: 15, hy: 14, z: 0, h: 22, bevel: 2, ramp: C.steel, group: 'h' }),
-    P.box({ x: 0, y: 10, hx: 15.2, hy: 3, z: 0, h: 22.4, bevel: 0.6, ramp: C.gunmetal, group: 's' }),
-    P.ell({ x: -9, y: -8, z: 22, rx: 1.4, emit: C.eGreen, emitIdx: 2 }),
-  ], { w: 32, h: 32, angle });
-  return im;
-}
 function beacon(f) {
   const im = render([
     P.cyl({ x: 0, y: 0, r: 5, z: 0, h: 3, bevel: 1, ramp: C.gunmetal, group: 'b' }),
@@ -352,111 +183,33 @@ function beacon(f) {
 }
 
 
-/* ================= Sectores nuevos: Fundición, Criogenia y La Brecha ================= */
-// --- Fundición
-const iron = { base: '#231b17', seam: '#100b09', hi: '#33281f', lo: '#18120f' };
-FLOORS.foundry_a = (r) => {
-  const im = new Img(T, T); plateBase(im, iron.base, iron.seam, iron.hi, iron.lo);
-  [[3, 3], [27, 3], [3, 27], [27, 27]].forEach(([x, y]) => rivet(im, x, y, '#3a2e24'));
-  stain(im, r, 8 + r() * 16, 8 + r() * 16, 6, '#4a2410', 70);
-  scratches(im, r, 3, '#2c221b');
-  return im;
-};
-FLOORS.foundry_b = (r) => {
-  const im = new Img(T, T); plateBase(im, '#211a16', iron.seam, iron.hi, iron.lo);
-  for (let k = 0; k < T; k++) { im.set(k, k, '#2e241c'); im.set(k, T - 1 - k, '#2e241c'); }
-  im.disc(16, 16, 3, '#2c221a'); rivet(im, 15, 15, '#3a2e24');
-  return im;
-};
-FLOORS.foundry_c = (r) => {
-  const im = FLOORS.foundry_a(r);
-  crack(im, r, 2, 8 + r() * 16, 28, '#c0520e');
-  crack(im, r, 10, 2, 14, '#ff8a1e');
-  return im;
-};
-FLOORS.foundry_grill = (r) => {
-  const im = new Img(T, T); im.rect(0, 0, T, T, '#1a0804');
-  for (let i = 0; i < 6; i++) im.disc(4 + r() * 24, 4 + r() * 24, 2 + r() * 3, r() < 0.5 ? '#7a2a08' : '#c0520e');
-  for (let y = 3; y < 30; y += 4) { im.rect(2, y, 28, 2, '#2e2620'); im.rect(2, y, 28, 1, '#40362c'); }
-  plateFrame(im, '#2a221c', '#3a3028', '#140e0a');
-  return im;
-};
-// --- Criogenia
-const frost = { base: '#344452', seam: '#1c2731', hi: '#46596a', lo: '#2a3844' };
-FLOORS.cryo_a = (r) => {
-  const im = new Img(T, T); plateBase(im, frost.base, frost.seam, frost.hi, frost.lo);
-  im.rect(3, 15, 26, 2, '#2a3a48'); im.rect(3, 15, 26, 1, '#5a8ab0');
-  for (let i = 0; i < 2; i++) im.set(2 + Math.floor(r() * 28), 2 + Math.floor(r() * 28), '#8ab0c8');
-  return im;
-};
-FLOORS.cryo_b = (r) => {
-  const im = new Img(T, T);
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) plateBase(im, (i + j) % 2 ? '#30404e' : '#38495a', frost.seam, frost.hi, frost.lo, i * 16, j * 16, 16, 16);
-  im.set(15, 15, '#7fd8ff'); im.set(16, 16, '#7fd8ff');
-  return im;
-};
-FLOORS.cryo_c = (r) => {
-  const im = FLOORS.cryo_a(r);
-  stain(im, r, 16, 16, 9, '#4a6e88', 60);
-  crack(im, r, 3, 6 + r() * 18, 24, '#8ab8d8');
-  return im;
-};
-FLOORS.cryo_grate = (r) => {
-  const im = new Img(T, T); im.rect(0, 0, T, T, '#0a1620');
-  im.rect(2, 12, 28, 6, '#123048');
-  for (let y = 3; y < 30; y += 4) { im.rect(2, y, 28, 2, '#3a4e60'); im.rect(2, y, 28, 1, '#5a7088'); }
-  plateFrame(im, '#30404e', '#4a5e70', '#18222c');
-  return im;
-};
-// --- La Brecha
-const obs = { base: '#16121f', seam: '#09070e', hi: '#221c30', lo: '#100c17' };
-FLOORS.rift_a = (r) => {
-  const im = new Img(T, T);
-  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) plateBase(im, obs.base, obs.seam, obs.hi, obs.lo, i * 16, j * 16, 16, 16);
-  if (r() < 0.6) { im.rect(15, 0, 2, T, '#2a1048'); im.rect(15, 4 + Math.floor(r() * 20), 2, 3, '#7a30c0'); }
-  return im;
-};
-FLOORS.rift_b = (r) => {
-  const im = FLOORS.rift_a(r);
-  for (let i = 0; i < 3; i++) {
-    const x = 4 + r() * 24, y = 4 + r() * 24;
-    im.line(x, y + 3, x + 1, y - 3, '#a050e0'); im.set(x, y - 1, '#e0a0ff'); im.line(x - 2, y + 2, x - 1, y - 1, '#5a1e8a');
-  }
-  return im;
-};
-FLOORS.rift_c = (r) => {
-  const im = new Img(T, T); im.rect(0, 0, T, T, '#0c0814');
-  crack(im, r, 1, 10 + r() * 12, 30, '#7a2aa8');
-  crack(im, r, 8, 2, 12, '#5a1e8a');
-  for (let i = 0; i < 8; i++) im.set(Math.floor(r() * T), Math.floor(r() * T), '#3a1a5a');
-  return im;
-};
-
-WALL_STYLES.foundry = { pattern: 'steel', top: '#2a201a', top2: '#352920', seam: '#160f0b', rimN: '#5a4232', rimW: '#4a3628', rimE: '#140d09', face: ['#110a07', '#1a110c', '#231710'], detail: '#ff7a1e', stripe: true };
-WALL_STYLES.cryo = { pattern: 'lab', top: '#3c4c5a', top2: '#485a6a', seam: '#24323e', rimN: '#7a98b0', rimW: '#5e7a90', rimE: '#1c2731', face: ['#16222c', '#1e2c38', '#283846'], detail: '#7fd8ff', stripe: false };
-WALL_STYLES.rift = { pattern: 'concrete', top: '#3a2e52', top2: '#46385f', seam: '#1e1630', rimN: '#8a70b8', rimW: '#6a56a0', rimE: '#140e20', face: ['#0c0814', '#18102a', '#24183a'], detail: '#a050e0', stripe: false };
-
 // --- props de los nuevos sectores
 const MOLTEN = ['#5a1a04', '#a03a08', '#ff7a1e', '#ffe07a'];
 const SPEC_BODY = ['#1a2a34', '#2a4250', '#3e5e70', '#5a8094'];
 const GLASS = ['#16303e', '#24506a', '#3a7896', '#6aa8c8', '#a8d8f0', '#e8f8ff'];
 const CRYSTAL = ['#1a0a30', '#36125a', '#5a1e8a', '#8a40c8', '#c080ff', '#f0d8ff'];
-PROPS.piston = () => render([
-  P.box({ x: 0, y: 0, hx: 30, hy: 30, z: 0, h: 18, bevel: 3, ramp: C.jailIron, group: 'base' }),
-  P.cyl({ x: 0, y: 0, r: 18, z: 18, h: 10, bevel: 2, ramp: C.gunmetal, group: 'ram' }),
-  P.cyl({ x: 0, y: 0, r: 10, z: 28, h: 4, bevel: 1.5, ramp: C.steel, group: 'cap' }),
-  ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sy], i) => P.cyl({ x: sx * 24, y: sy * 24, r: 3, z: 18, h: 2, bevel: 0.8, ramp: C.hazard, group: 'b' + i })),
-], { w: 64, h: 64 });
+PROPS.piston = () => {
+  const im = solid(64, 64, 20, {
+    ramp: 'iron', base: 4,
+    top: (t, W, H) => { t.disc(31, 21, 17, 3, { flat: true, ramp: R.metal, base: 3 }); t.disc(31, 21, 13, 6, { ramp: R.metal, base: 4 }); corners(t, W, H, 3); },
+    front: (t, W, H) => { idol(t, 'rust', 5, LAMP.warm, 31); for (const x of [4, 46]) { t.block(x, 3, 12, 13, -3, 1, { base: 1 }); for (let y = 5; y < 14; y++) for (let k = 0; k < 9; k++) if (k % 3) t.px(x + 1 + k, y, ['#c8500c', '#ff8a1e', '#ffd060'][Math.min(2, Math.floor(y / 5 + t.r()))]); } },
+  });
+  return im;
+};
 PROPS.crucible = () => render([
   P.cyl({ x: 0, y: 0, r: 29, z: 0, h: 16, bevel: 3, ramp: C.char, group: 'pot' }),
   P.cyl({ x: 0, y: 0, r: 22, z: 16, h: 0.6, bevel: 0, emit: MOLTEN }),
   P.box({ x: 0, y: -29, hx: 6, hy: 3, z: 6, h: 8, bevel: 1, ramp: C.jailIron, group: 'lip' }),
 ], { w: 64, h: 64 });
-PROPS.cryo_column = () => render([
-  P.box({ x: 0, y: 0, hx: 30, hy: 30, z: 0, h: 34, bevel: 3, ramp: C.white, group: 'c' }),
-  P.box({ x: 0, y: 0, hx: 20, hy: 20, z: 34, h: 2, bevel: 1.5, ramp: C.armor, group: 'top' }),
-  P.cyl({ x: 0, y: 0, r: 7, z: 36, h: 1, bevel: 0, emit: C.eCyan, emitIdx: 2 }),
-], { w: 64, h: 64 });
+PROPS.cryo_column = () => solid(64, 64, 24, {
+  ramp: 'frost', base: 4.4,
+  top: (t, W, H) => { t.block(9, 7, W - 18, H - 14, 2, 2); t.disc(31, 18, 8, -3, { ramp: R.ice, base: 5 }); t.splash(12, 8, 8, R.ice, 5); corners(t, W, H, 2); },
+  front: (t, W, H) => {
+    t.block(17, 2, 28, 20, -3, 2, { ramp: R.ice, base: 1.6 });
+    t.disc(31, 9, 4, 3, { ramp: R.flesh, base: 3 }); t.block(25, 13, 12, 9, 2, 2, { ramp: R.flesh, base: 2.6 });
+    for (let k = 0; k < 11; k++) t.block(1 + k * 6, 0, 2, 3 + Math.floor(t.r() * 8), 1.4, 0, { ramp: R.ice, base: 6 });
+  },
+});
 PROPS.cryo_pod = () => {
   const im = render([
     P.box({ x: 0, y: 0, hx: 30, hy: 26, z: 0, h: 8, bevel: 2, ramp: C.steel, group: 'base' }),
@@ -482,4 +235,4 @@ PROPS.stencil_s12 = stencilText('SECTOR 12', '#6aa8c8');
 PROPS.stencil_cold = stencilText('CRIOGENIA', '#8ad8f0', 1);
 PROPS.stencil_s0 = stencilText('SECTOR 0', '#a050e0');
 
-module.exports = { FLOORS, WALL_STYLES, wallTile, PROPS, T };
+module.exports = { PROPS };

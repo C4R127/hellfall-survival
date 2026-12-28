@@ -43,7 +43,8 @@ body.touch-dual #sk-grenade { right: calc(22px + var(--tb) * 0.88); bottom: 156p
 body.touch-dual #tc-reload { right: 14px; bottom: 156px; }
 
 /* paneles compactos: arriba estado y minimapa, abajo al centro el arma */
-body.touch .hud-bl { top: var(--pad); bottom: auto; width: 190px; gap: 4px; }
+body.touch .hud-bl { top: var(--pad); bottom: auto; width: 190px; gap: 4px; min-height: 0; padding-left: 0; }
+body.touch .face { display: none; }
 body.touch .hud-bl .stat-row { grid-template-columns: auto 1fr 52px; gap: 6px; }
 body.touch .hud-bl .stat-row .val { font-size: 17px; }
 body.touch .hud-bl .stat-row.small { grid-template-columns: auto 1fr; }
@@ -100,7 +101,7 @@ body.touch .tab { padding: 11px 12px; }
 body.touch .lu-cards { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 body.touch .lu-sub { margin: 2px 0 10px; }
 body.touch .row input[type='checkbox'] { width: 28px; height: 28px; }
-body.touch .panel-foot { position: sticky; bottom: -8px; background: #0b0d12; margin-top: 10px; padding: 8px 0; z-index: 5; }
+body.touch .panel-foot { position: sticky; bottom: -8px; background: #120e0b; margin-top: 10px; padding: 8px 0; z-index: 5; }
 
 @media (max-height: 520px) {
   body.touch .menu-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; align-items: center; max-width: none; width: 100%; }
@@ -140,6 +141,6 @@ body.touch .panel-foot { position: sticky; bottom: -8px; background: #0b0d12; ma
 
 /* móvil en vertical */
 @media (orientation: portrait) and (max-width: 600px) {
-  body.touch #rotate { position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: #050608; text-align: center; font-family: var(--f-title); padding: 24px; line-height: 1.6; }
+  body.touch #rotate { position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: #080605; text-align: center; font-family: var(--f-title); padding: 24px; line-height: 1.6; }
   body.touch #rotate img { width: 48px; height: 48px; }
 }

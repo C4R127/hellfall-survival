@@ -4,8 +4,14 @@ const fs = require('fs');
 const path = require('path');
 const { encodePNG } = require('./png');
 
+const hexCache = new Map();
 function hex(h) {
   if (Array.isArray(h)) return h;
+  let v = hexCache.get(h);
+  if (!v) hexCache.set(h, (v = Object.freeze(parseHex(h))));
+  return v;
+}
+function parseHex(h) {
   const s = h.replace('#', '');
   const n = parseInt(s.length === 3 ? s.split('').map((c) => c + c).join('') : s, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];

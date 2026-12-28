@@ -1,6 +1,6 @@
 'use strict';
 /* Interfaz: paneles 9-slice, botones, barras, iconos 16×16, arte de armas y logotipo. */
-const { Img, lighten, darken } = require('../lib/image');
+const { Img, lighten, darken, rng } = require('../lib/image');
 const { P, render, xform } = require('../lib/model');
 const C = require('./palette');
 const { drawText, textWidth, G } = require('./font');
@@ -9,36 +9,35 @@ const PL = require('./player');
 const OUT = '#05040a';
 
 /* ---------------- 9-slice ---------------- */
-function frame(size, { fill, border, hi, lo, accent, bolts, cut = 0 }) {
-  const im = new Img(size, size);
-  const inCut = (x, y) => cut && (x + y < cut || (size - 1 - x) + (size - 1 - y) < cut);
+/** Marco macizo de hierro: arista iluminada, cuerpo, arista interior hundida y relleno. */
+function frame(size, { fill, metal, thick = 4, bolts, cut = 0 }) {
+  const im = new Img(size, size), [dk, lo, mid, hi] = metal, n = size - 1;
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    if (inCut(x, y)) continue;
-    const edge = x === 0 || y === 0 || x === size - 1 || y === size - 1 || (cut && (x + y === cut || (size - 1 - x) + (size - 1 - y) === cut));
-    if (edge) { im.set(x, y, OUT); continue; }
-    const e2 = x === 1 || y === 1 || x === size - 2 || y === size - 2 || (cut && (x + y === cut + 1 || (size - 1 - x) + (size - 1 - y) === cut + 1));
-    if (e2) { im.set(x, y, border); continue; }
-    if (x === 2 || y === 2) { im.set(x, y, hi); continue; }
-    if (x === size - 3 || y === size - 3) { im.set(x, y, lo); continue; }
-    im.set(x, y, fill);
+    const a = x + y - cut, b = (n - x) + (n - y) - cut;
+    if (cut && (a < 0 || b < 0)) continue;
+    const tl = Math.min(x, y, cut ? a : 99), br = Math.min(n - x, n - y, cut ? b : 99);
+    const e = Math.min(tl, br), lit = tl <= br;
+    im.set(x, y, e === 0 ? OUT : e === 1 ? (lit ? hi : lo) : e < thick ? mid : e === thick ? (lit ? OUT : lo) : e === thick + 1 && lit ? dk : fill);
   }
-  if (bolts) for (const [x, y] of [[4, 4], [size - 6, 4], [4, size - 6], [size - 6, size - 6]]) { im.set(x, y, bolts); im.set(x + 1, y + 1, darken(bolts, 0.5)); }
-  if (accent) { im.rect(cut ? cut + 2 : 4, 1, Math.min(10, size / 3), 2, accent); }
+  if (bolts) for (const [x, y] of [[3, 3], [size - 6, 3], [3, size - 6], [size - 6, size - 6]]) { im.rect(x, y, 3, 3, lo); im.rect(x, y, 2, 2, hi); im.set(x + 1, y + 1, mid); im.set(x + 2, y + 2, OUT); }
   return im;
 }
+const IRON = ['#0c0907', '#2c221a', '#54443a', '#94806a'], RED = ['#120302', '#4a0c08', '#861a10', '#e0502c'];
+const STONE = ['#0c0907', '#241b14', '#3e3027', '#6e5a48'], BLUE = ['#060c12', '#143048', '#28608c', '#62aee0'], PURPLE = ['#0c0612', '#381a5a', '#6a34a0', '#b880f0'];
 const UI = {
-  panel: () => frame(48, { fill: '#0c0e13', border: '#2b313b', hi: '#1a1e26', lo: '#08090c', accent: '#e86a1a', bolts: '#4a525e' }),
-  panel_red: () => frame(48, { fill: '#100a0c', border: '#5a1a14', hi: '#1e1012', lo: '#08060a', accent: '#ff3a2a', bolts: '#6a3a32' }),
-  panel_inset: () => frame(24, { fill: '#080a0d', border: '#1e232b', hi: '#06070a', lo: '#14181e' }),
-  btn: () => frame(24, { fill: '#151a22', border: '#353d49', hi: '#232a35', lo: '#0c0f13', cut: 5 }),
-  btn_hover: () => frame(24, { fill: '#261810', border: '#e86a1a', hi: '#3a2414', lo: '#120b07', cut: 5 }),
-  btn_primary: () => frame(24, { fill: '#3a0e09', border: '#c8301c', hi: '#561810', lo: '#1e0604', cut: 5 }),
-  btn_primary_hover: () => frame(24, { fill: '#58140c', border: '#ff5a3a', hi: '#7a2414', lo: '#2a0806', cut: 5 }),
-  btn_disabled: () => frame(24, { fill: '#0e1014', border: '#1e2228', hi: '#13161b', lo: '#0a0b0e', cut: 5 }),
-  bar: () => frame(12, { fill: '#05060a', border: '#2b313b', hi: '#05060a', lo: '#05060a' }),
-  card: () => frame(48, { fill: '#10141b', border: '#2e3642', hi: '#1a2029', lo: '#090b0f', bolts: '#3a424e' }),
-  card_rare: () => frame(48, { fill: '#0e1622', border: '#2a6aa8', hi: '#16243a', lo: '#080c12', bolts: '#3a6a9a' }),
-  card_epic: () => frame(48, { fill: '#160e22', border: '#8a4ad8', hi: '#241638', lo: '#0c0812', bolts: '#7a4ab0' }),
+  panel: () => frame(48, { fill: '#17110c', metal: IRON, thick: 6, bolts: true }),
+  panel_red: () => frame(48, { fill: '#1a0806', metal: RED, thick: 6, bolts: true }),
+  panel_inset: () => frame(24, { fill: '#17110c', metal: IRON, thick: 4 }),
+  inset_rare: () => frame(24, { fill: '#0e1822', metal: BLUE, thick: 4 }),
+  btn: () => frame(24, { fill: '#2a2019', metal: STONE, thick: 3, cut: 3 }),
+  btn_hover: () => frame(24, { fill: '#4a1c0a', metal: ['#1a0804', '#7a3410', '#c8641a', '#ffb050'], thick: 3, cut: 3 }),
+  btn_primary: () => frame(24, { fill: '#5a100a', metal: RED, thick: 3, cut: 3 }),
+  btn_primary_hover: () => frame(24, { fill: '#8a1c0e', metal: ['#2a0604', '#8a2410', '#e0501c', '#ffc060'], thick: 3, cut: 3 }),
+  btn_disabled: () => frame(24, { fill: '#17120e', metal: ['#0a0806', '#17120e', '#241c16', '#34291f'], thick: 3, cut: 3 }),
+  bar: () => frame(12, { fill: '#0a0605', metal: STONE, thick: 2 }),
+  card: () => frame(48, { fill: '#1c150f', metal: STONE, thick: 6, bolts: true }),
+  card_rare: () => frame(48, { fill: '#0e1822', metal: BLUE, thick: 6, bolts: true }),
+  card_epic: () => frame(48, { fill: '#180e22', metal: PURPLE, thick: 6, bolts: true }),
 };
 /** Rellenos de barra en franjas pixeladas (4 × 8, repetibles en horizontal). */
 function fill(c) {
@@ -47,7 +46,7 @@ function fill(c) {
   im.rect(3, 1, 1, 6, darken(c, 0.15));
   return im;
 }
-const FILLS = { hp: '#d8281c', armor: '#2a8ae0', xp: '#3ad88a', stamina: '#c8d0da', boss: '#c01a2a', lag: '#f0e8e0', combo: '#ffc23a', exhausted: '#e86a3a' };
+const FILLS = { hp: '#c8180e', armor: '#2a78c8', xp: '#d89a1c', stamina: '#a89878', boss: '#c01a2a', lag: '#f0e8e0', combo: '#ffc23a', exhausted: '#e86a3a' };
 
 /* ---------------- iconos 16 × 16 ---------------- */
 function icon(fn) { const im = new Img(16, 16); fn(im); return im.outline(OUT); }
@@ -138,12 +137,12 @@ function logo() {
     const [x0, y0] = hexPts[k], [x1, y1] = hexPts[(k + 1) % 6];
     for (let t = 0; t <= 1; t += 0.02) {
       const x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
-      im.disc(x, y, 2.6, '#2a303a');
+      im.disc(x, y, 2.6, '#3a2c22');
     }
   }
   for (let k = 0; k < 6; k++) {
     const [x0, y0] = hexPts[k], [x1, y1] = hexPts[(k + 1) % 6];
-    for (let t = 0; t <= 1; t += 0.02) im.set((x0 + (x1 - x0) * t) - 1, (y0 + (y1 - y0) * t) - 1, k < 3 ? '#4a5262' : '#6a7486');
+    for (let t = 0; t <= 1; t += 0.02) im.set((x0 + (x1 - x0) * t) - 1, (y0 + (y1 - y0) * t) - 1, k < 3 ? '#6a5442' : '#a08468');
   }
   for (const [x, y] of hexPts) { im.disc(x, y, 2.2, '#c8301c'); im.set(x - 1, y - 1, '#ff8a5a'); }
   // grieta
@@ -156,16 +155,20 @@ function logo() {
       im.set(Math.round(x), Math.round(y), '#fff4d0');
     }
   }
+  // cornamenta del emblema
+  for (const d of [-1, 1]) for (let t = 0; t <= 1; t += 0.03) {
+    const x = cx + d * (17 + Math.sin(t * 2.4) * 9), y = cy - 12 - t * 17;
+    im.disc(x, y, 3.4 * (1 - t) + 0.6, '#8b7654'); im.set(x - 1, y - 1, '#e6d8b2');
+  }
   // letras biseladas
   const lx = 58, ly = 6;
   [...word].forEach((ch, n) => {
     G[ch].forEach((row, yy) => [...row].forEach((p, xx) => {
       if (p !== '#') return;
       const X = lx + (n * 6 + xx) * sc, Yy = ly + yy * sc;
-      const top = yy < 3;
-      im.rect(X, Yy, sc, sc, top ? '#e8ecf0' : yy < 5 ? '#a8b0bc' : '#6c7686');
-      im.rect(X, Yy, sc, 1, '#ffffff');
-      im.rect(X + sc - 1, Yy, 1, sc, top ? '#b8c0ca' : '#4a5260');
+      im.rect(X, Yy, sc, sc, ['#ffe6a0', '#ffc458', '#f8942a', '#e0601a', '#b43412', '#841a0c', '#560e08'][yy]);
+      if (G[ch][yy - 1]?.[xx] !== '#') im.rect(X, Yy, sc, 1, yy < 4 ? '#fff6d0' : '#ff9a4a');
+      if (row[xx + 1] !== '#') im.rect(X + sc - 1, Yy, 1, sc, yy < 4 ? '#b8501a' : '#340804');
     }));
   });
   // daño en las letras
@@ -175,7 +178,7 @@ function logo() {
   const sw = sub.length * 6 * ss * 1.6;
   let sx = lx + Math.floor((tw - sw) / 2);
   [...sub].forEach((ch) => {
-    G[ch].forEach((row, yy) => [...row].forEach((p, xx) => { if (p === '#') im.rect(sx + xx * ss, 42 + yy * ss, ss, ss, yy < 3 ? '#ff5a3a' : '#c8281a'); }));
+    G[ch].forEach((row, yy) => [...row].forEach((p, xx) => { if (p === '#') im.rect(sx + xx * ss, 42 + yy * ss, ss, ss, yy < 3 ? '#e8d8b4' : '#a08a64'); }));
     sx += 6 * ss * 1.6;
   });
   im.rect(lx, 62, tw, 2, '#c8281a');
@@ -240,4 +243,64 @@ const PORTRAITS = {
   },
 };
 
-module.exports = { UI, FILLS, fill, ICONS, weaponArt, logo, PORTRAITS };
+/* ---------------- rostro del Operador K-7 para el HUD ---------------- */
+// columnas: frente, izquierda, derecha, dolor, furia · filas: de ileso a moribundo
+const FACE = 38;
+function face(look, dmg) {
+  const dx = look === 1 ? -2.4 : look === 2 ? 2.4 : 0, pain = look === 3, rage = look === 4;
+  const SKIN = ['#2e140a', '#5a2c18', '#8a4a2c', '#b87048', '#dc9a6c', '#f4c89a'], HAIR = ['#0a0706', '#1a120e', '#2c2019', '#443227'];
+  const jaw = pain ? 2.4 : rage ? 1.6 : 0;
+  const prims = [
+    // cuello blindado y casco abierto
+    P.box({ x: 0, y: 17, hx: 18, hy: 5, z: 0, h: 6, bevel: 2.4, ramp: C.armor, group: 'collar', spec: true }),
+    P.box({ x: -12, y: 17, hx: 3, hy: 4, z: 4, h: 3, bevel: 1, ramp: C.hazard, group: 'tag' }),
+    P.cap({ x0: 0, y0: 10, x1: 0, y1: 17, z0: 2, r0: 7, ramp: SKIN, bias: -1, group: 'neck' }),
+    P.ell({ x: 0, y: -3, z: 2, rx: 14, ry: 13.5, rz: 12, ramp: C.armor, group: 'helm', spec: true, grain: 0.5 }),
+    P.box({ x: 0, y: -12, hx: 2.4, hy: 5, z: 12, h: 3, bevel: 1.2, ramp: C.hazard, group: 'crest', grain: 0.6 }),
+    ...[1, -1].map((s) => P.box({ x: s * 12.6, y: 3, hx: 2.4, hy: 6, z: 6, h: 6, bevel: 1.6, ramp: C.gunmetal, group: 'ear' + s })),
+    P.ell({ x: dx * 0.6, y: 3, z: 4, rx: 10.4, ry: 11.8, rz: 12, ramp: SKIN, group: 'head' }),
+    // visera levantada, con cristal cian
+    P.plate({ pts: [[-11.6, -9.5], [11.6, -9.5], [12.4, -5.6], [0, -4.6], [-12.4, -5.6]], z: 14, h: 4, bevel: 1.4, ramp: C.gunmetal, group: 'visor', spec: true, grain: 0.4 }),
+    P.box({ x: 0, y: -7.6, hx: 8.6, hy: 0.8, z: 18, h: 0.6, emit: C.eCyan, emitIdx: 1 }),
+    // mandíbula con barba
+    P.ell({ x: dx * 0.8, y: 9 + jaw * 0.6, z: 7, rx: 7.8, ry: 5.2, rz: 8, ramp: HAIR, bias: 1, group: 'beard' }),
+    // cejas, nariz y pómulos
+    ...[1, -1].flatMap((s) => [
+      P.cap({ x0: dx + s * 1.8, y0: -2.4 + (rage || pain ? 1 : 0), z0: 16, x1: dx + s * 7, y1: -3.4 + (pain ? 1 : 0), z1: 13, r0: 1, r1: 0.7, ramp: HAIR, group: 'brow' + s }),
+      P.ell({ x: dx + s * 5.6, y: 3.2, z: 11, rx: 3, ry: 2.4, rz: 3, ramp: SKIN, bias: 1, group: 'cheek' + s }),
+    ]),
+    P.cap({ x0: dx, y0: -1.5, z0: 14.6, x1: dx * 1.4, y1: 4.4, z1: 16.4, r0: 1.4, r1: 2.3, ramp: SKIN, bias: 1, group: 'nose' }),
+  ];
+  const im = render(prims, { w: FACE, h: FACE, cy: 17, amb: 0.1 }), r = rng(50 + dmg * 9 + look), X = FACE / 2, Y0 = 17;
+  // ojos: el derecho es un implante de fósforo cian
+  for (const s of [1, -1]) {
+    const ex = Math.round(X + dx + s * 4.4 - 2), ey = Y0, shut = pain || (dmg >= 3 && s < 0);
+    im.rect(ex, ey - 1, 4, 3, '#160805');
+    if (shut) { im.rect(ex, ey, 4, 1, '#5a2c18'); continue; }
+    im.rect(ex, ey, 4, 1 + (rage ? 1 : 0), s > 0 ? '#1aa0b8' : '#f0e4d0');
+    const p = ex + (look === 1 ? 0 : look === 2 ? 2 : 1);
+    im.rect(p, ey, 2, 1 + (rage ? 1 : 0), s > 0 ? '#b8fcff' : '#2a1408');
+  }
+  // boca
+  const mx = Math.round(X + dx - 3), my = Y0 + 8;
+  if (pain || rage) { im.rect(mx - 1, my, 8, 3 + Math.round(jaw / 2), '#1a0605'); im.rect(mx, my, 6, 1, '#f0e4d0'); if (rage) im.rect(mx, my + 2, 6, 1, '#d8c8a8'); }
+  else im.rect(mx, my + 1, 6, 1, dmg > 2 ? '#1a0605' : '#4a1c12');
+  // cicatriz y heridas progresivas
+  im.line(X + dx - 8, Y0 - 5, X + dx - 5, Y0 + 5, '#f0b890');
+  const B0 = ['#6a0c08', '#a01a10', '#d83420'];
+  for (let k = 0; k < dmg * 4; k++) {
+    const x = Math.floor(X + dx + (r() - 0.5) * 18), y = Math.floor(Y0 - 8 + r() * 14), len = 2 + r() * dmg * 2.2;
+    for (let q = 0; q < len; q++) if (im.alpha(x, y + q)) im.set(x, y + q, B0[Math.floor(r() * 3)]);
+    if (r() < 0.4 && im.alpha(x + 1, y)) im.set(x + 1, y, B0[1]);
+  }
+  if (dmg >= 2) { im.rect(X + dx - 1, Y0 + 5, 1, 4, B0[1]); im.rect(X + dx + 1, Y0 + 5, 1, 2 + dmg, B0[2]); }
+  if (dmg >= 4) for (let y = 0; y < FACE; y++) for (let x = 0; x < FACE; x++) { const q = im.get(x, y); if (q && (x + y) % 2) im.set(x, y, [q[0] * 0.75, q[1] * 0.6, q[2] * 0.6, 255]); }
+  return im;
+}
+function faceSheet() {
+  const im = new Img(FACE * 5, FACE * 5);
+  for (let d = 0; d < 5; d++) for (let l = 0; l < 5; l++) im.blit(face(l, d), l * FACE, d * FACE);
+  return im;
+}
+
+module.exports = { FACE, faceSheet, UI, FILLS, fill, ICONS, weaponArt, logo, PORTRAITS };

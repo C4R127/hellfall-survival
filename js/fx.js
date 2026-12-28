@@ -8,14 +8,14 @@
 
   const MUZZLE_STYLE = { pistol: 'small', shotgun: 'wide', rifle: 'rapid', plasma: 'energy', launcher: 'heavy', tesla: 'electric' };
   const BLOOD = {
-    crimson: ['#2a0608', '#4a0c0e', '#6a1414', '#8a2a1e'],
-    violet: ['#1e0a2a', '#36124a', '#4e1e6a', '#6a3a8a'],
-    green: ['#122a08', '#1e4a0e', '#2e6a16', '#5aa02a'],
-    ash: ['#1a0e08', '#2e1a0e', '#4a2a12', '#ff8a2a'],
-    energy: ['#1a0a3a', '#2e145a', '#46207e', '#b07aff'],
-    rust: ['#24090a', '#3e100e', '#5a1a12', '#8a3a24'],
-    oil: ['#060608', '#0c0c10', '#16161c', '#24242c'],
-    frost: ['#0e2a3a', '#1a4a6a', '#2a6a9a', '#8ad8ff'],
+    crimson: ['#3a0505', '#680c08', '#a01c10', '#e04a2c'],
+    violet: ['#260a30', '#461458', '#6c2486', '#b05ac8'],
+    green: ['#16300a', '#285410', '#407e18', '#84c83a'],
+    ash: ['#1e0c06', '#3e1c0c', '#683014', '#ff8a2a'],
+    energy: ['#1e0a44', '#381672', '#5828a4', '#b07aff'],
+    rust: ['#320806', '#5a120a', '#942412', '#d0502c'],
+    oil: ['#060606', '#0e0d0c', '#1a1816', '#3a3632'],
+    frost: ['#0e2c3c', '#1a4e6c', '#2c74a0', '#8ad8ff'],
   };
   const FAMILY = { crawler: 'crimson', stalker: 'violet', brute: 'rust', spitter: 'green', bloater: 'ash', warlock: 'energy', herald: 'rust', matriarch: 'energy', phantom: 'frost', mortar: 'rust', swarm: 'crimson', forge: 'ash', archon: 'energy', mirage: 'energy' };
 
@@ -68,8 +68,8 @@
     death(e) {
       const P = this.P, g = HF.game;
       const famKey = FAMILY[e.type] || 'crimson', fam = BLOOD[famKey];
-      P.burst(e.x, e.y, 10, { type: 'dot', speed: [50, 220], life: [0.3, 0.7], size: [1, 3], color: [fam[1], fam[2], fam[3]], drag: 5 });
-      P.burst(e.x, e.y, 4, { type: 'debris', speed: [60, 180], life: [0.4, 0.7], size: [2, 3], color: fam[1], drag: 5 });
+      P.burst(e.x, e.y, 16 * this.level, { type: 'dot', speed: [50, 260], life: [0.3, 0.7], size: [1, 3], color: [fam[1], fam[2], fam[3]], drag: 5 });
+      P.burst(e.x, e.y, 6, { type: 'debris', speed: [60, 180], life: [0.4, 0.7], size: [2, 3], color: fam[1], drag: 5 });
       if (g.quality === 'high') g.map.splat(e.x, e.y, e.r, famKey);
     },
     shockwave(x, y, R) {

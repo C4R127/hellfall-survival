@@ -11,43 +11,66 @@ const TAU = Math.PI * 2;
 const sin = Math.sin, cos = Math.cos;
 const lerp = (a, b, t) => a + (b - a) * t;
 
+/* ---------------- anatomía infernal común ---------------- */
+/** Par de cuernos curvados: salen a los lados de la cabeza y apuntan hacia delante. */
+function horns(x, y, z, len, r = 1.3, { out = 0.7, fwd = 0.9, ramp = C.bone, up = 2 } = {}) {
+  return [1, -1].flatMap((s) => {
+    const mx = x + len * 0.12, my = s * (y + len * out);
+    return [
+      P.cap({ x0: x, y0: s * y, z0: z, x1: mx, y1: my, z1: z + up * 0.6, r0: r, r1: r * 0.8, ramp, group: 'horn' + s }),
+      P.cap({ x0: mx, y0: my, z0: z + up * 0.6, x1: mx + len * fwd, y1: my - s * len * 0.12, z1: z + up, r0: r * 0.8, r1: 0.35, ramp, bias: 1, group: 'horn' + s }),
+    ];
+  });
+}
+/** Dientes en abanico delante de la boca. */
+const teeth = (x, w, z, n = 4, len = 1.6, r = 0.55) => Array.from({ length: n }, (_, i) => {
+  const y = (i / (n - 1) - 0.5) * 2 * w;
+  return P.cap({ x0: x - Math.abs(y) * 0.25, y0: y, z0: z, x1: x + len - Math.abs(y) * 0.25, y1: y * 0.85, z1: z, r0: r, r1: 0.25, ramp: C.bone, bias: 1, group: 'tooth' + i });
+});
+/** Púas de la columna. */
+const spikes = (xs, z, len, r = 0.9, y = 0) => xs.map((x, i) => P.cap({ x0: x, y0: y, z0: z, x1: x - len, y1: y, z1: z + 2, r0: r, r1: 0.25, ramp: C.bone, group: 'spk' + y + i }));
+
 /* ================= ERRANTE (enemigo básico) ================= */
 function errante(anim, f, elite) {
-  const glow = elite ? C.eGold : C.eRed;
-  let ph = 0, swingR = 0, swingL = 0, crouch = 0, reachR = 0, reachL = 0, lean = 0, collapse = 0;
-  if (anim === 'idle') { crouch = f ? 0.5 : 0; }
-  if (anim === 'move') { ph = (f / 4) * TAU; swingR = sin(ph) * 3; swingL = -sin(ph) * 2.4; lean = 0.6; }
+  const glow = elite ? C.eGold : C.eYellow;
+  let ph = 0, swing = 0, crouch = 0, reachR = 0, reachL = 0, lean = 0, collapse = 0;
+  if (anim === 'idle') crouch = f ? 0.5 : 0;
+  if (anim === 'move') { ph = (f / 4) * TAU; swing = sin(ph) * 3; lean = 0.6; }
   if (anim === 'windup') { reachR = -4 - f * 2; reachL = -3 - f * 1.5; crouch = 1.5; lean = -1; }
-  if (anim === 'attack') { reachR = [6, 9, 4][f]; reachL = [3, 7, 3][f]; lean = [2, 3, 1][f]; }
+  if (anim === 'attack') { reachR = [6, 8, 4][f]; reachL = [3, 6, 3][f]; lean = [2, 3, 1][f]; }
   if (anim === 'hurt') { lean = -2.5; reachR = -2; reachL = -2; }
   if (anim === 'death') collapse = Math.min(1, f / 4);
-  const zk = 1 - collapse * 0.75;
-  const spread = collapse * 4;
+  const zk = 1 - collapse * 0.75, spread = collapse * 3, off = collapse > 0.6;
+  const zc = (z) => z * zk - crouch;
   const prims = [
-    // piernas cortas
-    P.cap({ x0: -4, y0: 3.4, z0: 6 * zk, x1: -5 + sin(ph) * 2.4, y1: 5.4 + spread, z1: 1.5, r0: 2.4, r1: 1.8, ramp: C.flesh, group: 'legR' }),
-    P.cap({ x0: -4, y0: -3.4, z0: 6 * zk, x1: -5 - sin(ph) * 2.4, y1: -5.4 - spread, z1: 1.5, r0: 2.4, r1: 1.8, ramp: C.flesh, group: 'legL' }),
-    // espalda encorvada
-    P.ell({ x: -1 + lean * 0.5, y: 0, z: 4 * zk - crouch, rx: 7.4 + collapse * 2, ry: 6.6 + collapse * 1.5, rz: 7 * zk, ramp: C.flesh, group: 'back' }),
-    // nódulos óseos de la columna
-    ...[-4.5, -2, 0.5].map((x, i) => P.ell({ x: x + lean * 0.5, y: 0.4 * (i % 2 ? 1 : -1), z: (10 - i * 0.3) * zk - crouch, rx: 1.3, rz: 1.2, ramp: C.bone, group: 'spine' + i })),
-    // zonas de mutación luminosas
-    P.ell({ x: -3 + lean * 0.5, y: 3.4, z: 8 * zk - crouch, rx: 1.4, emit: glow, emitIdx: collapse > 0.8 ? 0 : 2 }),
-    P.ell({ x: 0 + lean * 0.5, y: -3.6, z: 8.4 * zk - crouch, rx: 1, emit: glow, emitIdx: collapse > 0.8 ? 0 : 3 }),
-    // brazo derecho largo y brazo izquierdo mutado (asimétricos)
-    P.cap({ x0: 2.5 + lean, y0: 5, z0: 8 * zk, x1: 8 + reachR + swingR, y1: 8.4 + spread, z1: 3 * zk, r0: 2.2, r1: 1.5, ramp: C.flesh, group: 'armR' }),
-    P.cap({ x0: 2.5 + lean, y0: -5, z0: 8 * zk, x1: 6.5 + reachL + swingL, y1: -8.6 - spread, z1: 3 * zk, r0: 3.2, r1: 2.4, ramp: C.fleshPale, group: 'armL', bias: -1 }),
-    // garras
-    ...[-0.9, 0, 0.9].map((o, i) => P.cap({ x0: 8 + reachR + swingR, y0: 8.4 + o + spread, z0: 3 * zk, x1: 11 + reachR + swingR, y1: 8.8 + o * 1.6 + spread, z1: 2 * zk, r0: 0.75, r1: 0.3, ramp: C.bone, group: 'clawR' + i })),
-    ...[-1.1, 0, 1.1].map((o, i) => P.cap({ x0: 6.5 + reachL + swingL, y0: -8.6 + o - spread, z0: 3 * zk, x1: 10 + reachL + swingL, y1: -9 + o * 1.8 - spread, z1: 2 * zk, r0: 0.9, r1: 0.3, ramp: C.bone, group: 'clawL' + i })),
-    // cabeza pequeña
-    P.ell({ x: 6.6 + lean, y: 0.6, z: 6.5 * zk - crouch, rx: 3, ry: 2.7, rz: 3, ramp: C.fleshPale, group: 'head' }),
-    P.ell({ x: 9, y: -0.6, z: 7.6 * zk - crouch, rx: 0.7, emit: C.eYellow, emitIdx: collapse > 0.6 ? 0 : 2 }),
-    P.ell({ x: 9, y: 1.8, z: 7.6 * zk - crouch, rx: 0.7, emit: C.eYellow, emitIdx: collapse > 0.6 ? 0 : 2 }),
+    // piernas con pezuñas
+    ...[1, -1].flatMap((s) => [
+      P.cap({ x0: -4, y0: s * 3.6, z0: 6 * zk, x1: -6 + s * sin(ph) * 3.4, y1: s * (5.6 + spread), z1: 1.5, r0: 2.8, r1: 2, ramp: C.flesh, bias: -1, group: 'leg' + s }),
+      P.ell({ x: -5 + s * sin(ph) * 3.4, y: s * (6 + spread), z: 0.6, rx: 2.2, ry: 1.7, rz: 1.4, ramp: C.carbon, group: 'hoof' + s }),
+    ]),
+    // espalda ancha con músculos marcados
+    P.ell({ x: -2.6 + lean * 0.5, y: 0, z: zc(3), rx: 6.6, ry: 5.8, rz: 6 * zk, ramp: C.flesh, group: 'back' }),
+    ...[1, -1].flatMap((s) => [
+      P.ell({ x: -1.6 + lean * 0.6, y: s * 3.2, z: zc(6), rx: 4.8, ry: 3, rz: 3.6 * zk, yaw: s * 0.5, ramp: C.flesh, group: 'lat' + s }),
+      P.ell({ x: 2 + lean, y: s * 7, z: zc(7), rx: 3.6, ry: 3.5, rz: 3.6 * zk, ramp: C.flesh, bias: 1, group: 'delt' + s }),
+    ]),
+    ...spikes([-5.5, -2.6, 0.3].map((x) => x + lean * 0.5), zc(10.4), 2.4),
+    // brazos largos y garras
+    ...[[1, reachR + swing], [-1, reachL - swing]].flatMap(([s, r]) => [
+      P.cap({ x0: 2.4 + lean, y0: s * 7.6, z0: zc(8), x1: 6 + r * 0.6, y1: s * (10.4 + spread), z1: 5 * zk, r0: 2.8, r1: 2, ramp: C.flesh, group: 'uarm' + s }),
+      P.cap({ x0: 6 + r * 0.6, y0: s * (10.4 + spread), z0: 5 * zk, x1: 10 + r, y1: s * (8.6 + spread), z1: 4 * zk, r0: 2.1, r1: 1.8, ramp: C.fleshPale, bias: -1, group: 'farm' + s }),
+      ...[-1.2, 0, 1.2].map((o, i) => P.cap({ x0: 11 + r, y0: s * (8.4 + spread) + o, z0: 4 * zk, x1: 14 + r, y1: s * (7.4 + spread) + o * 1.5, z1: 3 * zk, r0: 0.8, r1: 0.25, ramp: C.bone, bias: 1, group: 'claw' + s + i })),
+    ]),
+    // cabeza astada con fauces
+    P.ell({ x: 6 + lean, y: 0, z: zc(8), rx: 3.8, ry: 3.3, rz: 3.6 * zk, ramp: C.fleshPale, group: 'head' }),
+    P.ell({ x: 8.6 + lean, y: 0, z: zc(7), rx: 2.1, ry: 2.3, rz: 2.2 * zk, ramp: C.flesh, group: 'snout' }),
+    ...teeth(9.8 + lean, 1.6, zc(8.6)),
+    ...horns(5.4 + lean, 2.6, zc(10), 4.4, 1.2),
+    ...[1, -1].map((s) => P.ell({ x: 7.6 + lean, y: s * 1.7, z: zc(10.6), rx: 0.8, emit: glow, emitIdx: off ? 0 : 2 })),
   ];
   if (elite) prims.push(
-    P.plate({ pts: [[-6, -4], [-1, -5], [1, 0], [-1, 5], [-6, 4], [-8, 0]], z: 7.5 * zk - crouch, h: 3, bevel: 1.2, ramp: C.bone, group: 'plate' }),
-    P.box({ x: -3.5, y: 0, hx: 0.6, hy: 4, z: 10.4 * zk - crouch, h: 0.4, emit: C.eGold, emitIdx: 2 }),
+    P.plate({ pts: [[-7, -4], [-1, -5.5], [1.5, 0], [-1, 5.5], [-7, 4], [-8.5, 0]], z: zc(8.6), h: 2.4, bevel: 1.2, ramp: C.plates, group: 'plate', spec: true }),
+    P.box({ x: -3.5, y: 0, hx: 0.7, hy: 4, z: zc(11.2), h: 0.4, emit: C.eGold, emitIdx: 2 }),
   );
   return prims;
 }
@@ -74,8 +97,8 @@ function acechador(anim, f, elite) {
       const knee = [hx + kx + sw * 0.5 - (s * 0) , s * (7.5 - curl), 9 * zk];
       const foot = [fx1 * (1 - collapse * 0.5) + sw, s * (9.5 - curl * 1.2), 0.8];
       prims.push(
-        P.cap({ x0: hx, y0: s * 2.2, z0: z, x1: knee[0], y1: knee[1], z1: knee[2], r0: 1.3, r1: 1, ramp: C.chitin, group: 'th' + hx + s }),
-        P.cap({ x0: knee[0], y0: knee[1], z0: knee[2], x1: foot[0], y1: foot[1], z1: foot[2], r0: 1, r1: 0.5, ramp: C.chitin, bias: 1, group: 'sh' + hx + s }),
+        P.cap({ x0: hx, y0: s * 2.2, z0: z, x1: knee[0], y1: knee[1], z1: knee[2], r0: 1.7, r1: 1.2, ramp: C.chitin, group: 'th' + hx + s }),
+        P.cap({ x0: knee[0], y0: knee[1], z0: knee[2], x1: foot[0], y1: foot[1], z1: foot[2], r0: 1.2, r1: 0.5, ramp: C.chitin, bias: 1, group: 'sh' + hx + s }),
       );
     }
   }
@@ -83,13 +106,15 @@ function acechador(anim, f, elite) {
     // cola
     P.cap({ x0: -6, y0: 0, z0: z, x1: -12 + stretch, y1: anim === 'move' ? sin(ph) * 2 : 0, z1: 3 * zk, r0: 1.6, r1: 0.5, ramp: C.chitin, group: 'tail' }),
     // cuerpo bajo y alargado con espalda arqueada
-    P.ell({ x: stretch * 0.5, y: 0, z: z - 2, rx: 7.4 + stretch * 0.5, ry: 3.4, rz: 4.5, ramp: C.chitin, group: 'body' }),
-    ...[-3.5, -0.5, 2.5].map((x, i) => P.ell({ x: x + stretch * 0.5, y: 0, z: z + 1 - crouch * 0.3, rx: 1.7, ry: 2.2, rz: 1.6, ramp: C.chitin, bias: 1, group: 'seg' + i, spec: true })),
+    P.ell({ x: -1 + stretch * 0.5, y: 0, z: z - 2, rx: 8 + stretch * 0.5, ry: 4.6, rz: 4.8, ramp: C.chitin, group: 'body' }),
+    ...[-3.5, -0.5, 2.5].map((x, i) => P.ell({ x: x + stretch * 0.5, y: 0, z: z + 1 - crouch * 0.3, rx: 1.8, ry: 3.4 - i * 0.3, rz: 1.8, ramp: C.chitin, bias: 1, group: 'seg' + i, spec: true })),
     ...[-2, 1].map((x, i) => P.cap({ x0: x, y0: 0, z0: z + 2.4, x1: x - 1.6, y1: 0, z1: z + 4.4, r0: 0.8, r1: 0.2, ramp: C.bone, group: 'spike' + i })),
     // cabeza estrecha
-    P.ell({ x: 8.6 + stretch, y: 0, z: z - 0.5, rx: 3.4, ry: 1.9, rz: 2.2, ramp: C.chitin, bias: 1, group: 'head' }),
-    P.ell({ x: 10.6 + stretch, y: -0.9, z: z + 0.8, rx: 0.65, emit: eye, emitIdx: collapse > 0.6 ? 0 : 2 }),
-    P.ell({ x: 10.6 + stretch, y: 0.9, z: z + 0.8, rx: 0.65, emit: eye, emitIdx: collapse > 0.6 ? 0 : 2 }),
+    P.ell({ x: 8 + stretch, y: 0, z: z - 0.5, rx: 3.8, ry: 2.7, rz: 2.8, ramp: C.bone, group: 'head' }),
+    ...teeth(11 + stretch, 1.5, z + 0.6, 4, 1.5),
+    ...horns(6.6 + stretch, 1.8, z + 1.2, 3.4, 0.9, { fwd: -1.2, out: 0.5 }),
+    P.ell({ x: 9.4 + stretch, y: -1.3, z: z + 2, rx: 0.85, emit: eye, emitIdx: collapse > 0.6 ? 0 : 2 }),
+    P.ell({ x: 9.4 + stretch, y: 1.3, z: z + 2, rx: 0.85, emit: eye, emitIdx: collapse > 0.6 ? 0 : 2 }),
   );
   // garras visibles (guadañas)
   for (const s of [1, -1]) {
@@ -112,41 +137,48 @@ function coloso(anim, f, elite) {
   if (anim === 'attack') { fistZ = [5, 3, 6][f]; fistX = [19, 20, 17][f]; fistIn = [5, 6, 4][f]; crouch = [2, 2.5, 1][f]; }
   if (anim === 'hurt') { crouch = -1.5; fistX = 12; }
   if (anim === 'death') collapse = Math.min(1, f / 4);
-  const zk = 1 - collapse * 0.6;
+  const zk = 1 - collapse * 0.6, off = collapse > 0.6;
+  const zc = (z) => z * zk - crouch;
+  const hx = -crouch * 0.6;
   const prims = [
-    // piernas gruesas
-    P.cap({ x0: -8, y0: 8 + roll, z0: 9 * zk, x1: -10 + sin(ph) * 3, y1: 10 + roll, z1: 2, r0: 4.4, r1: 3.6, ramp: C.hide, group: 'legR' }),
-    P.cap({ x0: -8, y0: -8 + roll, z0: 9 * zk, x1: -10 - sin(ph) * 3, y1: -10 + roll, z1: 2, r0: 4.4, r1: 3.6, ramp: C.hide, group: 'legL' }),
-    // cuerpo masivo
-    P.ell({ x: -2, y: roll, z: 6 * zk - crouch, rx: 15 + collapse * 3, ry: 15.5 + collapse * 2, rz: 13 * zk, ramp: C.hide, group: 'body' }),
-    // energía interna entre placas
-    P.box({ x: -4, y: roll, hx: 9, hy: 1, z: 15 * zk - crouch, h: 2.6, emit: core, emitIdx: collapse > 0.8 ? 0 : 2 }),
-    P.box({ x: -4, y: roll, hx: 1, hy: 9, z: 15 * zk - crouch, h: 2.6, emit: core, emitIdx: collapse > 0.8 ? 0 : 1 }),
+    // piernas con pezuñas
+    ...[1, -1].flatMap((s) => [
+      P.cap({ x0: -8, y0: s * 7 + roll, z0: 9 * zk, x1: -12 + s * sin(ph) * 4, y1: s * 11 + roll, z1: 2, r0: 5, r1: 4, ramp: C.hide, bias: -1, group: 'leg' + s }),
+      P.ell({ x: -11 + s * sin(ph) * 4, y: s * 12 + roll, z: 0.5, rx: 4, ry: 3.4, rz: 2.6, ramp: C.carbon, group: 'hoof' + s }),
+    ]),
+    // tronco: dorsales, trapecios y espinazo ardiente
+    P.ell({ x: -6, y: roll, z: zc(4), rx: 11.5 + collapse * 3, ry: 10.5 + collapse * 2, rz: 11 * zk, ramp: C.hide, bias: -1, group: 'body' }),
+    ...[1, -1].flatMap((s) => [
+      P.ell({ x: -5, y: s * 6 + roll, z: zc(9), rx: 9, ry: 5.6, rz: 7 * zk, yaw: s * 0.45, ramp: C.hide, group: 'lat' + s }),
+      P.ell({ x: 3, y: s * 6 + roll, z: zc(11), rx: 6.4, ry: 5.4, rz: 6 * zk, yaw: -s * 0.4, ramp: C.hide, group: 'trap' + s }),
+      P.ell({ x: 1, y: s * 13 + roll, z: zc(11), rx: 7, ry: 6.6, rz: 6.4 * zk, ramp: C.hide, group: 'delt' + s }),
+      // hombreras atornilladas a la carne
+      P.plate({ pts: [[-6, 11], [2, 10], [7, 13], [5, 19], [-3, 20], [-7, 16]].map(([x, y]) => [x, s * y + roll]), z: zc(15), h: 4, bevel: 2, ramp: C.plates, group: 'pad' + s, spec: true }),
+      ...[[-3, 14], [2, 15.5]].map(([x, y], i) => P.cap({ x0: x, y0: s * y + roll, z0: zc(18), x1: x - 1, y1: s * (y + 5) + roll, z1: zc(21), r0: 1.5, r1: 0.3, ramp: C.bone, group: 'pspk' + s + i })),
+    ]),
+    P.cap({ x0: -14, y0: roll, z0: zc(13), x1: 2, y1: roll, z1: zc(15.6), r0: 1.1, r1: 1.5, emit: core, emitIdx: collapse > 0.8 ? 0 : 2 }),
+    ...spikes([-12, -7, -2], zc(16), 3.4, 1.5, 0),
+    // costurones y sangre seca
+    P.cap({ x0: -9, y0: 5 + roll, z0: zc(15.4), x1: -2, y1: 9 + roll, z1: zc(15.4), r0: 0.7, ramp: C.flesh, group: 'scar' }),
+    P.cap({ x0: -8, y0: -9 + roll, z0: zc(15), x1: -4, y1: -5 + roll, z1: zc(15.6), r0: 0.7, ramp: C.flesh, group: 'scar2' }),
+    // cabeza de toro infernal
+    P.ell({ x: 11 + hx, y: roll, z: zc(11), rx: 6, ry: 5.2, rz: 5.4 * zk, ramp: C.hide, group: 'head' }),
+    P.ell({ x: 15.6 + hx, y: roll, z: zc(10), rx: 3.4, ry: 3.4, rz: 3.6 * zk, ramp: C.fleshPale, group: 'snout' }),
+    ...[1, -1].map((s) => P.ell({ x: 17.6 + hx, y: s * 1.3 + roll, z: zc(13), rx: 0.6, ramp: C.carbon, bias: -2, group: 'nose' + s })),
+    ...xform(horns(9.5 + hx, 4, zc(15), 7.5, 2.2, { fwd: 1, out: 0.75, up: 3 }), { dy: roll }),
+    ...xform(teeth(17.6 + hx, 2.6, zc(11), 4, 2, 0.7), { dy: roll }),
+    ...[1, -1].map((s) => P.ell({ x: 13.4 + hx, y: s * 2.8 + roll, z: zc(15.6), rx: 1.1, emit: C.eRed, emitIdx: off ? 0 : 3 })),
   ];
-  // placas de protección de la espalda
-  const plates = [
-    [[-13, -11], [-5, -11.5], [-5, -1.6], [-13, -1.5], [-15, -6]],
-    [[-13, 11], [-5, 11.5], [-5, 1.6], [-13, 1.5], [-15, 6]],
-    [[-3, -11.5], [5, -9.5], [6, -1.6], [-3, -1.6]],
-    [[-3, 11.5], [5, 9.5], [6, 1.6], [-3, 1.6]],
-  ];
-  plates.forEach((pts, i) => prims.push(P.plate({ pts: pts.map(([x, y]) => [x, y + roll]), z: 12 * zk - crouch, h: 5, bevel: 1.8, ramp: C.plates, group: 'pl' + i, spec: true })));
-  if (elite) prims.push(P.plate({ pts: [[-11, -3], [3, -3], [5, 0], [3, 3], [-11, 3]], z: 14 * zk - crouch, h: 5, bevel: 1.5, ramp: C.bone, group: 'plE' }));
-  prims.push(
-    // cabeza protegida
-    P.ell({ x: 12 - crouch * 0.5, y: roll, z: 9 * zk - crouch, rx: 5.6, ry: 5.8, rz: 5.4, ramp: C.hide, bias: 1, group: 'head' }),
-    P.plate({ pts: [[9, -5.2], [15.5, -3.6], [17, 0], [15.5, 3.6], [9, 5.2], [8, 0]].map(([x, y]) => [x - crouch * 0.5, y + roll]), z: 12.5 * zk - crouch, h: 2.4, bevel: 1.2, ramp: C.plates, group: 'helm', spec: true }),
-    P.ell({ x: 16.6 - crouch * 0.5, y: -2 + roll, z: 12 * zk - crouch, rx: 0.8, emit: C.eRed, emitIdx: collapse > 0.6 ? 0 : 2 }),
-    P.ell({ x: 16.6 - crouch * 0.5, y: 2 + roll, z: 12 * zk - crouch, rx: 0.8, emit: C.eRed, emitIdx: collapse > 0.6 ? 0 : 2 }),
-  );
-  // brazos gruesos con puños blindados
+  if (elite) prims.push(P.plate({ pts: [[-13, -3.4], [-1, -3.4], [1, 0], [-1, 3.4], [-13, 3.4]].map(([x, y]) => [x, y + roll]), z: zc(15.5), h: 3, bevel: 1.5, ramp: C.bone, group: 'plE' }));
+  // brazos enormes con puños de hierro
   for (const s of [1, -1]) {
     const fx = (fistX + (anim === 'move' ? s * sin(ph) * 2.5 : 0)) * (1 - collapse * 0.4);
-    const fy = s * (15 - fistIn) + roll;
+    const fy = s * (16.5 - fistIn) + roll, ex = fx * 0.5 + 2, ey = s * 19 + roll;
     prims.push(
-      P.cap({ x0: 3, y0: s * 12 + roll, z0: 16 * zk - crouch, x1: fx, y1: fy, z1: fistZ * zk, r0: 4.6, r1: 3.8, ramp: C.hide, group: 'arm' + s }),
-      P.ell({ x: fx + 1.5, y: fy, z: fistZ * zk, rx: 4.8, ry: 4.4, rz: 4.2, ramp: C.plates, group: 'fist' + s, spec: true }),
-      P.box({ x: fx + 3.5, y: fy, hx: 1.2, hy: 3.4, z: fistZ * zk + 1, h: 2.4, ramp: C.plates, bias: 1, group: 'fist' + s, bevel: 0.6 }),
+      P.cap({ x0: 2, y0: s * 14.5 + roll, z0: zc(13), x1: ex, y1: ey, z1: (fistZ + 3) * zk, r0: 5.4, r1: 4.4, ramp: C.hide, group: 'arm' + s }),
+      P.cap({ x0: ex, y0: ey, z0: (fistZ + 3) * zk, x1: fx, y1: fy, z1: fistZ * zk, r0: 4.6, r1: 4, ramp: C.hide, bias: 1, group: 'fore' + s }),
+      P.ell({ x: fx + 1.5, y: fy, z: fistZ * zk, rx: 5, ry: 4.8, rz: 4.6, ramp: C.plates, group: 'fist' + s, spec: true }),
+      ...[-2.8, 0, 2.8].map((o, i) => P.cap({ x0: fx + 4.5, y0: fy + o, z0: fistZ * zk + 1, x1: fx + 8, y1: fy + o, z1: fistZ * zk, r0: 1.3, r1: 0.3, ramp: C.bone, bias: 1, group: 'kn' + s + i })),
     );
   }
   return prims;
@@ -176,15 +208,17 @@ function tejedor(anim, f, elite) {
   }
   prims.push(
     // cuerpo delgado
-    P.ell({ x: -1 + recoil * 0.5, y: 0, z: 3 * zk, rx: 7.6, ry: 5.2, rz: 6.5 * zk, ramp: C.sick, group: 'body' }),
+    P.ell({ x: -1 + recoil * 0.5, y: 0, z: 3 * zk, rx: 8, ry: 6.2, rz: 6.5 * zk, ramp: C.sick, group: 'body' }),
     P.plate({ pts: [[-6, -4], [1, -5], [3, 0], [1, 5], [-6, 4], [-8, 0]].map(([x, y]) => [x + recoil * 0.5, y]), z: 7 * zk, h: 2, bevel: 1, ramp: C.sick, bias: 1, group: 'carapace' }),
     // núcleo energético dorsal con conductos
-    P.ell({ x: -4.6 + recoil * 0.5, y: 0, z: 9 * zk, rx: 3.9 + swell, ry: 3.6 + swell, rz: 3, emit: glow, emitIdx: collapse > 0.8 ? 0 : undefined }),
+    P.ell({ x: -4.6 + recoil * 0.5, y: 0, z: 9 * zk, rx: 3.3 + swell, ry: 3.3 + swell, rz: 3, emit: glow, emitIdx: collapse > 0.8 ? 0 : undefined }),
     P.cap({ x0: -3, y0: -1.4, z0: 9 * zk, x1: 4, y1: -2.4, z1: 8.4 * zk, r0: 0.6, r1: 0.5, emit: glow, emitIdx: collapse > 0.8 ? 0 : 1 }),
     P.cap({ x0: -3, y0: 1.4, z0: 9 * zk, x1: 4, y1: 2.4, z1: 8.4 * zk, r0: 0.6, r1: 0.5, emit: glow, emitIdx: collapse > 0.8 ? 0 : 1 }),
     // cabeza
-    P.ell({ x: 6 + recoil, y: 0, z: 5 * zk, rx: 3, ry: 2.8, rz: 2.6, ramp: C.sick, bias: 1, group: 'head' }),
-    P.ell({ x: 8.2 + recoil, y: -1, z: 7 * zk, rx: 0.6, emit: glow, emitIdx: 3 }), P.ell({ x: 8.2 + recoil, y: 1, z: 7 * zk, rx: 0.6, emit: glow, emitIdx: 3 }),
+    P.ell({ x: 6 + recoil, y: 0, z: 6 * zk, rx: 3.4, ry: 3, rz: 3, ramp: C.bone, group: 'head' }),
+    ...teeth(8.8 + recoil, 1.8, 6.8 * zk, 4, 1.6),
+    ...horns(4.6 + recoil, 2.2, 8 * zk, 3.6, 1, { fwd: -0.9, out: 0.6 }),
+    ...[1, -1].map((s) => P.ell({ x: 7.2 + recoil, y: s * 1.4, z: 8.6 * zk, rx: 0.8, emit: glow, emitIdx: collapse > 0.6 ? 0 : 3 })),
   );
   // extremidades delanteras-cañón con boquillas luminosas
   for (const s of [1, -1]) {
@@ -226,11 +260,15 @@ function incinerador(anim, f, elite) {
   ));
   prims.push(
     // núcleo luminoso visible
-    P.ell({ x: -1 + wob, y: 0, z: (10.5 + swell) * (1 - collapse * 0.6), rx: 2.6 + swell * 0.5 + heat * 0.3, rz: 1.5, emit: crack }),
+    P.ell({ x: -1 + wob, y: 0, z: (10.5 + swell) * (1 - collapse * 0.6), rx: 1.6 + swell * 0.6 + heat * 0.3, rz: 1.5, emit: crack }),
     // cabeza pequeña
-    P.ell({ x: 8.2 + swell * 0.6, y: 0, z: 5, rx: 2.6, ry: 2.4, rz: 2.2, ramp: C.char, bias: 1, group: 'head' }),
-    P.ell({ x: 10.2 + swell * 0.6, y: -1, z: 6, rx: 0.6, emit: C.eYellow, emitIdx: 2 }),
-    P.ell({ x: 10.2 + swell * 0.6, y: 1, z: 6, rx: 0.6, emit: C.eYellow, emitIdx: 2 }),
+    P.ell({ x: 7.6 + swell * 0.7, y: 0, z: 6, rx: 3.4, ry: 5, rz: 2.6, ramp: C.char, bias: 1, group: 'head' }),
+    P.box({ x: 9 + swell * 0.7, y: 0, hx: 1.3, hy: 3.6, z: 8, h: 0.6, emit: crack, emitIdx: collapse > 0.6 ? 0 : 2 }),
+    ...teeth(8.6 + swell * 0.7, 3.2, 9, 6, 2, 0.6),
+    ...horns(2.5 + wob, R * 0.62, 7 * (1 - collapse * 0.5), 5, 1.6, { fwd: 1, out: 0.5 }),
+    ...[-7, -4].flatMap((x) => [1, -1].map((s) => P.cap({ x0: x + wob, y0: s * 4.4, z0: 8 - collapse * 4, x1: x - 3.4 + wob, y1: s * 7.4, z1: 10 - collapse * 5, r0: 1.3, r1: 0.3, ramp: C.bone, group: 'cr' + x + s }))),
+    P.ell({ x: 6 + swell * 0.7, y: -2.2, z: 9.4, rx: 0.9, emit: C.eYellow, emitIdx: 2 }),
+    P.ell({ x: 6 + swell * 0.7, y: 2.2, z: 9.4, rx: 0.9, emit: C.eYellow, emitIdx: 2 }),
   );
   if (elite) prims.push(P.cyl({ x: -1 + wob, y: 0, r: 4.2, z: 9 + swell, h: 1.2, bevel: 0.8, ramp: C.plates, group: 'ring' }), P.ell({ x: -1 + wob, y: 0, z: 10.6 + swell, rx: 2.2, rz: 1, emit: C.eGold }));
   return prims;
@@ -265,18 +303,23 @@ function guardian(anim, f, elite) {
     prims.push(P.plate({ pts, z: (12 - collapse * 11), h: 2.4, bevel: 0.9, ramp: elite ? C.bone : C.plates, group: 'op' + i, spec: true }));
     prims.push(P.ell({ x: cos(a) * (r - 2.2), y: sin(a) * (r - 2.2), z: 14.6 - collapse * 12, rx: 0.7, emit: glow, emitIdx: collapse > 0.5 ? 0 : 2 }));
   }
-  // núcleo energético y visor frontal
+  // núcleo dorsal y cráneo astado
+  const dz = -collapse * 6;
   prims.push(
-    P.ell({ x: -1, y: 0, z: 11 - collapse * 6, rx: 3.6 + flare * 0.6, rz: 2.6, emit: glow, emitIdx: collapse > 0.8 ? 0 : undefined }),
-    P.box({ x: 8.6, y: 0, hx: 1.4, hy: 4.4, z: 10 - collapse * 6, h: 2.4, bevel: 0.8, ramp: C.obsidian, bias: 1, group: 'visor' }),
-    P.box({ x: 9.8, y: 0, hx: 0.4, hy: 3, z: 12.2 - collapse * 6, h: 0.4, emit: glow, emitIdx: flare > 1 ? 3 : 2 }),
+    P.ell({ x: -4.6, y: 0, z: 12 + dz, rx: 2.8 + flare * 0.7, rz: 2.6, emit: glow, emitIdx: collapse > 0.8 ? 0 : undefined }),
+    ...[1, -1].map((s) => P.plate({ pts: [[-4, 4], [4, 4.6], [6, 8], [1, 11.4], [-5, 9.6]].map(([x, y]) => [x, s * y]), z: 11 + dz, h: 3, bevel: 1.6, ramp: C.plates, group: 'sh' + s, spec: true })),
+    P.ell({ x: 5, y: 0, z: 13 + dz, rx: 5, ry: 4.2, rz: 4.2, ramp: C.bone, group: 'skull' }),
+    P.ell({ x: 9, y: 0, z: 12.4 + dz, rx: 2.4, ry: 2.4, rz: 2.6, ramp: C.bone, bias: -1, group: 'jaw' }),
+    ...teeth(10.6, 1.8, 13.6 + dz, 4, 1.6),
+    ...horns(3.4, 3.4, 16 + dz, 6.4, 1.8, { fwd: 0.9, out: 0.8, ramp: C.jailIron }),
+    ...[1, -1].map((s) => P.ell({ x: 7.2, y: s * 1.9, z: 16.4 + dz, rx: 1.1, emit: glow, emitIdx: collapse > 0.6 ? 0 : flare > 1 ? 3 : 2 })),
   );
   return prims;
 }
 
 
 /* ================= ESPECTRO (dimensional) ================= */
-const SPECTRAL = ['#06101a', '#0c1e2c', '#143044', '#1e4a62', '#2e6a86', '#4a90aa'];
+const SPECTRAL = ['#060e14', '#0c1c28', '#16303e', '#24485a', '#386678', '#5a8c9c'];
 const ICE = ['#1a2a38', '#2e4a60', '#4a7090', '#7aa8c8', '#b8d8ec', '#e8f6ff'];
 function espectro(anim, f, elite) {
   const eye = elite ? C.eGold : C.eCyan;
@@ -293,9 +336,12 @@ function espectro(anim, f, elite) {
     P.plate({ pts: [[2, -6], [-6, -7 + flutter], [-13, -4 - flutter], [-11, 0], [-14, 4 + flutter], [-6, 7 - flutter], [2, 6]], z: (z - 3) * zk, h: 2.5, bevel: 1, ramp: SPECTRAL, group: 'shroud' }),
     P.ell({ x: lean * 0.5, y: 0, z: (z - 2) * zk, rx: 6, ry: 6.4, rz: 5 * zk, ramp: SPECTRAL, bias: 1, group: 'body' }),
     // capucha
-    P.ell({ x: 5 + lean, y: 0, z: (z + 1) * zk, rx: 3.6, ry: 3.4, rz: 3.4, ramp: SPECTRAL, bias: 1, group: 'hood' }),
-    P.ell({ x: 7.6 + lean, y: -1.1, z: (z + 2.6) * zk, rx: 0.7, emit: eye, emitIdx: fade > 0.6 ? 0 : 3 }),
-    P.ell({ x: 7.6 + lean, y: 1.1, z: (z + 2.6) * zk, rx: 0.7, emit: eye, emitIdx: fade > 0.6 ? 0 : 3 }),
+    P.ell({ x: 4 + lean, y: 0, z: (z + 1) * zk, rx: 4.2, ry: 4.2, rz: 3.4, ramp: SPECTRAL, bias: 1, group: 'hood' }),
+    P.ell({ x: 6.6 + lean, y: 0, z: (z + 2) * zk, rx: 3.2, ry: 2.7, rz: 2.8, ramp: ICE, group: 'skull' }),
+    ...teeth(9 + lean, 1.4, (z + 3.2) * zk, 3, 1.4),
+    ...horns(4 + lean, 3, (z + 4) * zk, 4, 1.1, { ramp: ICE, fwd: -1, out: 0.5 }),
+    P.ell({ x: 7.4 + lean, y: -1.4, z: (z + 4.6) * zk, rx: 0.9, emit: eye, emitIdx: fade > 0.6 ? 0 : 3 }),
+    P.ell({ x: 7.4 + lean, y: 1.4, z: (z + 4.6) * zk, rx: 0.9, emit: eye, emitIdx: fade > 0.6 ? 0 : 3 }),
     P.ell({ x: -2, y: 0, z: (z + 2.5) * zk, rx: 1.6, emit: eye, emitIdx: fade > 0.6 ? 0 : 1 }),
   ];
   // brazos-guadaña de hielo
@@ -310,7 +356,7 @@ function espectro(anim, f, elite) {
 }
 
 /* ================= ARTILLERO (artillería) ================= */
-const SLAG = ['#140a06', '#2a140a', '#43200e', '#5e3014', '#7e441e', '#a05e2a'];
+const SLAG = ['#180a06', '#34160a', '#5a2810', '#84401a', '#ac602c', '#d48a4a'];
 function artillero(anim, f, elite) {
   let ph = 0, crouch = 0, recoil = 0, heat = 1, collapse = 0, tubeUp = 0;
   if (anim === 'idle') crouch = f * 0.4;
@@ -330,14 +376,16 @@ function artillero(anim, f, elite) {
   prims.push(
     // caparazón ancho
     P.ell({ x: recoil, y: 0, z: 2 * zk - crouch * 0.5, rx: 11.5, ry: 12, rz: 8 * zk, ramp: SLAG, group: 'shell' }),
-    P.plate({ pts: [[-8, -9], [3, -10], [8, -5], [8, 5], [3, 10], [-8, 9], [-11, 0]].map(([x, y]) => [x + recoil, y]), z: 7.5 * zk - crouch * 0.5, h: 2.5, bevel: 1.4, ramp: C.plates, group: 'plates', spec: true }),
+    P.plate({ pts: [[-8, -9], [3, -10], [8, -5], [8, 5], [3, 10], [-8, 9], [-11, 0]].map(([x, y]) => [x + recoil, y]), z: 7.5 * zk - crouch * 0.5, h: 2.5, bevel: 1.8, ramp: C.jailIron, group: 'plates', spec: true }),
+    ...[1, -1].flatMap((s) => [-7, -1, 5].map((x, i) => P.cap({ x0: x + recoil, y0: s * 8, z0: 9 * zk, x1: x - 1 + recoil, y1: s * 12.5, z1: 11 * zk, r0: 1.5, r1: 0.3, ramp: C.bone, group: 'ms' + s + i }))),
     // mortero dorsal con interior incandescente
     P.cyl({ x: -2 + recoil - tubeUp * 0.3, y: 0, r: 4.6, z: 10 * zk, h: 4 + tubeUp, bevel: 1.2, ramp: C.gunmetal, group: 'tube' }),
     P.cyl({ x: -2 + recoil - tubeUp * 0.3, y: 0, r: 2.8, z: 14.2 * zk + tubeUp, h: 0.5, bevel: 0, emit: glow, emitIdx: collapse > 0.7 ? 0 : heat >= 2 ? 3 : 2 }),
     // cabeza y pinzas
-    P.ell({ x: 10 + recoil, y: 0, z: 3 * zk, rx: 3.4, ry: 4, rz: 3, ramp: SLAG, bias: 1, group: 'head' }),
-    P.ell({ x: 12.6 + recoil, y: -1.6, z: 5 * zk, rx: 0.7, emit: C.eRed, emitIdx: 2 }),
-    P.ell({ x: 12.6 + recoil, y: 1.6, z: 5 * zk, rx: 0.7, emit: C.eRed, emitIdx: 2 }),
+    P.ell({ x: 10.6 + recoil, y: 0, z: 5 * zk, rx: 4, ry: 4.4, rz: 3.4, ramp: C.flesh, group: 'head' }),
+    ...teeth(13.6 + recoil, 2.6, 6 * zk, 5, 1.8, 0.6),
+    P.ell({ x: 11.6 + recoil, y: -2.1, z: 8.2 * zk, rx: 0.9, emit: C.eRed, emitIdx: 2 }),
+    P.ell({ x: 11.6 + recoil, y: 2.1, z: 8.2 * zk, rx: 0.9, emit: C.eRed, emitIdx: 2 }),
     P.cap({ x0: 11 + recoil, y0: -3.4, z0: 2, x1: 15 + recoil, y1: -2, z1: 2, r0: 1.3, r1: 0.4, ramp: C.bone, group: 'p1' }),
     P.cap({ x0: 11 + recoil, y0: 3.4, z0: 2, x1: 15 + recoil, y1: 2, z1: 2, r0: 1.3, r1: 0.4, ramp: C.bone, group: 'p2' }),
   );
@@ -365,7 +413,8 @@ function parasito(anim, f, elite) {
     P.ell({ x: -1 + lunge * 0.5, y: 0, z: 3.5 * zk, rx: 1.6, emit: elite ? C.eGold : C.eRed, emitIdx: collapse > 0.6 ? 0 : 2 }),
     P.cap({ x0: -3, y0: -2, z0: 3.6 * zk, x1: 1, y1: -2.2, z1: 3.6 * zk, r0: 0.6, ramp: C.bone, group: 'r1' }),
     P.cap({ x0: -3, y0: 2, z0: 3.6 * zk, x1: 1, y1: 2.2, z1: 3.6 * zk, r0: 0.6, ramp: C.bone, group: 'r2' }),
-    P.ell({ x: 5 + lunge, y: 0, z: 1.5 * zk, rx: 2.2, ry: 2, rz: 1.8, ramp: C.flesh, bias: 1, group: 'head' }),
+    P.ell({ x: 4.6 + lunge, y: 0, z: 2.4 * zk, rx: 2.6, ry: 2.3, rz: 2.2, ramp: C.bone, group: 'head' }),
+    ...[1, -1].map((s) => P.ell({ x: 5.2 + lunge, y: s * 1.1, z: 4.2 * zk, rx: 0.65, emit: C.eRed, emitIdx: collapse > 0.6 ? 0 : 2 })),
     P.cap({ x0: 6.5 + lunge, y0: -1, z0: 1.5, x1: 8.5 + lunge, y1: -0.3, z1: 1.5, r0: 0.5, r1: 0.2, ramp: C.bone, group: 'm1' }),
     P.cap({ x0: 6.5 + lunge, y0: 1, z0: 1.5, x1: 8.5 + lunge, y1: 0.3, z1: 1.5, r0: 0.5, r1: 0.2, ramp: C.bone, group: 'm2' }),
   );
@@ -373,15 +422,15 @@ function parasito(anim, f, elite) {
 }
 
 const ENEMY_MODELS = {
-  crawler: { fn: errante, size: 32, scale: 1, anims: { idle: 2, move: 4, windup: 2, attack: 3, hurt: 1, death: 6 }, fps: { idle: 3, move: 9, windup: 8, attack: 14, hurt: 1, death: 14 } },
-  stalker: { fn: acechador, size: 34, scale: 1, anims: { idle: 2, move: 6, windup: 2, attack: 2, hurt: 1, death: 6 }, fps: { idle: 3, move: 16, windup: 10, attack: 14, hurt: 1, death: 14 } },
-  brute: { fn: coloso, size: 56, scale: 1, anims: { idle: 2, move: 4, windup: 3, attack: 3, hurt: 1, death: 6 }, fps: { idle: 2, move: 6, windup: 5, attack: 12, hurt: 1, death: 10 } },
+  crawler: { fn: errante, size: 38, scale: 1, anims: { idle: 2, move: 4, windup: 2, attack: 3, hurt: 1, death: 6 }, fps: { idle: 3, move: 9, windup: 8, attack: 14, hurt: 1, death: 14 } },
+  stalker: { fn: acechador, size: 36, scale: 1, anims: { idle: 2, move: 6, windup: 2, attack: 2, hurt: 1, death: 6 }, fps: { idle: 3, move: 16, windup: 10, attack: 14, hurt: 1, death: 14 } },
+  brute: { fn: coloso, size: 60, scale: 1, anims: { idle: 2, move: 4, windup: 3, attack: 3, hurt: 1, death: 6 }, fps: { idle: 2, move: 6, windup: 5, attack: 12, hurt: 1, death: 10 } },
   spitter: { fn: tejedor, size: 36, scale: 1.15, anims: { idle: 2, move: 4, windup: 3, attack: 2, hurt: 1, death: 6 }, fps: { idle: 3, move: 8, windup: 8, attack: 10, hurt: 1, death: 12 } },
-  bloater: { fn: incinerador, size: 34, scale: 1, anims: { idle: 2, move: 4, windup: 4, attack: 1, hurt: 1, death: 4 }, fps: { idle: 3, move: 8, windup: 10, attack: 1, hurt: 1, death: 14 } },
-  warlock: { fn: guardian, size: 44, scale: 1, anims: { idle: 2, move: 4, windup: 3, attack: 3, hurt: 1, death: 6 }, fps: { idle: 3, move: 6, windup: 6, attack: 10, hurt: 1, death: 10 } },
+  bloater: { fn: incinerador, size: 38, scale: 1, anims: { idle: 2, move: 4, windup: 4, attack: 1, hurt: 1, death: 4 }, fps: { idle: 3, move: 8, windup: 10, attack: 1, hurt: 1, death: 14 } },
+  warlock: { fn: guardian, size: 46, scale: 1, anims: { idle: 2, move: 4, windup: 3, attack: 3, hurt: 1, death: 6 }, fps: { idle: 3, move: 6, windup: 6, attack: 10, hurt: 1, death: 10 } },
   phantom: { fn: espectro, size: 36, scale: 1, anims: { idle: 2, move: 4, windup: 2, attack: 3, hurt: 1, death: 6 }, fps: { idle: 3, move: 8, windup: 8, attack: 14, hurt: 1, death: 12 } },
-  mortar: { fn: artillero, size: 40, scale: 1, anims: { idle: 2, move: 4, windup: 3, attack: 2, hurt: 1, death: 6 }, fps: { idle: 2, move: 7, windup: 5, attack: 10, hurt: 1, death: 10 } },
+  mortar: { fn: artillero, size: 42, scale: 1, anims: { idle: 2, move: 4, windup: 3, attack: 2, hurt: 1, death: 6 }, fps: { idle: 2, move: 7, windup: 5, attack: 10, hurt: 1, death: 10 } },
   swarm: { fn: parasito, size: 22, scale: 1, anims: { idle: 2, move: 4, windup: 2, attack: 2, hurt: 1, death: 4 }, fps: { idle: 4, move: 16, windup: 10, attack: 14, hurt: 1, death: 14 } },
 };
 
-module.exports = { ENEMY_MODELS };
+module.exports = { ENEMY_MODELS, horns, teeth, spikes };

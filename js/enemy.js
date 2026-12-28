@@ -116,7 +116,9 @@
     update(dt, g) {
       if (!this.alive) {
         this.dying -= dt;
-        return this.dying > 0;
+        if (this.dying > 0) return true;
+        if (this.leavesCorpse && g.quality !== 'low') g.map.corpse(this.anim.sheet, HF.Assets.dirIndex(this.angle, 8), this.x, this.y);
+        return false;
       }
       const p = g.player, d = this.def;
       const dx = p.x - this.x, dy = p.y - this.y;
@@ -354,6 +356,8 @@
     }
 
     /* ---------------- presentación ---------------- */
+    /** Los que estallan o se desvanecen no dejan cuerpo. */
+    get leavesCorpse() { return this.def.behavior !== 'explode' && this.type !== 'phantom' && this.type !== 'mirage'; }
     /** Elige la animación según el estado de la IA (solo visual). */
     animate(dt) {
       if (!this.anim) this.anim = new HF.Animator();
@@ -380,7 +384,7 @@
       const d = this.def;
       let alpha = 1;
       if (this.alive && this.state === 'idle' && this.stateT < 0.35) alpha = 0.35 + (this.stateT / 0.35) * 0.65;
-      if (!this.alive) alpha = Math.min(1, this.dying / 0.15);
+      if (!this.alive && !this.leavesCorpse) alpha = Math.min(1, this.dying / 0.15);
       if (this.blinkWind > 0) alpha *= 0.25 + (this.blinkWind / 0.45) * 0.6 * (Math.floor(t * 30) % 2 ? 1 : 0.5);
       if (this.type === 'phantom' && this.alive && this.blinkWind <= 0) alpha *= 0.85 + Math.sin(t * 7 + this.id) * 0.15;
       // el espejismo se delata con un parpadeo ocasional

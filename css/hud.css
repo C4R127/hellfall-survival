@@ -8,7 +8,7 @@
 }
 #hud .ico { width: calc(var(--s) * 8); height: calc(var(--s) * 8); flex: none; }
 .hud-box { display: flex; align-items: center; gap: 10px; }
-.hud-box .sep { width: var(--s); align-self: stretch; background: #2b313b; }
+.hud-box .sep { width: var(--s); align-self: stretch; background: #3b322b; }
 .stat-chip { display: flex; align-items: center; gap: 8px; }
 .stat-chip .lbl { display: block; }
 .stat-chip b { display: block; font-size: calc(30px * var(--ui)); line-height: 0.9; }
@@ -24,7 +24,7 @@
 
 .hud-tr { position: absolute; top: var(--pad); right: var(--pad); display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .minimap-box { line-height: 0; }
-#minimap { width: calc(228px * var(--ui)); height: calc(168px * var(--ui)); background: #05060a; }
+#minimap { width: calc(228px * var(--ui)); height: calc(168px * var(--ui)); background: #0a0705; }
 .hud-box.small .stat-chip b { font-size: calc(26px * var(--ui)); }
 .intermission {
   max-width: calc(320px * var(--ui));
@@ -37,15 +37,17 @@
 }
 .intermission.prep { color: #3affaa; }
 
-.hud-bl { position: absolute; left: var(--pad); bottom: var(--pad); width: min(calc(360px * var(--ui)), 40vw); display: flex; flex-direction: column; gap: 7px; }
+.hud-bl { position: absolute; left: var(--pad); bottom: var(--pad); width: min(calc(440px * var(--ui)), 44vw); display: flex; flex-direction: column; justify-content: center; gap: 7px; min-height: calc(var(--s) * 58); padding-left: calc(var(--s) * 44); }
+/* rostro del operador (5 × 5 estados) */
+.face { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: calc(var(--s) * 38); height: calc(var(--s) * 38); background: url('../assets/ui/hud/k7_face.png') 0 0 / 500% 500% #0a0605; box-shadow: 0 0 0 var(--s) var(--ink), 0 0 0 calc(var(--s) * 2) #3e3027; image-rendering: pixelated; }
 .level-row { display: flex; align-items: center; gap: 10px; }
 .lvl-badge { display: flex; align-items: center; gap: 4px; }
 .lvl-badge b { font-size: calc(26px * var(--ui)); color: #7affc8; line-height: 0.9; }
 .stat-row { display: grid; grid-template-columns: auto 1fr calc(76px * var(--ui)); align-items: center; gap: 10px; }
-.stat-row .val { font-size: calc(22px * var(--ui)); text-align: right; line-height: 0.9; }
+.stat-row .val { color: #ff4a2c; font-size: calc(22px * var(--ui)); text-align: right; line-height: 0.9; }
 .stat-row.small .lbl { text-align: right; }
 .powers { display: flex; flex-wrap: wrap; gap: 6px; min-height: 4px; }
-.power-chip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--f-title); font-size: calc(9px * var(--ui)); padding: 1px 5px 1px 1px; background: #0c0e13; box-shadow: 0 0 0 2px var(--ink); }
+.power-chip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--f-title); font-size: calc(9px * var(--ui)); padding: 1px 5px 1px 1px; background: #130f0c; box-shadow: 0 0 0 2px var(--ink); }
 .power-chip img { width: 16px; height: 16px; }
 
 .hud-bc { position: absolute; left: 50%; bottom: var(--pad); transform: translateX(-50%); display: flex; gap: 8px; }
@@ -68,7 +70,7 @@
 .skill .key { position: absolute; top: -3px; left: -2px; z-index: 3; font-family: var(--f-num); font-size: calc(16px * var(--ui)); color: var(--muted); }
 .skill .name { position: absolute; bottom: -2px; left: -4px; right: -4px; text-align: center; font-family: var(--f-title); font-size: calc(7px * var(--ui)); color: var(--muted); z-index: 3; }
 .skill .charges { position: absolute; top: -3px; right: 0; z-index: 3; font-family: var(--f-num); font-size: calc(18px * var(--ui)); color: var(--cyan); }
-.skill.ready { border-image-source: url('../assets/ui/panels/card_rare.png'); border-image-slice: 12 fill; }
+.skill.ready { border-image-source: url('../assets/ui/panels/inset_rare.png'); }
 .skill.active { border-image-source: url('../assets/ui/panels/btn_hover.png'); border-image-slice: 7 fill; }
 .skill.ready .ico { animation: none; }
 
@@ -79,11 +81,11 @@
 .weapon-name.flash { animation: weaponFlash 0.3s steps(3); }
 .pips.wl { justify-content: flex-end; }
 #h-wlvl { display: flex; gap: 3px; justify-content: flex-end; margin-top: 4px; }
-#h-wlvl i { width: 6px; height: 6px; background: #0a0c10; box-shadow: 0 0 0 2px #2b313b; }
+#h-wlvl i { width: 6px; height: 6px; background: #100c0a; box-shadow: 0 0 0 2px #3b322b; }
 #h-wlvl i.on { background: var(--orange); }
 .ammo-row { display: flex; align-items: center; gap: 8px; }
 .ammo { line-height: 0.8; }
-#h-mag { font-size: calc(56px * var(--ui)); }
+#h-mag { color: #ff4a2c; font-size: calc(56px * var(--ui)); }
 #h-mag.low { color: #ff5a3a; animation: pulse 0.6s steps(2) infinite; }
 .ammo .sep { font-family: var(--f-num); font-size: calc(30px * var(--ui)); color: var(--muted); margin: 0 4px; }
 #h-reserve { font-size: calc(30px * var(--ui)); }
@@ -92,16 +94,16 @@
 .slot {
   width: calc(var(--s) * 22);
   height: calc(var(--s) * 13);
-  background: #0a0c10;
-  box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #1c2128;
+  background: #100c0a;
+  box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #28211c;
   position: relative;
   display: grid;
   place-items: center;
 }
-.slot b { position: absolute; top: -4px; left: 2px; font-family: var(--f-num); font-size: calc(15px * var(--ui)); color: #4e5664; }
+.slot b { position: absolute; top: -4px; left: 2px; font-family: var(--f-num); font-size: calc(15px * var(--ui)); color: #64574e; }
 .slot img { width: calc(var(--s) * 20); height: auto; opacity: 0.15; filter: grayscale(1); }
 .slot.owned img { opacity: 0.75; filter: none; }
-.slot.owned b { color: #aab4c2; }
+.slot.owned b { color: #c2b4aa; }
 .slot.current { box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px var(--orange); background: #1e140c; }
 .slot.current img { opacity: 1; }
 .coins { display: flex; align-items: center; gap: 6px; }
@@ -127,7 +129,7 @@
 
 /* transmisiones de radio */
 .radio { position: absolute; left: 50%; bottom: calc(var(--pad) + var(--s) * 36); transform: translateX(-50%); width: min(calc(560px * var(--ui)), 60vw); display: flex; gap: 10px; align-items: flex-start; animation: toastIn 0.2s steps(4); }
-.radio-portrait { width: calc(var(--s) * 24); height: calc(var(--s) * 24); flex: none; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #2b313b; }
+.radio-portrait { width: calc(var(--s) * 24); height: calc(var(--s) * 24); flex: none; box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #3b322b; }
 .radio-head { display: flex; align-items: baseline; gap: 8px; }
 .radio-head b { font-family: var(--f-title); font-size: calc(11px * var(--ui)); }
 .radio-head span { font-size: calc(11px * var(--ui)); color: var(--muted); flex: 1; }
