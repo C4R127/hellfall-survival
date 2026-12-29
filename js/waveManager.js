@@ -18,6 +18,14 @@
     riot: (n) => 1 + Math.floor(n / 3), relay: (n) => 1 + Math.floor(n / 5),
   };
 
+  // peso de cada tipo en la amenaza total de una oleada
+  const COST = { crawler: 1, stalker: 1.2, spitter: 1.6, bloater: 1.5, warlock: 4, brute: 5, swarm: 0.4, phantom: 1.9, mortar: 2.6, riot: 2.8, relay: 4 };
+  const HARD = ['brute', 'warlock', 'mortar', 'riot', 'relay'];
+  // protagonistas posibles de una oleada; se sortean sin repetir el anterior
+  const THEMES = [
+    {}, { crawler: 1.9 }, { stalker: 2.3 }, { swarm: 2.6 }, { spitter: 2, warlock: 1.4 }, { bloater: 2.2 }, { brute: 1.9, riot: 1.9 }, { phantom: 2.2, stalker: 1.4 }, { mortar: 1.8, spitter: 1.5 },
+  ];
+
   class WaveManager {
     constructor(g) {
       this.g = g;
@@ -31,6 +39,35 @@
       this.bossWave = false;
       this.maxAlive = 40;
       this.bossesDefeated = 0;
+      this.lastSize = 1;     // tamaño sorteado de la oleada anterior
+      this.lastTheme = null;
+    }
+
+    /**
+     * Azar de cada oleada: cuántos enemigos salen (entre un 30 % menos y un 35 % más), de qué tipos y quién predomina.
+     * La dificultad media no cambia, y tras una oleada muy grande nunca viene otra igual.
+     */
+    shuffleCounts(counts, n) {
+      const gentle = n <= 2;
+      const lo = this.lastSize < 0.85 ? 0.95 : gentle ? 0.8 : 0.7, hi = this.lastSize > 1.15 ? 1.05 : gentle ? 1.2 : 1.35;
+      const size = this.lastSize = U.rand(lo, hi);
+      const theme = this.lastTheme = U.pick(THEMES.filter((t) => t !== this.lastTheme && (t === THEMES[0] || Object.keys(t).some((k) => counts[k]))));
+      // de vez en cuando se adelanta alguna criatura que aún no tocaba
+      if (n >= 3 && Math.random() < 0.15) {
+        const soon = Object.keys(INTRO).filter((t) => !counts[t] && INTRO[t] > n && INTRO[t] - n <= 4);
+        if (soon.length) counts[U.pick(soon)] = U.randInt(1, 2);
+      }
+      let before = 0, after = 0;
+      for (const t in counts) {
+        before += counts[t] * COST[t];
+        counts[t] *= U.rand(0.5, 1.5) * (theme[t] || 1);
+        after += counts[t] * COST[t];
+      }
+      for (const t in counts) {
+        const c = counts[t] * size * before / after;
+        counts[t] = Math.floor(c) + (Math.random() < c % 1 ? 1 : 0);
+      }
+      if (!Object.values(counts).some((c) => c > 0)) counts.crawler = 4;
     }
 
     get remaining() {
@@ -86,31 +123,26 @@
         };
         for (const t in w) if (n < INTRO[t] && !fauna.includes(t)) delete w[t];
         for (const t of fauna) if (w[t]) w[t] *= 2.2;
-        // oleadas temáticas para variar los patrones
-        const theme = n % 4;
-        if (theme === 1) w.stalker *= 2;
-        if (theme === 2) { w.spitter *= 1.8; w.warlock *= 1.5; }
-        if (theme === 3) { w.brute *= 1.8; w.bloater *= 1.6; }
-        const cost = { crawler: 1, stalker: 1.2, spitter: 1.6, bloater: 1.5, warlock: 4, brute: 5, swarm: 0.4, phantom: 1.9, mortar: 2.6, riot: 2.8, relay: 4 };
         let total = 0;
         for (const t in w) total += w[t];
-        for (const t in w) add(t, (budget * (w[t] / total)) / cost[t]);
+        for (const t in w) add(t, (budget * (w[t] / total)) / COST[t]);
       }
+      this.shuffleCounts(counts, n);
 
       // en cooperativo hay más enemigos; al crecer con las oleadas también aparecen más deprisa, para no alargarlas
       const crowd = this.g.mate ? HF.Coop.crowd(n) : 1, rush = this.g.mate ? crowd / HF.Coop.RULES.crowd : 1;
       if (crowd > 1) for (const t in counts) counts[t] = Math.round(counts[t] * crowd);
       const list = [];
       for (const t in counts) for (let i = 0; i < counts[t]; i++) list.push(t);
-      U.shuffle(list);
-      // los tipos duros llegan más tarde dentro de la oleada
-      const late = (t) => (['brute', 'warlock', 'mortar', 'riot', 'relay'].includes(t) ? 1 : 0);
-      list.sort((a, b) => late(a) - late(b));
+      // orden de llegada: los duros tienden a venir después, unas veces más y otras nada
+      const bias = U.pick([0, 0.3, 0.6, 1]);
+      const order = list.map((t) => [Math.random() + (HARD.includes(t) ? bias : 0), t]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
       return {
-        n, isBoss, mods, elite, list,
+        n, isBoss, mods, list: order,
+        elite: elite * U.rand(0.5, 1.5),
         total: list.length + (isBoss ? 1 : 0),
-        interval: Math.max(0.8, 2.2 - n * 0.07),
+        interval: Math.max(0.8, 2.2 - n * 0.07) * U.rand(0.8, 1.25),
         group: Math.round(Math.min(8, 3 + Math.floor(n / 2.5)) * rush),
         maxAlive: Math.min(80, 28 + n * 3) + (this.g.mate ? Math.round(15 + 95 * (rush - 1)) : 0),
         patterns: n < 3 ? ['groups', 'frontal'] : n < 6 ? ['groups', 'frontal', 'lateral', 'circular'] : ['groups', 'frontal', 'lateral', 'circular', 'surround', 'combined'],
@@ -153,7 +185,9 @@
       this.spawnT -= dt;
       if (this.spawnT <= 0 && this.queue.length) {
         if (g.aliveEnemies + g.spawnMarkers.length < this.maxAlive) this.spawnGroup();
-        this.spawnT = this.cfg.interval * U.rand(0.8, 1.2) * (this.bossWave ? 2.2 : 1);
+        // ritmo irregular: a veces llegan dos grupos seguidos y a veces hay un respiro
+        const beat = Math.random(), gap = beat < 0.18 ? 0.25 : beat > 0.9 ? 2 : U.rand(0.7, 1.4);
+        this.spawnT = this.cfg.interval * gap * (this.bossWave ? 2.2 : 1);
       }
       if (!this.queue.length && !g.spawnMarkers.length && g.aliveEnemies === 0 && !(g.boss && g.boss.alive)) {
         this.complete();

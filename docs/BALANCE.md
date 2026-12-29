@@ -209,6 +209,22 @@ cartas al subir de nivel. Que el bot las cambie no altera cuánto sobrevive en l
 > Con el precio anterior, el perfil «progreso» terminaba el juego en 2 de 7 partidas; con el actual, en ninguna de 3 (sin módulos, ninguna de 13).
 > En cooperativo y con módulos, dos bots superan Cuarentena (6 de 6) y Umbral (4 de 4); su jefe dura entre 20 y 51 s.
 
+## Oleadas al azar
+
+Antes, las oleadas 1–9 eran idénticas en todas las partidas, el tipo dominante se repetía cada cuatro y los duros llegaban siempre al final.
+Ahora todo eso se sortea (`shuffleCounts` en `js/waveManager.js`). En 400 partidas simuladas:
+
+| Oleada | Enemigos antes | Enemigos ahora (mínimo · normal · máximo) |
+| --- | --- | --- |
+| 1 | 10 | 8 · 10 · 12 |
+| 5 | 24 | 14 · 25 · 38 |
+| 9 | 63 | 35 · 65 · 113 |
+| 19 | 103 | 65 · 104 · 175 |
+| 45 | 257 | 143 · 263 · 504 |
+
+Los máximos son oleadas de Parásitos: muchos, pero débiles. La amenaza media (cantidad × peso de cada tipo) no cambia, y en la Fundición
+mueren 18 de 47 partidas frente a 17 de 46.
+
 ## Pendiente
 
 Conviene validar estas cifras jugando de verdad: el bot esquiva mejor que una persona.
