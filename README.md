@@ -222,7 +222,7 @@ GitHub es el punto común: `main` es la versión buena y cada `push` a `main` ac
 
 - **Al empezar en el ordenador:** `git pull`.
 - **Al terminar:** commit y `git push`. Lo que no se sube no existe para la nube.
-- **En la nube:** Claude Code (web o app) trabaja sobre una copia de GitHub en su propia rama; se revisa y se une a `main`.
+- **En la nube:** los cambios hechos con Claude Code (web o app) se suben a la rama `nube`; se revisan y después se unen a `main`.
 - **Para no chocar:** no edites los mismos archivos en los dos sitios a la vez, sobre todo los de `assets/`, que se generan.
 
 No hay que instalar dependencias: basta con Node para las herramientas. `CLAUDE.md` reúne las normas del proyecto para ambos entornos.
