@@ -54,7 +54,13 @@
     }
 
     freshRun() {
-      return { score: 0, kills: 0, time: 0, shots: 0, coinsEarned: 0, bosses: 0, bestCombo: 0, damage: 0, killsByType: {}, modulesBought: 0, rerolls: 0, scoreAcc: 0 };
+      return { score: 0, kills: 0, time: 0, shots: 0, coinsEarned: 0, bosses: 0, bestCombo: 0, damage: 0, killsByType: {}, modulesBought: 0, rerolls: 0, scoreAcc: 0, crates: this.rollCrates() };
+    }
+    /** Oleadas tras las que llega una caja de armas: cinco por partida, en momentos distintos cada vez. */
+    rollCrates() {
+      const out = [];
+      for (const [lo, hi] of [[1, 3], [3, 5], [6, 9], [11, 13], [14, 17]]) out.push(U.randInt(Math.max(lo, (out[out.length - 1] || 0) + 1), hi));
+      return out;
     }
 
     /* ---------------- configuración / pantalla ---------------- */
@@ -219,7 +225,7 @@
         run: {
           score: r.score, kills: r.kills, time: r.time, shots: r.shots, coinsEarned: r.coinsEarned, bosses: r.bosses,
           bestCombo: r.bestCombo, damage: Math.round(r.damage), killsByType: { ...r.killsByType },
-          modulesBought: r.modulesBought, rerolls: r.rerolls, sectors: r.sectors || 1,
+          modulesBought: r.modulesBought, rerolls: r.rerolls, crates: r.crates, sectors: r.sectors || 1,
         },
       };
       HF.SaveManager.save();
@@ -958,9 +964,10 @@
       if (n === 10) this.unlock('wave10');
       if (n === 20) this.unlock('wave20');
     }
-    onWaveComplete(n, prep) {
+    /** crate: si toca caja de armas (en cooperativo lo decide el anfitrión). */
+    onWaveComplete(n, prep, crate = this.run.crates.includes(n)) {
       const p = this.player;
-      if (!HF.Coop.client) HF.Coop.emit('done', n, prep ? 1 : 0);
+      if (!HF.Coop.client) HF.Coop.emit('done', n, prep ? 1 : 0, crate ? 1 : 0);
       HF.Coop.onWaveDone();
       const bonus = 150 * n;
       this.run.score += bonus;
@@ -970,7 +977,7 @@
       if (n >= 3 && !p.hitThisWave) this.unlock('untouchable');
       this.ui.banner('OLEADA ' + String(n).padStart(2, '0') + ' COMPLETADA',
         `+${U.fmtNum(bonus)} pts · +${coins} monedas` + (prep ? ' · Terminal de preparación activa' : ''), 3);
-      if ([2, 4, 7, 12, 15].includes(n)) {
+      if (crate) {
         const t = this.map.terminal;
         if (this.dropWeaponCrate(t.x, t.y + 70)) this.ui.toast('CAJA DE ARMAS junto a la terminal', 'weapon');
       }

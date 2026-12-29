@@ -14,7 +14,7 @@
 (function (HF) {
   const U = HF.U;
   const $ = (id) => document.getElementById(id);
-  const VERSION = 'coop-2';                       // debe coincidir en los dos: cámbiala si cambian los mensajes
+  const VERSION = 'coop-3';                       // debe coincidir en los dos: cámbiala si cambian los mensajes
   const RULES = { crowd: 1.35, crowdLate: 1.7, bossHp: 1.5, down: 20, revive: 3, reviveR: 46, cards: 20, shop: 60 };
   const BOSS_ID = 65535;
   const PROJ = ['bullet', 'pellet', 'plasma', 'rocket', 'grenade', 'acid', 'orb', 'rift', 'boss'];
@@ -704,10 +704,10 @@
       g.respawnBarrels(Array.isArray(barrels) ? barrels : []);
       g.onWaveStart(W.wave, W.cfg);
     }, 'guest'],
-    done: [function (n, prep) {
+    done: [function (n, prep, crate) {
       const g = this.g, W = g.waves;
       W.state = 'intermission'; W.prep = !!prep; W.timer = 7;
-      g.onWaveComplete(num(n, 1, 9999) | 0, !!prep);
+      g.onWaveComplete(num(n, 1, 9999) | 0, !!prep, !!crate);
     }, 'guest'],
     boss: [function (type, tier, x, y, hp) { if (HF.BOSSES[type]) this.g.spawnBoss(type, num(tier, 1, 99) | 0, { x: num(x), y: num(y), hp: num(hp, 1, 1e9) }); }, 'guest'],
     bosskill: [function () { const b = this.g.boss; if (b && b.alive) { b.hp = 0; b.alive = false; b.dying = 1.6; this.g.onBossKilled(b); } }, 'guest'],

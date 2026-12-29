@@ -70,7 +70,8 @@ Al tocar la pantalla aparecen los controles táctiles (se ocultan al usar ratón
 - **Bucle de oleadas** con dificultad creciente: más enemigos, más vida, daño y velocidad, élites y 6 patrones de aparición (frontal, lateral, circular, rodear, grupos, combinado).
   Los enemigos aparecen con aviso visual, lejos del jugador y nunca dentro de obstáculos.
 - **Oleadas al azar**: cada una sortea cuántos enemigos trae (entre un 30 % menos y un 35 % más), de qué tipos, quién predomina, en qué
-  orden llegan y a qué ritmo. La dificultad media es la misma y nunca hay dos oleadas enormes seguidas.
+  orden llegan y a qué ritmo. La dificultad media es la misma y nunca hay dos oleadas enormes seguidas. También se
+  sortea tras qué oleadas llegan las cinco cajas de armas (la primera, entre la 1 y la 3).
 - **6 armas**: Pistola PX-9 (inicial, munición infinita), Escopeta Rompecráneos, Rifle AR-77,
   Cañón de Plasma (perforante), Lanzacohetes (área) y Bobina Tesla (rayo encadenado que ralentiza).
   Cada una tiene daño, cadencia, alcance, precisión, cargador, munición máxima, recarga, retroceso,
