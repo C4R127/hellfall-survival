@@ -66,7 +66,7 @@ for (const id of HF.SECTOR_ORDER) {
   if (!HF.POOL_KINDS[S.pool]) bad(`peligro «${S.pool}» sin definir`);
   else if (HF.POOL_KINDS[S.pool].portal) { // cada grieta con una única gemela y salida libre en todas direcciones
     Object.assign(g, { flow: new Uint16Array(76 * 56), queue: new Int32Array(76 * 56) });
-    g.updateFlow(g.playerStart.x, g.playerStart.y);
+    g.updateFlow([g.playerStart]);
     for (const t of g.toxic) {
       const at = `la grieta ${t.x / T},${t.y / T}`;
       if (g.toxic.filter((o) => o.pair === t.pair).length !== 2) bad(`${at} no tiene una única pareja`);

@@ -119,6 +119,24 @@
       ctx.drawImage(c, 0, 0, w, h, dx, dy, w, h);
       ctx.globalAlpha = ga;
     },
+    /** Copia las hojas `from…` como `to…` con otro tono, conservando luces y sombras (los grises no cambian). */
+    recolor(from, to, hue) {
+      const S = this.manifest.sheets;
+      for (const id of Object.keys(S)) {
+        const copy = to + id.slice(from.length);
+        if (!id.startsWith(from) || S[copy]) continue;
+        const src = this.sheet(id).img, c = document.createElement('canvas');
+        c.width = src.width; c.height = src.height;
+        const x = c.getContext('2d');
+        x.drawImage(src, 0, 0);
+        x.globalCompositeOperation = 'hue';
+        x.fillStyle = hue;
+        x.fillRect(0, 0, c.width, c.height);
+        x.globalCompositeOperation = 'destination-in';
+        x.drawImage(src, 0, 0);
+        S[copy] = { ...S[id], img: c };
+      }
+    },
     /** Imagen simple centrada (o en esquina si corner=true). variant selecciona una celda horizontal. */
     drawImage(ctx, id, x, y, opts) {
       const s = this.image(id);

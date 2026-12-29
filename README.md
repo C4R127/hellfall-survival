@@ -39,20 +39,31 @@ y abre `http://localhost:8765`.
 
 ### Cooperativo en línea
 
-Para dos jugadores, cada uno en su ordenador y con la misma versión del juego:
+De dos a cinco jugadores, cada uno en su ordenador y con la misma versión del juego:
 
-1. Uno abre **COOPERATIVO → CREAR SALA** y pasa el código (por ejemplo, `K7-4QX`) al otro.
-2. El otro abre **COOPERATIVO**, escribe el código y pulsa **UNIRSE**. No hay otra forma de entrar.
-3. Quien creó la sala elige sector.
+1. Uno abre **COOPERATIVO → CREAR SALA** y pasa el código (por ejemplo, `K7-4QX`) a los demás.
+2. Cada uno abre **COOPERATIVO**, escribe el código y pulsa **UNIRSE**. No hay otra forma de entrar. La sala muestra quién ha llegado.
+3. Cuando estéis todos, quien creó la sala elige sector. Con la partida en marcha ya no se puede entrar.
 
-- Te ves de azul y a tu compañero con armadura dorada. Hay más enemigos que en solitario, y cada vez más a partir del tercer sector.
-- Si uno cae, el otro tiene 20 s para reanimarlo quedándose 3 s a su lado; si no, vuelve en la siguiente oleada. La partida acaba si caéis los dos.
-- La experiencia, las monedas, las cajas de armas y los registros cuentan para ambos. No hay fuego amigo.
-- Las cartas (20 s) y la terminal (60 s) detienen el juego para los dos. Cada uno usa su árbol, su poder y gana sus núcleos.
-- Si se va el invitado, el anfitrión sigue solo; si se va el anfitrión, la partida termina. Una partida de dos no se puede reanudar.
-- No minimices ni ocultes la pestaña: el navegador detiene el juego y tu compañero tendrá que esperar.
+- Te ves de azul y a los demás con armaduras de otros colores. Su vida aparece debajo de la tuya.
+- Cuantos más seáis, más difícil: más enemigos y a mejor ritmo, y desde tres jugadores también más duros. Si alguien se va, la dificultad baja.
+
+  | Respecto a jugar solo | 2 | 3 | 4 | 5 |
+  | --- | --- | --- | --- | --- |
+  | Enemigos, hasta la oleada 20 | ×1,35 | ×1,9 | ×2,45 | ×3 |
+  | Enemigos, desde la oleada 41 | ×1,7 | ×2,35 | ×3 | ×3,7 |
+  | Vida de los enemigos | ×1 | ×1,1 | ×1,2 | ×1,3 |
+  | Daño de los enemigos | ×1 | ×1,08 | ×1,16 | ×1,24 |
+  | Vida del jefe | ×1,5 | ×2,2 | ×2,9 | ×3,7 |
+
+- Si uno cae, cualquiera tiene 20 s para reanimarlo quedándose 3 s a su lado; si no, vuelve en la siguiente oleada. La partida acaba si caéis todos.
+- La experiencia, las monedas, las cajas de armas y los registros cuentan para todos. No hay fuego amigo.
+- Las cartas (20 s) y la terminal (60 s) detienen el juego para todos. Cada uno usa su árbol, su poder y gana sus núcleos.
+- Si se va un invitado, los demás siguen; si se va el anfitrión, la partida termina. Una partida cooperativa no se puede reanudar.
+- No minimices ni ocultes la pestaña: el navegador detiene el juego y los demás tendrán que esperar.
+- Todo pasa por el ordenador del anfitrión: conviene que cree la sala quien tenga mejor equipo y conexión.
 - Los códigos usan el servidor público de PeerJS solo para poneros en contacto; después os conectáis directamente. Vuestra dirección IP queda
-  visible para el otro jugador y para ese servicio. Para usar un servidor propio (`npx peer --port 9000`), cambia
+  visible para el anfitrión (y la suya para vosotros) y para ese servicio. Para usar un servidor propio (`npx peer --port 9000`), cambia
   `HF.Net.config` en `js/net.js` (desde la página pública tiene que ser `wss://`).
 
 ### Móvil y tablet
@@ -195,7 +206,7 @@ hellfall-survival/
 │   ├── danger.js       flechas de enemigos, dirección del daño y micropausa
 │   ├── touch.js        joysticks, apuntado automático y botones táctiles
 │   ├── net.js          salas en línea: código, servidor de contacto y conexión directa (WebRTC)
-│   ├── coop.js         cooperativo: compañero, réplicas del mundo y mensajes entre los dos
+│   ├── coop.js         cooperativo: compañeros, dificultad por número de jugadores, réplicas del mundo y mensajes
 │   ├── ui.js           HUD, menús y pantallas
 │   ├── game.js         bucle, combate, render pixel-perfect e iluminación
 │   └── main.js         arranque

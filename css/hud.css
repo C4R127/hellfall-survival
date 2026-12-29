@@ -156,8 +156,10 @@
 .tip.done .tip-body b { color: #3affaa; }
 
 /* ===== Cooperativo ===== */
-.mate { position: absolute; left: var(--pad); top: calc(var(--pad) + 62px * var(--ui)); display: grid; grid-template-columns: auto calc(110px * var(--ui)) auto; gap: 8px; align-items: center; }
-.mate .lbl { color: #ffd04a; }
+.mates { position: absolute; left: var(--pad); top: calc(var(--pad) + 62px * var(--ui)); display: grid; gap: 6px; justify-items: start; }
+.mate { display: grid; grid-template-columns: auto calc(110px * var(--ui)) auto; gap: 8px; align-items: center; }
+.mate .lbl { color: var(--seat); }
+.mate .px-bar i { background: var(--seat); }
 .mate .num { font-size: calc(18px * var(--ui)); line-height: 1; min-width: calc(58px * var(--ui)); text-align: right; }
 .mate.down .num { color: #ff5a4a; }
 .coop-msg { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: 70; max-width: 90vw; padding: 8px 16px; text-align: center; font-family: var(--f-title); font-size: calc(13px * var(--ui)); color: #ffe9a0; background: rgba(8, 6, 5, 0.9); box-shadow: 0 0 0 2px var(--ink), 0 0 0 4px #a8821a; pointer-events: none; }

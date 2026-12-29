@@ -26,3 +26,13 @@
 - **Reparto por dueño (elegido):** respuesta inmediata y poco tráfico; confía en el otro jugador, que es un amigo.
 - **Todo en el anfitrión:** más difícil hacer trampas, pero el invitado notaría el retraso en cada movimiento.
 - **Las dos simulaciones a la par:** el juego usa azar en más de 200 sitios; cualquier diferencia las separaría.
+
+## Ampliación a cinco jugadores
+
+El diseño anterior era para dos; esto es lo que cambia:
+
+- **Sala:** hasta cinco. El anfitrión ocupa el asiento 0 y cada invitado el primero libre (1–4). Se cierra al empezar la partida y se reabre, con el mismo código, al terminar.
+- **Conexión en estrella:** cada invitado habla solo con el anfitrión, que reenvía a los demás sus sucesos (`['by', asiento, tipo, …]`) y posiciones.
+- **Dificultad:** crece con cada jugador (`SCALE`) y se ajusta si alguien se va.
+- **Reanimar:** puede hacerlo cualquiera. La partida acaba cuando caen todos.
+- **Colores:** las armaduras se tiñen al cargar a partir de la hoja del compañero; no hay recursos nuevos.

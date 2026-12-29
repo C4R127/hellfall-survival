@@ -22,7 +22,7 @@
       this.life = type === 'crate' ? 60 : type === 'power' ? 20 : 16;
       this.bob = Math.random() * 10;
       this.magnetized = false;
-      this.grabbed = false; // lo está atrayendo el compañero
+      this.grabbed = null; // compañero que lo está atrayendo
       this.nid = 0;
       this.sprite = 'pickup_' + (type === 'log' ? 'datalog' : type === 'power' ? data : type === 'health' && data > 30 ? 'healthBig' : type === 'ammo' ? 'ammo_' + data.type : type);
       this.age = 0;
@@ -39,7 +39,7 @@
     }
 
     update(dt, g) {
-      const p = this.grabbed && g.mate ? g.mate : g.player;
+      const p = this.grabbed || g.player;
       this.life -= dt;
       this.age += dt;
       if (this.life <= 0) return false;

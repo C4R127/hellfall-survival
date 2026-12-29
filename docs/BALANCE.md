@@ -185,6 +185,25 @@ todo, así que desde la oleada 21 los enemigos extra crecen hasta un +70 % en la
 
 La duración de las oleadas no cambia (como mucho, 6 s más). Los bots esquivan mejor que una persona y no se pierden de vista.
 
+## Cooperativo de tres a cinco
+
+Los valores para dos no cambian. Con más jugadores suben la cantidad, la vida y el daño de los enemigos (`SCALE` en `js/coop.js`; tabla en el
+README). El máximo simultáneo también crece, hasta 175. La experiencia y las monedas de cada baja se reparten según el número de jugadores, así
+que se sube de nivel al mismo ritmo, y caen más munición y botiquines para que toque lo mismo a cada uno.
+
+Daño por oleada a cada jugador, con bots (`skill: 0.5`) en navegadores conectados entre sí:
+
+| Tramo | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- |
+| Fundición, desde la 14 (sin árbol) | 18–21 | 29 | — | 51 |
+| Umbral, desde la 43 (árbol completo) | 185–225 | 288 | 366 | 313 y una derrota |
+
+Son pocas oleadas por caso (entre 4 y 12), así que sirven para ver la tendencia, no el valor exacto. Con una primera curva más suave (de +70 % a
++130 % de enemigos en la Fundición) el daño era el mismo con dos que con cinco: 21, 21 y 17. Las oleadas duran lo mismo con cualquier número de
+jugadores: unos 40 s en la Fundición y entre 80 y 95 en Umbral.
+
+En las primeras oleadas (4–7) apenas hay diferencias: los bots casi no reciben daño, sean cuantos sean.
+
 ## Núcleos y monedas
 
 **Núcleos.** La puntuación crece muy deprisa con el combo, y a razón de 1 núcleo por cada 1.500 puntos bastaban unas pocas partidas largas para

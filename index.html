@@ -110,7 +110,7 @@
         <div class="coins"><img class="ico" src="assets/ui/icons/coin.png" alt=""><b id="h-coins" class="num">0</b></div>
       </div>
 
-      <div id="h-mate" class="mate px-panel hidden"><span class="lbl">COMPAÑERO</span><div class="px-bar thin"><i id="h-mate-hp" class="fill-armor"></i></div><b id="h-mate-t" class="num"></b></div>
+      <div id="h-mates" class="mates"></div>
       <div id="tc-reload"><img src="assets/ui/icons/up_reload.png" alt="Recargar"></div>
       <div id="tc-pause"><img src="assets/ui/icons/pause.png" alt="Pausa"></div>
       <button id="tc-action" class="btn primary hidden"><img src="assets/ui/icons/coin.png" alt="">ABRIR TERMINAL</button>
@@ -181,8 +181,8 @@
 
       <section id="screen-coop" class="screen hidden sub">
         <div class="panel px-panel">
-          <header class="panel-head"><h2><img src="assets/ui/icons/twin.png" alt="">COOPERATIVO PARA DOS</h2></header>
-          <p class="panel-desc">Cada uno en su ordenador y con la misma versión del juego. Solo se entra con el código de la sala. Al conectaros, vuestra dirección IP queda visible para el otro jugador y para el servidor de salas: juega con gente de confianza.</p>
+          <header class="panel-head"><h2><img src="assets/ui/icons/twin.png" alt="">COOPERATIVO</h2></header>
+          <p class="panel-desc">De 2 a 5 jugadores, cada uno en su ordenador y con la misma versión del juego. Cuantos más seáis, más enemigos habrá y más duros serán ellos y los jefes. Solo se entra con el código de la sala. Al conectaros, la dirección IP del anfitrión queda visible para los invitados, y la de cada invitado para el anfitrión; el servidor de salas ve las de todos. Juega con gente de confianza.</p>
           <p id="coop-error" class="coop-error" role="alert"></p>
           <div id="coop-start" class="coop-start">
             <button class="btn primary" id="coop-create"><img src="assets/ui/icons/play.png" alt="">CREAR SALA</button>
@@ -194,6 +194,7 @@
           <div id="coop-room" class="coop-room hidden">
             <div id="coop-codebox" class="coop-codebox"><b id="coop-shown"></b><button class="btn small" id="coop-copy">COPIAR</button></div>
             <p id="coop-status"></p>
+            <ul id="coop-list" class="coop-list"></ul>
             <div class="coop-actions">
               <button class="btn primary hidden" id="coop-go"><img src="assets/ui/icons/wave.png" alt="">ELEGIR SECTOR</button>
               <button class="btn" id="coop-leave">SALIR DE LA SALA</button>

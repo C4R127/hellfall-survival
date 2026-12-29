@@ -361,7 +361,7 @@
     /** Los que vieron cruzar a `p` van detrás. */
     follow(g, from, t, p) {
       g.enemies.forEach((e) => {
-        if (this.canCross(e) && e.hasLos && (!g.mate || e.tgt === p) && U.dist(e.x, e.y, from.x, from.y) < FOLLOW_R) e.goal = { x: t.x, y: t.y, t: 3.5 };
+        if (this.canCross(e) && e.hasLos && (!g.mates.length || e.tgt === p) && U.dist(e.x, e.y, from.x, from.y) < FOLLOW_R) e.goal = { x: t.x, y: t.y, t: 3.5 };
       });
     },
     updateEnemy(e, dt, g) {

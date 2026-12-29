@@ -269,14 +269,29 @@
       e.textContent = text;
       e.classList.toggle('hidden', !text);
     },
-    renderMate(m) { $('h-mate').classList.toggle('hidden', !m); },
-    updateMate(m) {
-      const el = $('h-mate');
-      if (!m) { el.classList.add('hidden'); return; }
-      el.classList.remove('hidden');
-      el.classList.toggle('down', !m.alive);
-      $('h-mate-hp').style.width = U.clamp(m.hp / m.maxHp, 0, 1) * 100 + '%';
-      $('h-mate-t').textContent = m.alive ? `${Math.round(m.hp)}/${Math.round(m.maxHp)}` : m.down > 0 ? Math.ceil(m.down) + ' S' : 'FUERA';
+    /** Un panel por compañero, debajo de la vida. */
+    renderMates(list) {
+      const box = $('h-mates');
+      box.textContent = '';
+      this.mateRows = list.map((m) => {
+        const row = document.createElement('div');
+        row.className = 'mate px-panel';
+        row.style.setProperty('--seat', HF.Coop.SEATS[m.seat].color);
+        row.innerHTML = '<span class="lbl"></span><div class="px-bar thin"><i></i></div><b class="num"></b>';
+        row.querySelector('.lbl').textContent = list.length > 1 ? HF.Coop.SEATS[m.seat].tag : 'COMPAÑERO';
+        box.appendChild(row);
+        return { m, row, bar: row.querySelector('i'), num: row.querySelector('.num'), key: '' };
+      });
+    },
+    updateMates() {
+      for (const r of this.mateRows || []) {
+        const m = r.m, text = m.alive ? `${Math.round(m.hp)}/${Math.round(m.maxHp)}` : m.down > 0 ? Math.ceil(m.down) + ' S' : 'FUERA';
+        if (r.key === text) continue;
+        r.key = text;
+        r.row.classList.toggle('down', !m.alive);
+        r.bar.style.width = U.clamp(m.hp / m.maxHp, 0, 1) * 100 + '%';
+        r.num.textContent = text;
+      }
     },
 
     /* ---------------- jefe / banners / toasts ---------------- */
@@ -512,9 +527,9 @@
       ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1;
       ctx.strokeRect(Math.round(v.x * k) + 0.5, Math.round(v.y * k) + 0.5, Math.round(v.w * k), Math.round(v.h * k));
       const p = g.player;
-      if (g.mate) {
-        ctx.fillStyle = '#05040a'; ctx.fillRect(Math.round(g.mate.x * k) - 3, Math.round(g.mate.y * k) - 3, 6, 6);
-        ctx.fillStyle = g.mate.alive || Math.floor(g.time * 4) % 2 ? '#ffd04a' : '#ff5a4a'; ctx.fillRect(Math.round(g.mate.x * k) - 2, Math.round(g.mate.y * k) - 2, 4, 4);
+      for (const m of g.mates) {
+        ctx.fillStyle = '#05040a'; ctx.fillRect(Math.round(m.x * k) - 3, Math.round(m.y * k) - 3, 6, 6);
+        ctx.fillStyle = HF.Coop.color(m); ctx.fillRect(Math.round(m.x * k) - 2, Math.round(m.y * k) - 2, 4, 4);
       }
       ctx.fillStyle = '#05040a';
       ctx.fillRect(Math.round(p.x * k) - 3, Math.round(p.y * k) - 3, 6, 6);

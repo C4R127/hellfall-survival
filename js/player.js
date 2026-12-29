@@ -60,6 +60,7 @@
       this.waveHeal = 0.1 + meta('medic') * 0.04;  // cura al completar una oleada
       this.revives = meta('revive');
 
+      this.skin = 'player'; // los compañeros llevan otro uniforme (ver coop.js)
       this.dash = { charges: 1, max: 1, cd: 2.3 * (1 - meta('dash') * 0.08), t: 0, active: 0, dx: 0, dy: 0, ghostT: 0 };
       this.grenade = { cd: 7, t: 0, radius: 110, dmg: 70 * (1 + meta('grenade') * 0.12) };
       this.ability = { id: 'shockwave', t: 0, active: 0 };
@@ -157,7 +158,7 @@
       }
       if (map.inToxic(this.x, this.y)) speed *= map.poolKind.slow;
       this.latched = 0;
-      g.enemies.forEach((e) => { if (e.alive && e.state === 'latched' && (!g.mate || e.tgt === this)) this.latched++; });
+      g.enemies.forEach((e) => { if (e.alive && e.state === 'latched' && (!g.mates.length || e.tgt === this)) this.latched++; });
       if (this.latched) {
         speed *= 1 - this.latched * 0.1;
         this.latchHint = (this.latchHint || 0) - dt;
@@ -205,15 +206,18 @@
       const ox = this.x, oy = this.y;
       const kd = Math.exp((ice ? -4 : -9) * dt);
       this.kx *= kd; this.ky *= kd;
-      this.x += (this.vx + this.kx) * dt;
-      this.y += (this.vy + this.ky) * dt;
+      let sx = (this.vx + this.kx) * dt, sy = (this.vy + this.ky) * dt;
       if (this.pullT > 0 && D.active <= 0) {
         this.pullT -= dt;
         const a = Math.atan2(this.pullY - this.y, this.pullX - this.x);
         const d = Math.hypot(this.pullY - this.y, this.pullX - this.x);
-        if (d > 30) { this.x += Math.cos(a) * this.pullF * dt; this.y += Math.sin(a) * this.pullF * dt; }
+        if (d > 30) { sx += Math.cos(a) * this.pullF * dt; sy += Math.sin(a) * this.pullF * dt; }
       }
-      if (HF.Collision.resolveCircleMap(this, map) && ice) HF.Pools.stopAtWall(this, ox, oy, dt);
+      // en tramos cortos: con pocos fotogramas, un dash con empujón atravesaba los muros
+      const parts = Math.max(1, Math.ceil(Math.hypot(sx, sy) / 10));
+      let wall = false;
+      for (let k = 0; k < parts; k++) { this.x += sx / parts; this.y += sy / parts; if (HF.Collision.resolveCircleMap(this, map)) wall = true; }
+      if (wall && ice) HF.Pools.stopAtWall(this, ox, oy, dt);
       HF.Pools.updatePlayer(this, dt, g);
       for (const b of g.barrels) if (b.alive) HF.Collision.separate(b, this, 1000, 1);
       if (moving) this.walkPhase += dt * speed * 0.05;
@@ -275,7 +279,7 @@
       const g = this.game;
       if (HF.Coop.client) { this.latched = 0; HF.Coop.emit('shake', da); return; }
       g.enemies.forEach((e) => {
-        if (!e.alive || e.state !== 'latched' || (g.mate && e.tgt !== this)) return;
+        if (!e.alive || e.state !== 'latched' || (g.mates.length && e.tgt !== this)) return;
         const a = da + Math.PI + U.rand(-0.9, 0.9);
         e.setState('hurt', 0.6);
         e.atkT = 1;
@@ -442,8 +446,6 @@
     }
 
     /* ---------------- presentación ---------------- */
-    /** El compañero lleva otro uniforme para no confundiros. */
-    get skin() { return this.isMate ? 'mate' : 'player'; }
     /** Actualiza los animadores (capa visual; no modifica la lógica). */
     animate(dt) {
       if (!this.legsAnim) { this.legsAnim = new HF.Animator(); this.torsoAnim = new HF.Animator(); this.deathAnim = new HF.Animator(); this.legDir = 2; }

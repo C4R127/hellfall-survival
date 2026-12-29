@@ -24,7 +24,7 @@
       this.barrels = [];
       this.boss = null;
       this.player = null;
-      this.mate = null; // compañero en cooperativo (ver coop.js)
+      this.mates = []; // compañeros en cooperativo (ver coop.js)
       this.aim = null;  // jugador al que apunta quien está actuando ahora
       this.waves = null;
       this.state = 'menu';
@@ -204,7 +204,8 @@
       this.hurtFlash = 0;
       const S = this.map.sector;
       this.particles.light(p.x, p.y, 600, '255,255,255', 1, 0.6);
-      if (this.mate) { HF.Coop.spread(); HF.Coop.rep.clear(); } else this.saveCheckpoint(); // una partida de dos no se puede reanudar
+      if (this.mates.length) { HF.Coop.spread(); HF.Coop.rep.clear(); }
+      if (!this.run.shared) this.saveCheckpoint(); // una partida en grupo no se puede reanudar
       HF.Story.onEvacuate(next, () => this.ui.banner(S.code + ' · ' + S.name.toUpperCase(), 'Evacuación completada. Terminal de preparación activa', 3.2));
     }
 
@@ -260,10 +261,10 @@
 
     /** remote: la abre el anfitrión de la sala. */
     newRun(sectorId, resuming, remote) {
-      const duo = HF.Coop.linked;
-      if (duo && HF.Coop.role === 'guest' && !remote) { this.ui.toast('ESPERA A QUE EL ANFITRIÓN EMPIECE', 'info'); return; }
-      if (!resuming && !duo) this.clearCheckpoint();
-      this.mate = null;
+      const group = HF.Coop.linked;
+      if (group && HF.Coop.role === 'guest' && !remote) { this.ui.toast('ESPERA A QUE EL ANFITRIÓN EMPIECE', 'info'); return; }
+      if (!resuming && !group) this.clearCheckpoint();
+      this.mates = [];
       this.loadSector(sectorId || this.selectedSector || 's7', remote);
       this.enemies.clear();
       this.projectiles.clear();
@@ -285,7 +286,7 @@
       HF.Tips.reset(this.player);
       HF.Danger.reset();
       this.waves = new HF.WaveManager(this);
-      if (duo) HF.Coop.startRun(this.map.sector.id);
+      if (group) HF.Coop.startRun(this.map.sector.id);
       this.respawnBarrels();
       this.cam.x = this.player.x; this.cam.y = this.player.y;
       this.state = 'playing';
@@ -380,15 +381,15 @@
     }
 
     update(dt) {
-      const p = this.player, map = this.map, m = this.mate;
+      const p = this.player, map = this.map;
       const sim = !HF.Coop.client; // el invitado de una sala no simula el mundo: lo recibe
       this.time += dt;
       if (this.state === 'playing') this.run.time += dt;
 
-      if (sim) map.updateFlow(p.x, p.y, m && m.alive ? (p.alive ? m : null) : null, m && !p.alive && m.alive ? m : null);
+      if (sim) { const up = [p, ...this.mates].filter((q) => q.alive); map.updateFlow(up.length ? up : [p]); }
       HF.Pools.update(dt, this);
       if (p.alive) p.update(dt);
-      if (m) HF.Coop.stepMate(dt);
+      HF.Coop.stepMates(dt);
 
       // rejilla espacial + auras de escudo
       this.hash.clear();
@@ -435,6 +436,8 @@
       });
       if (this.boss && this.boss.alive && !this.boss.hidden && p.alive) HF.Collision.separate(this.boss, p, 40, 1);
       HF.Collision.resolveCircleMap(p, map);
+      // red de seguridad: ni una multitud puede dejar al jugador dentro de un muro, donde nadie lo alcanzaría
+      if (map.solidAt(p.x, p.y)) { if (p.free) { p.x = p.free.x; p.y = p.free.y; } } else p.free = { x: p.x, y: p.y };
 
       HF.Powers.updateTurrets(dt, this);
       // proyectiles
@@ -481,8 +484,8 @@
       this.shakeAmt = Math.max(0, this.shakeAmt - dt * 40);
     }
 
-    /** Si has caído, la cámara sigue a tu compañero. */
-    get watched() { return this.mate && this.mate.alive && this.player && !this.player.alive && !(this.player.down > 0) ? this.mate : this.player; }
+    /** Si has caído, la cámara sigue a un compañero en pie. */
+    get watched() { const p = this.player; return (p && !p.alive && !(p.down > 0) && this.mates.find((m) => m.alive)) || p; }
     updateCamera(dt) {
       const p = this.watched;
       if (!p) return;
@@ -604,11 +607,11 @@
       this.hazards.push(h);
       HF.Coop.trackHazard(h);
     }
-    /* ---- en cooperativo hay dos jugadores; para uno, siempre es this.player ---- */
+    /* ---- en cooperativo hay varios jugadores; para uno, siempre es this.player ---- */
     /** Jugador al que persigue un enemigo o jefe. */
-    target(e) { return (this.aim = this.mate ? HF.Coop.pick(e) : this.player); }
+    target(e) { return (this.aim = this.mates.length ? HF.Coop.pick(e) : this.player); }
     /** Jugador alrededor del que se organiza una aparición. */
-    anchor() { const p = this.player, m = this.mate; return m && m.alive && (!p.alive || Math.random() < 0.5) ? m : p; }
+    anchor() { const up = this.mates.filter((m) => m.alive); if (this.player.alive) up.push(this.player); return up.length ? U.pick(up) : this.player; }
     announce(text) { this.ui.toast(text, 'power'); HF.Coop.emit('say', text); }
     /** Elimina disparos enemigos en un radio (R < 0: todos). */
     clearShots(x, y, R, remote) {
@@ -774,7 +777,7 @@
         this.particles.text(e.x, e.y - e.r - 4, String(Math.round(dealt)), o.crit ? '#ff7a3a' : e.shielded ? '#c79aff' : '#ffffff', o.crit ? 17 : 12, 0.55);
       }
       if (!o.quiet) HF.Audio.play(o.crit ? 'crit' : 'hit', { vol: 0.6, pitch: U.rand(0.9, 1.1) });
-      const p = o.mate ? this.mate : this.player;
+      const p = o.mate || this.player;
       if (p && p.execute && e.alive && !e.isBoss && e.hp < e.maxHp * p.execute) { // Golpe de gracia
         this.particles.text(e.x, e.y - e.r - 14, 'REMATE', '#ff4a2c', 12, 0.5);
         e.hp = 0;
@@ -846,7 +849,7 @@
     onEnemyKilled(e, opts) {
       const P = this.particles, d = e.def, sim = !HF.Coop.client;
       // el invitado no sabe si era una criatura invocada: recibe la experiencia ya calculada
-      const xp = opts && opts.xp !== undefined ? opts.xp : d.xp * (e.elite ? 3 : 1) * (e.summoned ? 0.5 : 1);
+      const xp = opts && opts.xp !== undefined ? opts.xp : d.xp * (e.elite ? 3 : 1) * (e.summoned ? 0.5 : 1) * HF.Coop.share(this.waves.wave);
       if (sim) HF.Coop.emit('kill', e.id & 0xffff, opts && opts.selfDestruct ? 1 : 0, xp);
       HF.FX.death(e);
       HF.Audio.play('enemyDie', { vol: this.sfxVol(e.x, e.y), pitch: U.rand(0.85, 1.15) });
@@ -892,9 +895,11 @@
       this.ui.hideBoss();
       this.player.gainXp(250 * b.tier);
       for (let i = 0; i < 18; i++) this.spawnItem('coin', b.x, b.y, U.randInt(2, 4));
-      this.spawnItem('health', b.x, b.y, 50);
-      this.spawnItem('armor', b.x, b.y, 50);
-      for (const t of this.player.ownedAmmoTypes()) this.spawnItem('ammo', b.x, b.y, { type: t, amount: HF.AMMO_TYPES[t].pickup * 2 });
+      for (let k = 0; k < Math.ceil(HF.Coop.count / 2); k++) { // uno por pareja
+        this.spawnItem('health', b.x, b.y, 50);
+        this.spawnItem('armor', b.x, b.y, 50);
+        for (const t of this.player.ownedAmmoTypes()) this.spawnItem('ammo', b.x, b.y, { type: t, amount: HF.AMMO_TYPES[t].pickup * 2 });
+      }
       this.spawnItem('power', b.x, b.y, U.pick(['quad', 'rapid', 'invul']));
       this.dropWeaponCrate(b.x, b.y);
       this.unlock('boss1');
@@ -908,8 +913,8 @@
 
     dropLoot(e) {
       const p = this.anchor(), d = e.def;
-      const m = p.dropMult * (e.elite ? 2.5 : 1);
-      if (Math.random() < d.coin) {
+      const n = this.waves.wave, m = p.dropMult * (e.elite ? 2.5 : 1) * HF.Coop.loot(n);
+      if (Math.random() < d.coin * HF.Coop.share(n)) {
         const v = U.randInt(1, 2) * (e.elite ? 3 : 1);
         this.spawnItem('coin', e.x, e.y, v);
       }
@@ -930,7 +935,7 @@
     /** Suelta una caja con la siguiente arma desbloqueada que el jugador no tenga. */
     dropWeaponCrate(x, y) {
       const id = this.nextWeapon();
-      if (!id && !(this.mate && this.mate.missing)) return false;
+      if (!id && !this.mates.some((m) => m.missing)) return false;
       const it = this.spawnItem('crate', x, y, id || 'pistol');
       if (it) { it.vx *= 0.3; it.vy *= 0.3; }
       return true;
@@ -938,7 +943,7 @@
     nextWeapon() { const has = HF.SaveManager.data.unlockedWeapons; return HF.WEAPON_ORDER.find((w) => has.includes(w) && !this.player.weapons[w]) || null; }
     openWeaponCrate(id) {
       const p = this.player;
-      if (this.mate) id = this.nextWeapon() || id; // cada uno recibe la que le falta
+      if (this.mates.length) id = this.nextWeapon() || id; // cada uno recibe la que le falta
       const def = HF.WEAPONS[id];
       if (p.addWeapon(id)) {
         p.switchTo(id);
@@ -1041,7 +1046,7 @@
       HF.Audio.play('hurt');
       this.particles.burst(this.player.x, this.player.y, 8, { type: 'dot', speed: [60, 200], life: [0.3, 0.5], size: [2, 3], color: '#c01818' });
     }
-    /** final: han caído los dos (en cooperativo, caer solo no acaba la partida). */
+    /** final: han caído todos (en cooperativo, caer solo no acaba la partida). */
     onPlayerDeath(final) {
       if (!final && HF.Coop.fall()) return;
       const p = this.player;
@@ -1063,7 +1068,7 @@
     }
     openShop(remote) {
       this.state = 'shop';
-      if (!remote) HF.Coop.emit('shop'); // la terminal se abre para los dos
+      if (!remote) HF.Coop.emit('shop'); // la terminal se abre para todos
       if (document.pointerLockElement) document.exitPointerLock();
       this.ui.showShop();
       HF.Audio.play('ui');
@@ -1111,7 +1116,7 @@
       const cores = Math.max(0, coresFor(r.score, wave, r.bosses) - coresFor(b.score, b.wave, b.bosses))
         + Math.max(0, coinCores(this.player ? this.player.coins : 0) - coinCores(b.coins || 0));
       d.cores += cores;
-      if (d.checkpoint && !this.mate) d.checkpoint.recorded = true;
+      if (d.checkpoint && !r.shared) d.checkpoint.recorded = true;
       d.best.score = Math.max(d.best.score, r.score);
       d.best.wave = Math.max(d.best.wave, wave);
       d.best.level = Math.max(d.best.level, this.player ? this.player.level : 0);
@@ -1140,8 +1145,8 @@
     gameOver() {
       HF.Story.clearRadio();
       const data = this.recordRun(true);
-      data.lostCheckpoint = !!this.checkpoint && !this.mate;
-      if (!this.mate) this.clearCheckpoint();
+      data.lostCheckpoint = !!this.checkpoint && !this.run.shared;
+      if (!this.run.shared) this.clearCheckpoint();
       this.state = 'gameover';
       this.ui.showGameOver(data);
     }
@@ -1194,11 +1199,11 @@
       HF.Powers.renderTurrets(lc, this);
       this.enemies.forEach((e) => { if (e.alive && inView(e.x, e.y)) e.render(lc, this); });
       if (this.boss) this.boss.render(lc, this);
-      if (this.mate) this.mate.render(lc);
+      for (const m of this.mates) m.render(lc);
       if (this.player) this.player.render(lc);
       this.projectiles.forEach((pr) => { if (inView(pr.x, pr.y, 20)) pr.render(lc); });
       this.particles.render(lc, v, 0);
-      if (this.mate) HF.Coop.render(lc);
+      HF.Coop.render(lc);
 
       if (this.quality !== 'low') this.renderLighting(v);
 
@@ -1209,7 +1214,7 @@
       this.renderScreenFX(lc);
       if (this.player && this.player.jammed) HF.Pools.renderScreenNoise(lc, this);
       HF.Danger.render(lc, this);
-      if (this.mate && this.state === 'playing') HF.Coop.renderEdge(lc);
+      if (this.state === 'playing') HF.Coop.renderEdge(lc);
       if (HF.Touch.on) HF.Touch.render(lc, this);
 
       // presentación: escalado entero con vecino más cercano
@@ -1485,7 +1490,7 @@
       } else if (this.state === 'menu') {
         L(this.cam.x, this.cam.y, 420, 0.55);
       }
-      if (this.mate) L(this.mate.x, this.mate.y, 170, 0.95);
+      for (const m of this.mates) L(m.x, m.y, 170, 0.95);
       this.particles.lights.forEach((l) => L(l.x, l.y, l.r, l.a * (l.life / l.max)));
       this.projectiles.forEach((pr) => {
         if (pr.type === 'plasma' || pr.type === 'rocket' || pr.owner === 'enemy') L(pr.x, pr.y, pr.owner === 'enemy' ? 40 : 60, 0.6);

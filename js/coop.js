@@ -1,72 +1,120 @@
 'use strict';
 /*
- * Cooperativo para dos sobre las salas de net.js.
+ * Cooperativo para 2 a 5 jugadores sobre las salas de net.js.
  *
  * Reparto: cada jugador simula su personaje, sus disparos y el daño que recibe (responde al instante). El
- * anfitrión («host») simula además el mundo: enemigos, jefe, oleadas, objetos y peligros. El invitado («guest»)
- * los ve como réplicas y le envía sus golpes.
- *   - g.player es siempre el jugador local; g.mate, el compañero (un Player que se mueve con lo que llega).
+ * anfitrión («host», asiento 0) simula además el mundo: enemigos, jefe, oleadas, objetos y peligros. Los invitados
+ * («guest», asientos 1 a 4) los ven como réplicas y le envían sus golpes.
+ *   - g.player es siempre el jugador local; g.mates, los demás (Player que se mueven con lo que llega, con m.seat).
  *   - Canal fiable: sucesos, agrupados por fotograma ([tipo, ...datos], ver ON).
  *   - Canal rápido: posición de cada jugador (30/s) e instantánea del mundo (20/s).
- * Sin compañero nada de esto interviene: el juego para uno sigue el mismo camino de siempre.
+ *   - Los invitados solo hablan con el anfitrión. Él reenvía a los demás lo que deben ver, precedido de quién fue:
+ *     ['by', asiento, tipo, ...datos].
+ * Sin compañeros nada de esto interviene: el juego para uno sigue el mismo camino de siempre.
  * Lo que llega de fuera no es de fiar: los números pasan por num() y los textos nunca se insertan como HTML.
  */
 (function (HF) {
   const U = HF.U;
   const $ = (id) => document.getElementById(id);
-  const VERSION = 'coop-3';                       // debe coincidir en los dos: cámbiala si cambian los mensajes
-  const RULES = { crowd: 1.35, crowdLate: 1.7, bossHp: 1.5, down: 20, revive: 3, reviveR: 46, cards: 20, shop: 60 };
+  const VERSION = 'coop-4';                       // debe coincidir en todos: cámbiala si cambian los mensajes
+  /*
+   * Dificultad según cuántos juegan (posición 0: dos jugadores). Con cada uno hay más enemigos, más duros, y jefes con
+   * más vida. early: enemigos extra hasta la oleada 20; late: desde la 41, con el Acto II en marcha.
+   */
+  const SCALE = {
+    early: [1.35, 1.9, 2.45, 3],
+    late: [1.7, 2.35, 3, 3.7],
+    hp: [1, 1.1, 1.2, 1.3],
+    dmg: [1, 1.08, 1.16, 1.24],
+    boss: [1.5, 2.2, 2.9, 3.7],
+  };
+  const RULES = { down: 20, revive: 3, reviveR: 46, cards: 20, shop: 60, maxAlive: 175 };
+  // color de cada asiento y giro de tono con el que se repinta la armadura (null: el dorado original)
+  const SEATS = [
+    { name: 'JUGADOR 1', tag: 'J1', color: '#ffd04a', hue: null },
+    { name: 'JUGADOR 2', tag: 'J2', color: '#6ee06a', hue: '#30c030' },
+    { name: 'JUGADOR 3', tag: 'J3', color: '#ff7ad8', hue: '#ff30c0' },
+    { name: 'JUGADOR 4', tag: 'J4', color: '#a992ff', hue: '#6a40ff' },
+    { name: 'JUGADOR 5', tag: 'J5', color: '#ff9a7a', hue: '#ff3a10' },
+  ];
   const BOSS_ID = 65535;
   const PROJ = ['bullet', 'pellet', 'plasma', 'rocket', 'grenade', 'acid', 'orb', 'rift', 'boss'];
   const STATES = ['idle', 'hurt', 'chase', 'search', 'latched', 'attack'];
   const BOSS_STATES = ['intro', 'transition', 'fight', 'windup', 'charge', 'stunned', 'rooted', 'burrow'];
   const GAS = [null, 'fuse', 'burn', 'spent'];
-  const SHARED = ['coin', 'crate', 'log'];         // lo recoge uno y cuenta para los dos
+  const SHARED = ['coin', 'crate', 'log'];         // lo recoge uno y cuenta para todos
   const BUSY = { levelup: 1, shop: 2, paused: 3, story: 4, menu: 5, gameover: 5 };
-  const BUSY_TEXT = [null, 'TU COMPAÑERO ESTÁ ELIGIENDO UNA MEJORA', 'TU COMPAÑERO ESTÁ EN LA TERMINAL', 'TU COMPAÑERO HA PAUSADO LA PARTIDA', 'TU COMPAÑERO ESTÁ VIENDO UNA ESCENA', 'ESPERANDO A TU COMPAÑERO'];
+  const BUSY_TEXT = [null, 'ESTÁ ELIGIENDO UNA MEJORA', 'ESTÁ EN LA TERMINAL', 'HA PAUSADO LA PARTIDA', 'ESTÁ VIENDO UNA ESCENA', null];
 
   const num = (v, lo = -1e7, hi = 1e7, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
   const r2 = (v) => Math.round(v * 100) / 100;
   const typeIds = () => Object.keys(HF.ENEMIES);
+  const isSeat = (v) => Number.isInteger(v) && v >= 0 && v < SEATS.length;
 
   const Coop = {
-    RULES,
-    /** Enemigos extra en la oleada n: igual hasta la 20 y creciendo hasta el Acto II. */
-    crowd(n) { return U.lerp(RULES.crowd, Math.max(RULES.crowd, RULES.crowdLate), U.clamp((n - 20) / 21, 0, 1)); },
+    RULES, SCALE, SEATS,
     role: null,        // null | 'host' | 'guest'
-    linked: false,     // hay alguien al otro lado
-    out: [], shots: [], drops: [], dangers: [],
+    seats: [],         // asientos ocupados, el mío incluido
+    me: 0,
+    out: [],           // invitado: sucesos para el anfitrión
+    queues: new Map(), // anfitrión: asiento → sucesos ya convertidos a texto
+    seen: new Map(),   // asiento → última vez que dio señales
+    gotP: new Map(),   // asiento → última posición recibida (no se reinicia entre partidas: pueden quedar mensajes de la anterior)
+    shots: [], drops: [], dangers: [],
     rep: new Map(), dead: new Map(),
+    from: null,        // quién ha causado el suceso que se está atendiendo
 
     get g() { return HF.game; },
-    /** Partida de dos en marcha. */
-    get on() { return this.linked && !!HF.game.mate; },
-    /** Soy el invitado en una partida: el mundo lo lleva el otro. */
+    /** Hay alguien más en la sala. */
+    get linked() { return !!this.role && this.seats.length > 1; },
+    /** Partida en grupo en marcha. */
+    get on() { return this.linked && HF.game.mates.length > 0; },
+    /** Soy un invitado en una partida: el mundo lo lleva el anfitrión. */
     get client() { return this.role === 'guest' && this.on; },
-    get me() { return this.role === 'guest' ? 1 : 0; },
-    who(i) { return i === this.me ? this.g.player : this.g.mate || this.g.player; },
-    index(p) { return p === this.g.mate ? 1 - this.me : this.me; },
+    /** Cuántos juegan. */
+    get count() { return this.g.mates.length + 1; },
+    mate(seat) { return this.g.mates.find((m) => m.seat === seat) || null; },
+    who(seat) { return seat === this.me ? this.g.player : this.mate(seat) || this.g.player; },
+    index(p) { return p && p.isMate ? p.seat : this.me; },
+    name(m) { return this.g.mates.length === 1 ? 'TU COMPAÑERO' : SEATS[m.seat].name; },
+
+    /* ---------------- dificultad ---------------- */
+    scale(k) { return SCALE[k][U.clamp(this.count - 2, 0, SCALE[k].length - 1)]; },
+    /** Enemigos en la oleada n respecto a jugar solo: igual hasta la 20 y creciendo hasta el Acto II. */
+    crowd(n) { return this.on ? U.lerp(this.scale('early'), this.scale('late'), U.clamp((n - 20) / 21, 0, 1)) : 1; },
+    /** Ritmo de aparición: sube con la cantidad para que las oleadas no se alarguen. */
+    rush(n) { return this.on ? this.crowd(n) / SCALE.early[0] : 1; },
+    get bossHp() { return this.on ? this.scale('boss') : 1; },
+    toughen(mods) { if (this.on) { mods.hp *= this.scale('hp'); mods.dmg *= this.scale('dmg'); } },
+    /** Enemigos que habría con dos jugadores: la referencia para repartir recompensas. */
+    pair(n) { return U.lerp(SCALE.early[0], SCALE.late[0], U.clamp((n - 20) / 21, 0, 1)); },
+    /** Experiencia y monedas cuentan para todos: con más de dos, cada baja da menos y se sube de nivel al mismo ritmo. */
+    share(n) { return this.on ? this.pair(n) / this.crowd(n) : 1; },
+    /** Munición y botiquines los recoge uno solo: con más de dos caen más a menudo, para que toque lo mismo a cada uno. */
+    loot(n) { return this.on ? (this.count / this.crowd(n)) / (2 / this.pair(n)) : 1; },
 
     /* ======================= SALA ======================= */
     init() {
       const N = HF.Net;
       N.onReady = () => this.renderLobby();
-      N.onOpen = () => {
-        this.linked = true;
-        this.role = N.hosting ? 'host' : 'guest';
-        this.lastSeen = performance.now();
-        this.seq = this.gotP = this.gotW = 0; // no se reinician entre partidas: aún pueden llegar mensajes de la anterior
-        document.body.classList.toggle('coop-guest', this.role === 'guest');
-        N.send(JSON.stringify([['hello', VERSION]]));
-        HF.Audio.play('achievement');
-        this.renderLobby();
+      N.onOpen = (seat) => {
+        this.gotP.delete(seat);
+        this.seen.set(seat, performance.now());
+        N.send(JSON.stringify([['hello', VERSION]]), seat);
+        if (!N.hosting) { this.role = 'guest'; this.gotW = this.seq = 0; document.body.classList.add('coop-guest'); }
       };
       N.onError = (t) => { this.reset(); this.renderLobby(t); };
-      N.onClose = () => this.left();
-      N.onText = (t) => this.receive(t);
-      N.onFast = (d) => { try { if (typeof d === 'string') this.readMate(JSON.parse(d)); else this.readWorld(new DataView(d)); } catch (e) { /* mensaje incompleto: ya llegará otro */ } };
+      N.onClose = (seat) => { if (N.hosting) this.gone(seat); else this.closed(); };
+      N.onText = (t, seat) => this.receive(t, seat);
+      N.onFast = (d, seat) => {
+        try {
+          if (typeof d !== 'string') { if (!N.hosting) this.readWorld(new DataView(d)); return; }
+          const a = JSON.parse(d);
+          if (N.hosting) this.readMate(seat, a); else if (Array.isArray(a)) for (const q of a.slice(0, SEATS.length)) if (Array.isArray(q)) this.readMate(q[0], q.slice(1));
+        } catch (e) { /* mensaje incompleto: ya llegará otro */ }
+      };
       addEventListener('beforeunload', () => N.close());
-      $('coop-create').onclick = () => { this.reset(); N.create(); this.renderLobby(); };
+      $('coop-create').onclick = () => { this.reset(); N.create(); this.role = 'host'; this.seats = [0]; this.renderLobby(); };
       $('coop-join').onclick = () => this.tryJoin();
       $('coop-code').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') this.tryJoin(); });
       $('coop-leave').onclick = () => { this.leave(); this.renderLobby(); };
@@ -84,74 +132,165 @@
       this.renderLobby();
     },
     reset() {
-      this.linked = false; this.role = null;
+      this.role = null; this.seats = []; this.me = 0; this.from = null;
       this.out.length = this.shots.length = this.drops.length = this.dangers.length = 0;
-      this.rep.clear(); this.dead.clear();
-      if (this.g) this.g.mate = null;
+      for (const m of [this.queues, this.seen, this.gotP, this.rep, this.dead]) m.clear();
+      if (this.g) { for (const m of this.g.mates) this.forget(m); this.g.mates = []; }
       document.body.classList.remove('coop-guest');
       HF.UI.coopMsg('');
+      HF.UI.renderMates([]);
     },
     leave() { HF.Net.close(); this.reset(); },
-    /** El otro se ha ido. */
-    left() {
-      const g = this.g, was = this.role, playing = this.on && !['menu', 'gameover'].includes(g.state);
+    /** Anfitrión: el invitado se ha presentado y tiene la misma versión. */
+    welcome(seat) {
+      if (this.role !== 'host' || this.seats.includes(seat)) return;
+      if (HF.Net.locked) { HF.Net.drop(seat); return; } // llegó cuando la partida ya empezaba
+      this.seats = [...this.seats, seat].sort();
+      this.queues.set(seat, []);
+      this.post(['seat', seat], seat);
+      this.roster();
+      HF.Audio.play('achievement');
+      HF.UI.toast(`${SEATS[seat].name} HA ENTRADO EN LA SALA`, 'info');
+    },
+    roster() { this.post(['room', this.seats]); this.renderLobby(); },
+    /** Anfitrión: un invitado se ha ido. */
+    gone(seat) {
+      const g = this.g, m = this.mate(seat);
+      const was = this.seats.includes(seat);
+      this.seats = this.seats.filter((s) => s !== seat);
+      this.queues.delete(seat); this.seen.delete(seat);
+      if (!was) return;
+      const playing = !!m && !['menu', 'gameover'].includes(g.state);
+      const name = m ? this.name(m) : SEATS[seat].name;
+      this.remove(seat);
+      this.roster();
+      HF.UI.toast(name + ' SE HA IDO' + (playing && !g.mates.length ? ': SIGUES SOLO' : ''), 'info');
+      if (!g.mates.length && playing) { // se acabó el grupo: la partida sigue para uno
+        this.leave();
+        if (!g.player.alive) this.getUp(0.5);
+        this.renderLobby('La sala se ha cerrado.');
+      }
+    },
+    /** Invitado: se ha ido el anfitrión, y con él el mundo. */
+    closed() {
+      const g = this.g, playing = this.on && !['menu', 'gameover'].includes(g.state);
       this.reset();
-      HF.UI.toast(was === 'host' ? 'TU COMPAÑERO SE HA IDO' + (playing ? ': SIGUES SOLO' : '') : 'EL ANFITRIÓN HA CERRADO LA SALA', 'info');
-      if (playing && was === 'host') { if (!g.player.alive) this.getUp(0.5); } else if (playing) { HF.Story.clearRadio(); g.gameOver(); }
+      HF.UI.toast('EL ANFITRIÓN HA CERRADO LA SALA', 'info');
+      if (playing) { HF.Story.clearRadio(); g.gameOver(); }
       this.renderLobby('La sala se ha cerrado.');
     },
+    remove(seat) {
+      const g = this.g, m = this.mate(seat);
+      if (!m) return;
+      g.mates = g.mates.filter((q) => q !== m);
+      this.forget(m);
+      HF.UI.renderMates(g.mates);
+    },
+    /** Que nada siga pendiente de quien ya no está. */
+    forget(m) {
+      const g = this.g;
+      if (g.aim === m) g.aim = null;
+      if (this.saving === m) { this.saving = null; this.reviveT = 0; }
+      g.enemies.forEach((e) => { if (e.tgt !== m) return; e.tgt = null; e.tgtT = 0; if (e.state === 'latched' && this.role !== 'guest') e.setState('hurt', 0.4); });
+      if (g.boss && g.boss.tgt === m) { g.boss.tgt = null; g.boss.tgtT = 0; }
+      g.projectiles.forEach((p) => { if (p.tgt === m) p.tgt = null; });
+      g.items.forEach((it) => { if (it.grabbed === m) { it.grabbed = null; it.magnetized = false; } });
+    },
     renderLobby(error) {
-      const N = HF.Net, busy = !!N.code && !this.linked;
+      const N = HF.Net, inside = !!N.code, full = this.seats.length >= N.MAX, host = this.role === 'host';
       $('coop-error').textContent = error || '';
-      $('coop-room').classList.toggle('hidden', !(busy || this.linked));
-      $('coop-start').classList.toggle('hidden', busy || this.linked);
-      $('coop-codebox').classList.toggle('hidden', !(busy && N.hosting));
+      $('coop-room').classList.toggle('hidden', !inside);
+      $('coop-start').classList.toggle('hidden', inside);
+      $('coop-codebox').classList.toggle('hidden', !(host && !full));
       $('coop-shown').textContent = N.pretty(N.code);
-      $('coop-status').textContent = this.linked
-        ? (this.role === 'host' ? '¡Compañero conectado! Elige sector para empezar.' : '¡Conectado! La partida empezará cuando el anfitrión elija sector.')
-        : N.hosting ? 'Pásale este código a tu compañero. Esperando a que entre…' : 'Entrando en la sala…';
-      $('coop-go').classList.toggle('hidden', !(this.linked && this.role === 'host'));
+      const n = this.seats.length, names = (k) => `${k} ${k === 1 ? 'jugador' : 'jugadores'}`;
+      $('coop-status').textContent = host
+        ? (n < 2 ? `Pásale este código a tu grupo (hasta ${names(N.MAX - 1)} más). Esperando a que entren…`
+          : full ? 'Sala completa. Elige sector para empezar.'
+            : `${names(n)} en la sala. Puedes esperar a más o elegir sector para empezar.`)
+        : this.linked ? 'Dentro. La partida empezará cuando el anfitrión elija sector.' : 'Entrando en la sala…';
+      const list = $('coop-list');
+      list.textContent = '';
+      for (let s = 0; this.linked && s < N.MAX; s++) {
+        const li = document.createElement('li'), used = this.seats.includes(s);
+        li.style.setProperty('--seat', SEATS[s].color);
+        li.className = used ? '' : 'free';
+        li.textContent = used ? SEATS[s].name + (s === this.me ? ' (tú)' : s === 0 ? ' (anfitrión)' : '') : 'LIBRE';
+        list.appendChild(li);
+      }
+      $('coop-go').classList.toggle('hidden', !(this.linked && host));
       if (!N.supported) $('coop-error').textContent = 'Este navegador no permite conexiones directas entre jugadores.';
       HF.UI.renderPowerPick('coop-power');
     },
 
     /* ======================= PARTIDA ======================= */
-    /** Al empezar una partida (la abre el anfitrión; el invitado la recibe). */
+    /** Al empezar una partida (la abre el anfitrión; los invitados la reciben). */
     startRun(sector) {
       if (!this.linked) return;
-      const g = this.g, m = g.mate = new HF.Player(g);
+      const g = this.g;
+      if (this.role === 'host') HF.Net.lock();
       this.rep.clear(); this.dead.clear();
       this.shots.length = this.drops.length = this.dangers.length = 0;
       this.tP = this.tW = this.tStat = 0;
-      this.reviveT = 0; this.overT = 0; this.waitT = 0;
+      this.reviveT = 0; this.overT = 0; this.waitT = 0; this.saving = null;
       this.nid = 1;
-      this.lastSeen = performance.now();
-      Object.assign(m, { isMate: true, tx: m.x, ty: m.y, tvx: 0, tvy: 0, age: 0, ta: m.angle, busy: 0, down: 0, missing: true, special: null, fresh: true });
+      g.run.shared = true;
+      g.mates = this.seats.filter((s) => s !== this.me).map((s) => this.makeMate(s));
+      this.spread();
+      if (this.role === 'host') this.post(['start', sector, this.seats]);
+      HF.UI.renderMates(g.mates);
+    },
+    /** Hojas del compañero con el color de su asiento. */
+    skin(seat) {
+      const hue = SEATS[seat].hue;
+      if (!hue) return 'mate';
+      HF.Assets.recolor('mate_', `mate${seat}_`, hue);
+      return 'mate' + seat;
+    },
+    makeMate(seat) {
+      const m = new HF.Player(this.g);
+      this.seen.set(seat, performance.now());
+      Object.assign(m, { isMate: true, seat, skin: this.skin(seat), tx: m.x, ty: m.y, tvx: 0, tvy: 0, age: 0, ta: m.angle, busy: 0, down: 0, missing: true, special: null, fresh: true, raw: null });
       m.power = { quad: 0, rapid: 0, invul: 0 };
       m.takeDamage = (amount, o = {}) => this.hurtMate(m, amount, o);
       m.pull = () => {};
-      this.spread();
-      if (this.role === 'host') { this.out.length = 0; this.emit('start', sector); }
-      HF.UI.renderMate(m);
+      return m;
     },
-    /** Los dos empiezan uno al lado del otro. */
+    /** Todos empiezan juntos: en pareja, uno al lado del otro; si son más, en círculo. */
     spread() {
-      const g = this.g, s = g.map.playerStart, side = (i) => s.x + (i ? 26 : -26);
-      g.player.x = side(this.me); g.player.y = s.y;
-      Object.assign(g.mate, { x: side(1 - this.me), y: s.y, tx: side(1 - this.me), ty: s.y, tvx: 0, tvy: 0 });
-      g.cam.x = g.player.x; g.cam.y = g.player.y;
+      const g = this.g, s = g.map.playerStart, all = this.seats, n = all.length;
+      for (const seat of all) {
+        const p = this.who(seat), i = all.indexOf(seat), a = Math.PI + (i / n) * U.TAU, R = n > 2 ? 38 : 26;
+        p.x = s.x + Math.cos(a) * R; p.y = s.y + Math.sin(a) * R;
+        if (!g.map.isFreeCircle(p.x, p.y, p.r)) { p.x = s.x; p.y = s.y; }
+        if (p.isMate) { p.tx = p.x; p.ty = p.y; p.fresh = true; }
+      }
     },
-    emit(...m) { if (this.on) this.out.push(m); },
+    /** Encola un suceso: el anfitrión, para un asiento o para todos menos `except`; el invitado, para el anfitrión. */
+    post(msg, seat, except) {
+      if (this.role !== 'host') { this.out.push(msg); return; }
+      const text = JSON.stringify(msg);
+      for (const [s, q] of this.queues) if ((seat === undefined || s === seat) && s !== except) q.push(text);
+    },
+    emit(...m) { if (this.on) this.post(m); },
+    /** Solo para un jugador. Entre invitados pasa por el anfitrión. */
+    emitTo(m, ...msg) { if (this.on) this.post(msg, m.seat); },
 
     /** Jugador al que persigue un enemigo: el vivo más cercano, sin cambiar de uno a otro por poco. */
     pick(e) {
-      const g = this.g, a = g.player, b = g.mate;
+      const g = this.g;
       if (e.state === 'latched' && e.tgt) return e.tgt;
-      if (!a.alive || !b.alive) return (e.tgt = b.alive ? b : a);
-      if (g.time < (e.tgtT || 0) && e.tgt) return e.tgt;
+      if (e.tgt && e.tgt.alive && g.time < (e.tgtT || 0)) return e.tgt;
+      let best = null, bd = 1e9;
+      const see = (p) => {
+        if (!p.alive) return;
+        const d = U.dist(e.x, e.y, p.x, p.y) * (e.tgt === p ? 0.75 : 1);
+        if (d < bd) { bd = d; best = p; }
+      };
+      see(g.player);
+      for (const m of g.mates) see(m);
       e.tgtT = g.time + 0.5;
-      const da = U.dist(e.x, e.y, a.x, a.y) * (e.tgt === a ? 0.75 : 1), db = U.dist(e.x, e.y, b.x, b.y) * (e.tgt === b ? 0.75 : 1);
-      return (e.tgt = db < da ? b : a);
+      return (e.tgt = best || g.player);
     },
 
     /* ---------------- caídas ---------------- */
@@ -177,11 +316,13 @@
     },
     /** Al completar la oleada vuelve quien estuviera fuera. */
     onWaveDone() {
-      const g = this.g, p = g.player, m = g.mate;
+      const g = this.g, p = g.player;
       if (!this.on || p.alive) return;
-      if (m.alive) {
-        const x = m.x + (this.me ? 30 : -30);
-        p.x = g.map.isFreeCircle(x, m.y, p.r) ? x : m.x; p.y = m.y;
+      const m = g.mates.find((q) => q.alive);
+      if (m) {
+        const a = (this.me / HF.Net.MAX) * U.TAU, x = m.x + Math.cos(a) * 30, y = m.y + Math.sin(a) * 30;
+        const free = g.map.isFreeCircle(x, y, p.r);
+        p.x = free ? x : m.x; p.y = free ? y : m.y;
       }
       this.getUp(0.5);
     },
@@ -192,42 +333,57 @@
       g.player.alive = false; g.player.down = 0;
       g.onPlayerDeath(true);
     },
+    /** Compañero caído al que aún se puede reanimar, el más cercano a (x, y). */
+    fallen(x, y) {
+      let best = null, bd = 1e9;
+      for (const m of this.g.mates) if (!m.alive && m.down > 0) { const d = U.dist(x, y, m.x, m.y); if (d < bd) { bd = d; best = m; } }
+      return best;
+    },
     revive(dt) {
-      const g = this.g, p = g.player, m = g.mate;
-      const near = p.alive && !m.alive && m.down > 0 && U.dist(p.x, p.y, m.x, m.y) < RULES.reviveR;
-      if (!near) { this.reviveT = 0; return; }
+      const p = this.g.player, m = p.alive ? this.fallen(p.x, p.y) : null;
+      const near = m && U.dist(p.x, p.y, m.x, m.y) < RULES.reviveR ? m : null;
+      if (near !== this.saving) { this.saving = near; this.reviveT = 0; }
+      if (!near) return;
       this.reviveT += dt;
       if (this.reviveT < RULES.revive) return;
-      this.reviveT = 0;
-      m.alive = true; m.down = 0; m.fresh = true;
-      this.emit('revive');
+      this.reviveT = 0; this.saving = null;
+      m.alive = true; m.down = 0; m.fresh = true; m.upAt = this.g.time;
+      if (this.role === 'host') this.emitTo(m, 'revive', m.seat); else this.emit('revive', m.seat);
       HF.Audio.play('heal');
     },
 
     /* ---------------- cada fotograma ---------------- */
-    /** El juego se detiene para los dos mientras uno elige, pausa o no responde. */
-    get held() { return this.on && (this.g.mate.busy > 0 || performance.now() - this.lastSeen > 1500); },
+    silent(m, now) { return now - (this.seen.get(m.seat) || 0) > 1500; },
+    /** El juego se detiene para todos mientras alguien elige, pausa o no responde. */
+    get held() {
+      if (!this.on) return false;
+      const now = performance.now();
+      return this.g.mates.some((m) => m.busy > 0 || this.silent(m, now));
+    },
     tick(dt) {
+      const g = this.g;
+      // tras una partida, la sala vuelve a admitir gente
+      if (this.role === 'host' && HF.Net.locked && g.state === 'gameover') HF.Net.unlock();
       if (!this.linked) return;
-      const g = this.g, m = g.mate, now = performance.now();
+      const now = performance.now();
       this.busy = BUSY[g.state] || 0;
       if (this.on) {
         const p = g.player, live = g.state === 'playing' && !this.held;
         if (live) {
           if (!p.alive && p.down > 0) p.down = Math.max(0, p.down - dt);
           this.revive(dt);
-          if (this.role === 'host' && !p.alive && !m.alive) { this.overT += dt; if (this.overT > 0.5) { this.emit('over'); this.flush(0); this.over(); } } else this.overT = 0;
+          if (this.role === 'host' && !p.alive && !g.mates.some((m) => m.alive)) { this.overT += dt; if (this.overT > 0.5) { this.emit('over'); this.flush(0); this.over(); } } else this.overT = 0;
         }
-        // las cartas también se pueden elegir mientras el otro elige las suyas
-        if (g.state === 'playing' && this.held && m.busy === 1 && g.pendingLevelUps > 0) g.openLevelUp('playing');
+        // las cartas también se pueden elegir mientras los demás eligen las suyas
+        if (g.state === 'playing' && this.held && g.mates.some((m) => m.busy === 1) && g.pendingLevelUps > 0) g.openLevelUp('playing');
         this.limit(dt);
         this.message(now);
-        HF.UI.updateMate(m);
+        HF.UI.updateMates(g.mates);
       }
-      this.tP -= dt;
-      if (this.tP <= 0) { this.tP = 1 / 30; HF.Net.fast(JSON.stringify(this.writeMe())); }
+      this.tP = (this.tP || 0) - dt;
+      if (this.tP <= 0) { this.tP = 1 / 30; this.sendPlayers(); }
     },
-    /** Límite de tiempo para elegir, si el otro está esperando. */
+    /** Límite de tiempo para elegir, si los demás están esperando. */
     limit(dt) {
       const g = this.g, max = g.state === 'levelup' ? RULES.cards : g.state === 'shop' ? RULES.shop : 0;
       if (this.limitOf !== g.state) { this.limitOf = g.state; this.waitT = max; }
@@ -238,54 +394,79 @@
       if (g.state === 'shop') g.closeShop(); else { HF.UI.luReadyAt = 0; HF.UI.pickLevelUp(0); }
     },
     message(now) {
-      const g = this.g, p = g.player, m = g.mate;
+      const g = this.g, p = g.player, pair = g.mates.length === 1;
       let t = '';
-      if (g.state === 'levelup' || g.state === 'shop') t = `TU COMPAÑERO ESPERA · ${Math.ceil(this.waitT)} S`;
+      if (g.state === 'levelup' || g.state === 'shop') t = `${pair ? 'TU COMPAÑERO ESPERA' : 'TU GRUPO ESPERA'} · ${Math.ceil(this.waitT)} S`;
       else if (g.state === 'playing') {
-        if (m.busy) t = BUSY_TEXT[m.busy];
-        else if (now - this.lastSeen > 1500) t = 'ESPERANDO A TU COMPAÑERO…';
-        else if (!p.alive) t = p.down > 0 ? `HAS CAÍDO · TU COMPAÑERO PUEDE REANIMARTE · ${Math.ceil(p.down)} S` : 'VUELVES EN LA SIGUIENTE OLEADA';
+        const busy = g.mates.filter((m) => BUSY_TEXT[m.busy]), quiet = g.mates.filter((m) => m.busy === 5 || this.silent(m, now));
+        const down = this.saving || this.fallen(p.x, p.y);
+        if (busy.length > 1) t = `ESPERANDO A ${busy.length} JUGADORES`;
+        else if (busy.length) t = `${this.name(busy[0])} ${BUSY_TEXT[busy[0].busy]}`;
+        else if (quiet.length) t = `ESPERANDO A ${quiet.length > 1 ? quiet.length + ' JUGADORES' : this.name(quiet[0])}…`;
+        else if (!p.alive) t = p.down > 0 ? `HAS CAÍDO · ${pair ? 'TU COMPAÑERO PUEDE' : 'TU GRUPO PUEDE'} REANIMARTE · ${Math.ceil(p.down)} S` : 'VUELVES EN LA SIGUIENTE OLEADA';
         else if (this.reviveT > 0) t = 'REANIMANDO… NO TE ALEJES';
-        else if (!m.alive && m.down > 0) t = `¡TU COMPAÑERO HA CAÍDO! ACÉRCATE A REANIMARLO · ${Math.ceil(m.down)} S`;
+        else if (down) t = `¡${this.name(down)} HA CAÍDO! ACÉRCATE A REANIMARLO · ${Math.ceil(down.down)} S`;
       }
       HF.UI.coopMsg(t);
     },
     /** Tras actualizar el juego: envía lo ocurrido en este fotograma. */
     flush(dt) {
-      if (!this.linked) return;
+      if (!this.role) return;
+      const N = HF.Net;
       if (this.on) {
         const g = this.g;
         this.tStat -= dt;
-        if (this.tStat <= 0) { this.tStat = 0.5; this.out.push(['stat', this.stat()]); }
+        if (this.tStat <= 0) { this.tStat = 0.5; this.emit('stat', this.stat()); }
         if (this.shots.length) {
           const list = [];
           for (const [pr, sn] of this.shots.splice(0)) if (pr.sn === sn) list.push(this.packShot(pr));
-          if (list.length) this.out.push(['shots', list]);
+          if (list.length) this.emit('shots', list);
         }
         if (this.role === 'host') {
           for (const it of this.drops.splice(0)) if (it.active) this.sendItem(it);
-          for (const h of this.dangers.splice(0)) this.out.push(['haz', this.packHazard(h)]);
+          for (const h of this.dangers.splice(0)) this.emit('haz', this.packHazard(h));
           this.tW -= dt;
-          if (this.tW <= 0 && (g.state === 'playing' || g.state === 'dying')) { this.tW = 0.05; HF.Net.fast(this.writeWorld()); }
+          if (this.tW <= 0 && (g.state === 'playing' || g.state === 'dying')) { this.tW = 0.05; const w = this.writeWorld(); for (const s of this.queues.keys()) N.fast(w, s); }
         }
       }
-      if (this.out.length) HF.Net.send(JSON.stringify(this.out.splice(0)));
+      if (this.role === 'host') { for (const [s, q] of this.queues) if (q.length) N.send('[' + q.splice(0).join(',') + ']', s); } else if (this.out.length) N.send(JSON.stringify(this.out.splice(0)), 0);
     },
-    receive(text) {
+    receive(text, seat) {
       let list;
       try { list = JSON.parse(text); } catch (e) { return; }
       if (!Array.isArray(list)) return;
-      this.lastSeen = performance.now();
-      for (const m of list) {
-        if (!Array.isArray(m) || !Object.prototype.hasOwnProperty.call(ON, m[0])) continue;
-        const [fn, when] = ON[m[0]];
-        if ((when === 'host' && this.role !== 'host') || (when === 'guest' && this.role !== 'guest')) continue; // no le corresponde enviarlo
-        if (m[0] !== 'hello' && m[0] !== 'start' && !this.on) continue;
-        try { fn.apply(this, m.slice(1)); } catch (e) { if ((this.bad = (this.bad || 0) + 1) < 5) console.error('coop', m[0], e); }
+      this.seen.set(seat, performance.now());
+      const host = HF.Net.hosting;
+      for (let m of list) {
+        if (!Array.isArray(m)) continue;
+        let who = seat;
+        if (m[0] === 'by') { if (host || !isSeat(m[1]) || m[1] === this.me) continue; who = m[1]; m = m.slice(2); }
+        if (!Object.prototype.hasOwnProperty.call(ON, m[0])) continue;
+        const [fn, when, relay] = ON[m[0]];
+        if ((when === 'host' && !host) || (when === 'guest' && host)) continue; // no le corresponde enviarlo
+        if (when !== 'room') {
+          this.from = this.mate(who);
+          if (!this.on || !this.from) continue;
+        }
+        try {
+          // los sucesos de un invitado que ven todos los reenvía el anfitrión, salvo que los descarte
+          const keep = fn.apply(this, when === 'room' && m[0] === 'hello' ? [seat, m[1]] : m.slice(1));
+          if (host && relay && keep !== false) this.post(['by', seat, ...m], undefined, seat);
+        } catch (e) { if ((this.bad = (this.bad || 0) + 1) < 5) console.error('coop', m[0], e); }
+        if (!this.role) return; // la sala se ha cerrado al atenderlo
       }
+      this.from = null;
     },
 
-    /* ======================= COMPAÑERO ======================= */
+    /* ======================= COMPAÑEROS ======================= */
+    /** El invitado envía su posición; el anfitrión, a cada uno las de todos los demás. */
+    sendPlayers() {
+      const N = HF.Net, mine = this.writeMe();
+      if (this.role !== 'host') { N.fast(JSON.stringify(mine), 0); return; }
+      const rows = [[0, JSON.stringify([0, ...mine])]];
+      for (const m of this.g.mates) if (m.raw) rows.push([m.seat, JSON.stringify([m.seat, ...m.raw])]);
+      for (const s of this.queues.keys()) N.fast('[' + rows.filter((r) => r[0] !== s).map((r) => r[1]).join(',') + ']', s);
+    },
     writeMe() {
       const p = this.g.player;
       if (!p) return [++this.seq || (this.seq = 1), this.busy];
@@ -294,12 +475,13 @@
       return [++this.seq, this.busy, r2(p.x), r2(p.y), Math.round(p.vx), Math.round(p.vy), r2(p.angle), Math.ceil(p.hp), Math.ceil(p.armor), fl, HF.WEAPON_ORDER.indexOf(p.current),
         w.reloading ? r2(1 - w.reloadT / w.reloadMax) : -1, p.latched, r2(p.down || 0), r2(Math.max(0, p.ability.active)), r2(p.special ? Math.max(0, p.special.active) : 0)];
     },
-    readMate(a) {
-      if (!Array.isArray(a) || num(a[0]) <= (this.gotP || 0)) return;
-      this.gotP = num(a[0]);
-      this.lastSeen = performance.now();
-      const m = this.g.mate;
+    readMate(seat, a) {
+      if (!isSeat(seat) || seat === this.me || !Array.isArray(a) || num(a[0]) <= (this.gotP.get(seat) || 0)) return;
+      this.gotP.set(seat, num(a[0]));
+      this.seen.set(seat, performance.now());
+      const m = this.mate(seat);
       if (!m) return;
+      if (this.role === 'host') m.raw = a.slice(0, 16).map((v) => num(v)); // lo que se reenvía a los demás
       m.busy = num(a[1], 0, 5) | 0;
       if (a.length < 16) return;
       const g = this.g, fl = num(a[9]) | 0;
@@ -332,8 +514,9 @@
       const p = this.g.player;
       return { mh: p.maxHp, ma: p.maxArmor, mg: Math.round(p.magnet), sp: Math.round(p.speed), lv: p.level, dm: r2(p.dmgTotal), dr: r2(p.dropMult), ex: p.execute, am: p.ammo, amx: r2(p.ammoMult), ab: p.ability.id, pw: p.special ? p.special.id : null, w: Object.keys(p.weapons), ms: !!this.g.nextWeapon() };
     },
-    stepMate(dt) {
-      const m = this.g.mate, g = this.g;
+    stepMates(dt) { for (const m of this.g.mates) this.stepMate(m, dt); },
+    stepMate(m, dt) {
+      const g = this.g;
       m.age += dt;
       const k = Math.min(m.age, 0.2), x = m.tx + m.tvx * k, y = m.ty + m.tvy * k;
       if (m.fresh || U.dist2(x, y, m.x, m.y) > 170 * 170) { m.x = x; m.y = y; m.fresh = false; }
@@ -342,7 +525,7 @@
       m.angle += U.angleDiff(m.angle, m.ta) * (1 - Math.exp(-20 * dt));
       m.iframes = Math.max(0, m.iframes - dt);
       m.hurtFlash -= dt;
-      if (m.kx || m.ky) { if (Math.abs(m.kx) + Math.abs(m.ky) > 30) this.emit('push', Math.round(m.kx), Math.round(m.ky)); m.kx = m.ky = 0; } // empujones de los enemigos
+      if (m.kx || m.ky) { if (this.role === 'host' && Math.abs(m.kx) + Math.abs(m.ky) > 30) this.emitTo(m, 'push', Math.round(m.kx), Math.round(m.ky)); m.kx = m.ky = 0; } // empujones de los enemigos
       if (m.dash.active > 0) HF.FX.smoke(m.x, m.y);
       if (m.special && m.special.id === 'flame' && m.special.active > 0) HF.Powers.flameFx(m, g);
       m.animate(dt);
@@ -355,7 +538,7 @@
       const c = {};
       for (const k of ['x', 'y', 'dir', 'iframes', 'flash']) if (o[k] !== undefined) c[k] = r2(o[k]);
       if (o.env) c.env = 1;
-      this.emit('hurt', r2(amount), c, o.source || '');
+      this.emitTo(m, 'hurt', r2(amount), c, o.source || '');
       return true;
     },
 
@@ -363,7 +546,7 @@
     trackShot(pr) { if (this.on) { pr.sn = (this.sn = (this.sn || 0) + 1); this.shots.push([pr, pr.sn]); } },
     packShot(p) {
       return [p.owner === 'enemy' ? 0 : 1, PROJ.indexOf(p.type), r2(p.x), r2(p.y), r2(Math.atan2(p.vy, p.vx)), Math.round(Math.hypot(p.vx, p.vy)), p.r, r2(p.owner === 'enemy' ? p.dmg : 0), Math.round(p.range - p.travel), p.color,
-        p.explode ? 1 : 0, r2(p.fuse), p.drag, r2(p.homing), p.tgt ? this.index(p.tgt) : 0, HF.WEAPON_ORDER.indexOf(p.weapon), p.crit ? 1 : 0];
+        p.explode ? 1 : 0, r2(p.fuse), p.drag, r2(p.homing), this.index(p.tgt), HF.WEAPON_ORDER.indexOf(p.weapon), p.crit ? 1 : 0];
     },
     unpackShot(a) {
       const g = this.g, enemy = !a[0], pr = g.projectiles.get();
@@ -373,12 +556,12 @@
         color: /^#[0-9a-f]{3,8}$/i.test(a[9]) ? a[9] : '#ffffff', explode: num(a[10]), fuse: num(a[11], 0, 5), drag: num(a[12], 0, 20), homing: enemy ? num(a[13], 0, 5) : 0,
         owner: enemy ? 'enemy' : 'mate', type: PROJ[num(a[1]) | 0] || 'bullet', weapon: HF.WEAPON_ORDER[num(a[15], -1, 5)] || null, crit: !!a[16],
       });
-      pr.tgt = this.who(num(a[14]) | 0);
+      pr.tgt = enemy ? this.who(num(a[14]) | 0) : null;
       return pr;
     },
     trackItem(it) { if (this.role === 'host' && this.on) { it.nid = this.nid++; this.drops.push(it); } },
-    sendItem(it) { this.out.push(['item', it.nid, it.type, r2(it.x), r2(it.y), r2(it.vx), r2(it.vy), r2(it.life), it.data ?? null]); },
-    /** Lo he recogido yo. Si acababa de aparecer, el otro todavía no sabe que existe. */
+    sendItem(it) { this.emit('item', it.nid, it.type, r2(it.x), r2(it.y), r2(it.vx), r2(it.vy), r2(it.life), it.data ?? null); },
+    /** Lo he recogido yo. Si acababa de aparecer, los demás todavía no saben que existe. */
     taken(it) {
       if (!this.on) return;
       const i = this.drops.indexOf(it);
@@ -427,8 +610,8 @@
       u16(list.length);
       for (const e of list) {
         u16(e.id & 0xffff); u8(types.indexOf(e.type) | (e.elite ? 128 : 0)); u16(e.x * 16); u16(e.y * 16);
-        ang(e.angle); u8(STATES.indexOf(e.state)); u8((e.blinkWind > 0 ? e.blinkWind : Math.max(0, e.stateT)) * 100); u8(Math.max(1, e.hp / e.maxHp * 255));
-        u8((e.shielded ? 1 : 0) | (e.frozenT > 0 ? 2 : 0) | (e.burnT > 0 ? 4 : 0) | (e.slowT > 0 ? 8 : 0) | (e.tgt === g.mate ? 16 : 0) | (e.openT > 0 ? 32 : 0) | (e.blinkWind > 0 ? 64 : 0) | (e.attackVis > 0 ? 128 : 0));
+        ang(e.angle); u8(Math.max(0, STATES.indexOf(e.state)) | (this.index(e.tgt) << 4)); u8((e.blinkWind > 0 ? e.blinkWind : Math.max(0, e.stateT)) * 100); u8(Math.max(1, e.hp / e.maxHp * 255));
+        u8((e.shielded ? 1 : 0) | (e.frozenT > 0 ? 2 : 0) | (e.burnT > 0 ? 4 : 0) | (e.slowT > 0 ? 8 : 0) | (e.openT > 0 ? 32 : 0) | (e.blinkWind > 0 ? 64 : 0) | (e.attackVis > 0 ? 128 : 0));
       }
       return buf.slice(0, o);
     },
@@ -470,7 +653,7 @@
       }
       const types = this.types || (this.types = typeIds()), count = u16();
       for (let i = 0; i < count; i++) {
-        const id = u16(), t = u8(), x = u16() / 16, y = u16() / 16, a = ang(), state = STATES[u8()] || 'chase', stateT = u8() / 100, hp = u8() / 255, fl = u8();
+        const id = u16(), t = u8(), x = u16() / 16, y = u16() / 16, a = ang(), sb = u8(), state = STATES[sb & 15] || 'chase', stateT = u8() / 100, hp = u8() / 255, fl = u8();
         if (this.dead.has(id)) continue;
         let e = this.rep.get(id);
         if (!e) {
@@ -489,7 +672,7 @@
         e.state = state; e.stateT = fl & 64 ? 0 : stateT; e.blinkWind = fl & 64 ? stateT : 0;
         e.hp = hp * e.maxHp;
         e.shielded = !!(fl & 1); e.frozenT = fl & 2 ? 0.6 : 0; e.burnT = fl & 4 ? 0.3 : 0; e.slowT = fl & 8 ? 0.3 : 0;
-        e.tgt = this.who(fl & 16 ? 1 : 0); e.openT = fl & 32 ? 0.3 : 0;
+        e.tgt = this.who(sb >> 4); e.openT = fl & 32 ? 0.3 : 0;
         if (fl & 128 && e.attackVis <= 0) e.attackVis = 0.2;
       }
     },
@@ -516,7 +699,7 @@
       e.flash -= dt;
       if (e.tx === undefined) return true; // aún no ha llegado su primera posición
       e.age += dt;
-      if (e.state === 'latched' && e.tgt) { // pegado a uno de los dos: sigue su posición exacta
+      if (e.state === 'latched' && e.tgt) { // pegado a un jugador: sigue su posición exacta
         e.angle = e.ta; const d = e.tgt.r + 2;
         e.x = e.tgt.x - Math.cos(e.angle) * d; e.y = e.tgt.y - Math.sin(e.angle) * d;
         return true;
@@ -560,47 +743,67 @@
     },
 
     /* ======================= DIBUJO ======================= */
-    render(lc) {
-      const g = this.g, m = g.mate, PX = HF.PX;
-      if (!m) return;
-      const x = Math.round(m.x), y = Math.round(m.y);
+    render(lc) { for (const m of this.g.mates) this.renderTag(lc, m); },
+    /** Vida y nombre sobre cada compañero, o el círculo para reanimarlo. */
+    renderTag(lc, m) {
+      const g = this.g, PX = HF.PX, x = Math.round(m.x), y = Math.round(m.y), S = SEATS[m.seat];
       if (m.alive) {
         const w = 26;
         lc.fillStyle = '#05040a'; lc.fillRect(x - w / 2 - 1, y - 31, w + 2, 5);
-        lc.fillStyle = '#ffd04a'; lc.fillRect(x - w / 2, y - 30, Math.max(1, Math.round(w * U.clamp(m.hp / m.maxHp, 0, 1))), 3);
+        lc.fillStyle = S.color; lc.fillRect(x - w / 2, y - 30, Math.max(1, Math.round(w * U.clamp(m.hp / m.maxHp, 0, 1))), 3);
+        if (g.mates.length > 1) HF.PixelFont.draw(lc, S.tag, x, y - 41, S.color, { align: 'center' });
         return;
       }
       if (m.down <= 0) return;
       // caído: círculo donde hay que ponerse y progreso
-      const blink = Math.floor(g.time * 4) % 2;
-      lc.fillStyle = blink ? '#ffd04a' : '#ff5a4a';
+      lc.fillStyle = Math.floor(g.time * 4) % 2 ? S.color : '#ff5a4a';
       PX.ring(lc, x, y, RULES.reviveR, 2);
-      if (this.reviveT > 0) { lc.fillStyle = '#7affc8'; const n = 40, k = Math.round(n * this.reviveT / RULES.revive); for (let i = 0; i < k; i++) { const a = -Math.PI / 2 + i / n * U.TAU; lc.fillRect(Math.round(x + Math.cos(a) * 34) - 2, Math.round(y + Math.sin(a) * 34) - 2, 4, 4); } }
+      if (this.saving === m && this.reviveT > 0) { lc.fillStyle = '#7affc8'; const n = 40, k = Math.round(n * this.reviveT / RULES.revive); for (let i = 0; i < k; i++) { const a = -Math.PI / 2 + i / n * U.TAU; lc.fillRect(Math.round(x + Math.cos(a) * 34) - 2, Math.round(y + Math.sin(a) * 34) - 2, 4, 4); } }
     },
-    /** Marca en el borde cuando el compañero no se ve. */
+    /** Marca en el borde por cada compañero que no se ve. */
     renderEdge(lc) {
-      const g = this.g, m = g.mate, v = g.view;
-      if (!m || (m.x > v.x && m.x < v.x + v.w && m.y > v.y && m.y < v.y + v.h)) return;
-      const a = U.angleTo(v.x + v.w / 2, v.y + v.h / 2, m.x, m.y), p = HF.Danger.edge(g, a), x = Math.round(p.x), y = Math.round(p.y);
-      const c = m.alive || Math.floor(g.time * 4) % 2 ? '#ffd04a' : '#ff5a4a';
-      for (const [s, col] of [[13, '#05040a'], [9, c]]) {
-        lc.fillStyle = col;
-        for (let k = 0; k < s; k++) { const w = (s - k) * 0.8, cx = x + Math.cos(a) * (k - 4), cy = y + Math.sin(a) * (k - 4); PX_line(lc, cx - Math.sin(a) * w * 0.6, cy + Math.cos(a) * w * 0.6, cx + Math.sin(a) * w * 0.6, cy - Math.cos(a) * w * 0.6); }
+      const g = this.g, v = g.view;
+      for (const m of g.mates) {
+        if (m.x > v.x && m.x < v.x + v.w && m.y > v.y && m.y < v.y + v.h) continue;
+        const a = U.angleTo(v.x + v.w / 2, v.y + v.h / 2, m.x, m.y), p = HF.Danger.edge(g, a), x = Math.round(p.x), y = Math.round(p.y);
+        for (const [s, col] of [[13, '#05040a'], [9, this.color(m)]]) {
+          lc.fillStyle = col;
+          for (let k = 0; k < s; k++) { const w = (s - k) * 0.8, cx = x + Math.cos(a) * (k - 4), cy = y + Math.sin(a) * (k - 4); PX_line(lc, cx - Math.sin(a) * w * 0.6, cy + Math.cos(a) * w * 0.6, cx + Math.sin(a) * w * 0.6, cy - Math.cos(a) * w * 0.6); }
+        }
       }
     },
+    /** Color del compañero; parpadea en rojo si ha caído. */
+    color(m) { return m.alive || Math.floor(this.g.time * 4) % 2 ? SEATS[m.seat].color : '#ff5a4a'; },
   };
   const PX_line = (lc, a, b, c, d) => HF.PX.line(lc, a, b, c, d, 2);
 
   /* ======================= SUCESOS ======================= */
-  // tipo: [qué hacer al recibirlo, quién puede recibirlo ('host' | 'guest' | 'any')]
+  // tipo: [qué hacer al recibirlo, quién puede recibirlo ('host' | 'guest' | 'any' | 'room': también fuera de partida), ¿lo reenvía el anfitrión?]
+  // this.from es el compañero que lo ha causado. Si la función devuelve false, no se reenvía.
   const ON = {
-    hello: [function (v) { if (v !== VERSION) { HF.Net.close(); this.reset(); this.renderLobby('Tenéis versiones distintas del juego. Actualizad los dos a la misma.'); } }, 'any'],
-    start: [function (sector) { if (HF.SECTORS[sector]) this.g.newRun(sector, false, true); }, 'guest'],
+    hello: [function (seat, v) {
+      if (v === VERSION) { this.welcome(seat); return; }
+      if (HF.Net.hosting) { HF.Net.drop(seat); HF.UI.toast('ALGUIEN CON OTRA VERSIÓN DEL JUEGO NO HA PODIDO ENTRAR', 'info'); return; } // ya le ha llegado mi saludo y verá el aviso
+      this.leave();
+      this.renderLobby('Tenéis versiones distintas del juego. Actualizad todos a la misma.');
+    }, 'room'],
+    seat: [function (n) { if (HF.Net.hosting || !isSeat(n) || !n) return; this.me = n; HF.Audio.play('achievement'); }, 'room'],
+    room: [function (list) {
+      if (HF.Net.hosting || !Array.isArray(list)) return;
+      this.seats = list.filter(isSeat);
+      for (const s of [...this.gotP.keys()]) if (!this.seats.includes(s)) this.gotP.delete(s); // quien ocupe ese sitio empezará a contar de cero
+      for (const m of this.g.mates.slice()) if (!this.seats.includes(m.seat)) { HF.UI.toast(this.name(m) + ' SE HA IDO', 'info'); this.remove(m.seat); }
+      this.renderLobby();
+    }, 'room'],
+    start: [function (sector, list) {
+      if (HF.Net.hosting || !HF.SECTORS[sector] || !Array.isArray(list)) return;
+      this.seats = list.filter(isSeat);
+      if (this.seats.includes(this.me)) this.g.newRun(sector, false, true);
+    }, 'room'],
     over: [function () { this.over(); }, 'guest'],
-
     /* -- jugadores -- */
     stat: [function (s) {
-      const m = this.g.mate;
+      const m = this.from;
       m.maxHp = num(s.mh, 1, 1e5, 100); m.maxArmor = num(s.ma, 1, 1e5, 50); m.magnet = num(s.mg, 0, 2000); m.speed = num(s.sp, 50, 1000, 205); m.level = num(s.lv, 1, 999, 1);
       m.dmgMult = num(s.dm, 0, 100, 1); m.dropMult = num(s.dr, 0, 20, 1); m.execute = num(s.ex, 0, 0.5); m.ammoMult = num(s.amx, 0.1, 50, 1);
       for (const k in m.ammo) m.ammo[k] = num(s.am && s.am[k], 0, 1e5);
@@ -608,7 +811,7 @@
       if (HF.Powers.POWERS[s.pw] && (!m.special || m.special.id !== s.pw)) m.special = HF.Powers.slot(s.pw);
       for (const id of Array.isArray(s.w) ? s.w : []) if (HF.WEAPONS[id] && !m.weapons[id]) m.weapons[id] = new HF.Weapon(id);
       m.missing = !!s.ms;
-    }, 'any'],
+    }, 'any', true],
     hurt: [function (amount, o, source) {
       const c = { source: String(source).slice(0, 30) };
       for (const k of ['x', 'y', 'dir', 'iframes', 'flash']) if (o && o[k] !== undefined) c[k] = num(o[k]);
@@ -616,9 +819,12 @@
       this.g.player.takeDamage(num(amount, 0, 5000), c);
     }, 'guest'],
     push: [function (x, y) { const p = this.g.player; if (p.dash.active > 0 || !p.alive) return; p.kx += num(x, -1500, 1500); p.ky += num(y, -1500, 1500); }, 'guest'],
-    revive: [function () { const p = this.g.player; if (!p.alive && p.down > 0) this.getUp(0.4); }, 'any'],
+    revive: [function (seat) {
+      const p = this.g.player, m = this.mate(seat);
+      if (seat === this.me) { if (!p.alive && p.down > 0) this.getUp(0.4); } else if (m && this.role === 'host') this.emitTo(m, 'revive', seat);
+    }, 'any'],
     ready: [function () { this.g.waves.skipIntermission(); }, 'host'],
-    shop: [function () { const g = this.g; if (g.state === 'playing' && g.waves.state === 'intermission' && g.waves.prep) g.openShop(true); }, 'any'],
+    shop: [function () { const g = this.g; if (g.state === 'playing' && g.waves.state === 'intermission' && g.waves.prep) g.openShop(true); }, 'any', true],
 
     /* -- combate -- */
     hit: [function (list) {
@@ -626,7 +832,7 @@
       for (const [id, dmg, fl, kx, ky, slow, dir] of list) {
         const e = this.find(id);
         if (!e) continue;
-        const o = { crit: !!(fl & 1), stagger: !!(fl & 2), kx: num(kx, -5000, 5000), ky: num(ky, -5000, 5000), x: e.x, y: e.y, quiet: true, mate: true };
+        const o = { crit: !!(fl & 1), stagger: !!(fl & 2), kx: num(kx, -5000, 5000), ky: num(ky, -5000, 5000), x: e.x, y: e.y, quiet: true, mate: this.from };
         if (slow) o.slow = num(slow, 0, 5);
         if (dir !== undefined) o.dir = num(dir);
         g.damageEnemy(e, num(dmg, 0, 1e5), o);
@@ -635,37 +841,41 @@
     afflict: [function (id, burnT, burnDps, freeze) {
       const e = this.find(id);
       if (!e || !e.alive) return;
-      if (freeze) HF.Powers.freeze(e, this.g.mate, this.g); else { e.burnT = num(burnT, 0, 10); e.burnDps = num(burnDps, 0, 5000); }
+      if (freeze) HF.Powers.freeze(e, this.from, this.g); else { e.burnT = num(burnT, 0, 10); e.burnDps = num(burnDps, 0, 5000); }
     }, 'host'],
-    shake: [function (a) { const m = this.g.mate; HF.Player.prototype.shakeOff.call(m, num(a)); }, 'host'],
+    shake: [function (a) { HF.Player.prototype.shakeOff.call(this.from, num(a)); }, 'host'],
     shove: [function (x, y) { this.g.shove(num(x), num(y)); }, 'host'],
-    portal: [function (x, y, i) { const t = this.g.map.toxic[num(i, 0, 99) | 0]; if (t) HF.Pools.follow(this.g, { x: num(x), y: num(y) }, t, this.g.mate); }, 'host'],
+    portal: [function (x, y, i) { const t = this.g.map.toxic[num(i, 0, 99) | 0]; if (t) HF.Pools.follow(this.g, { x: num(x), y: num(y) }, t, this.from); }, 'host'],
     ignite: [function (x, y, R, fire) { HF.Pools.ignite(this.g, num(x), num(y), num(R, 0, 400), !!fire); }, 'host'],
     barrel: [function (i, dmg) { const b = this.g.barrels.find((q) => q.i === i && q.alive); if (b) this.g.hitBarrel(b, num(dmg, 0, 1e5)); }, 'host'],
     shots: [function (list) {
-      const g = this.g, m = g.mate;
+      const g = this.g, m = this.from;
       let mine = null, foe = null;
-      for (const a of list.slice(0, 400)) { const pr = this.unpackShot(a); if (pr) { if (pr.owner === 'mate') mine = pr; else foe = pr; } }
+      for (const a of list.slice(0, 400)) {
+        if (this.role === 'host' && !a[0]) return false; // solo el anfitrión dispara por los enemigos
+        const pr = this.unpackShot(a);
+        if (pr) { if (pr.owner === 'mate') mine = pr; else foe = pr; }
+      }
       if (mine && mine.type !== 'grenade') {
         const w = mine.weapon || 'rifle', d = HF.WEAPONS[w];
         if (mine.weapon) { const z = m.muzzlePoint(); HF.FX.muzzle(w, z.x, z.y, z.a); m.shootT = 0.09; }
         HF.Audio.play(d.sfx, { vol: g.sfxVol(mine.x, mine.y) * 0.6 });
       }
       if (foe) HF.Audio.play(foe.type === 'acid' ? 'spit' : 'enemyShot', { vol: g.sfxVol(foe.x, foe.y) });
-    }, 'any'],
+    }, 'any', true],
     bolts: [function (list) {
-      const g = this.g, m = g.mate;
+      const g = this.g, m = this.from;
       for (const b of list.slice(0, 20)) { g.particles.bolt(num(b[0]), num(b[1]), num(b[2]), num(b[3]), '#c9b8ff', 0.1, 1); HF.FX.zap(num(b[2]), num(b[3])); }
       m.shootT = 0.09;
       HF.Audio.play('shoot_tesla', { vol: g.sfxVol(m.x, m.y) * 0.6 });
-    }, 'any'],
+    }, 'any', true],
     boom: [function (x, y, R, dmg, o) {
       o = o || {};
       this.g.explode(num(x), num(y), num(R, 0, 600), num(dmg, 0, 5000), { byPlayer: !!o.p, hurtPlayer: num(o.h, 0, 2), energy: !!o.e, world: !!o.w, remote: true });
-    }, 'any'],
-    clear: [function (x, y, R) { this.g.clearShots(num(x), num(y), num(R, -1, 2000), true); }, 'any'],
-    fx: [function (kind, x, y) { x = num(x); y = num(y); if (kind === 'cryo') HF.Powers.cryoFx(x, y, this.g); else HF.FX.shockwave(x, y, 230); }, 'any'],
-    turret: [function (x, y, a) { this.g.turrets.push({ x: num(x), y: num(y), angle: num(a), life: HF.Powers.TURRET.life, cool: 0, scanT: 0, shot: 0, target: null, ghost: true }); }, 'any'],
+    }, 'any', true],
+    clear: [function (x, y, R) { this.g.clearShots(num(x), num(y), num(R, -1, 2000), true); }, 'any', true],
+    fx: [function (kind, x, y) { x = num(x); y = num(y); if (kind === 'cryo') HF.Powers.cryoFx(x, y, this.g); else HF.FX.shockwave(x, y, 230); }, 'any', true],
+    turret: [function (x, y, a) { this.g.turrets.push({ x: num(x), y: num(y), angle: num(a), life: HF.Powers.TURRET.life, cool: 0, scanT: 0, shot: 0, target: null, ghost: true }); }, 'any', true],
 
     /* -- objetos -- */
     item: [function (nid, type, x, y, vx, vy, life, data) {
@@ -677,13 +887,17 @@
       it.init(type, num(x), num(y), type === 'ammo' ? { type: data.type, amount: num(data.amount, 0, 1000) } : data);
       it.vx = num(vx, -900, 900); it.vy = num(vy, -900, 900); it.life = num(life, 0, 300); it.nid = nid;
     }, 'guest'],
-    grab: [function (nid) { const it = this.item(nid); if (it && !(it.magnetized && !it.grabbed && this.role === 'host')) { it.magnetized = true; it.grabbed = true; } }, 'any'],
+    grab: [function (nid) {
+      const it = this.item(nid);
+      if (!it || (it.magnetized && this.role === 'host')) return false; // decide el anfitrión: el primero que lo pide se lo lleva
+      it.magnetized = true; it.grabbed = this.from;
+    }, 'any', true],
     take: [function (nid) {
       const g = this.g, it = this.item(nid);
-      if (!it) return;
+      if (!it) return false;
       if (this.isShared(it.type)) it.apply(g, g.player); else HF.FX.pickup(it.x, it.y);
       g.items.release(it);
-    }, 'any'],
+    }, 'any', true],
 
     /* -- mundo -- */
     mark: [function (x, y, type, elite, summoned, t) { if (HF.ENEMIES[type]) { const T = num(t, 0.05, 5, 0.9); this.g.spawnMarkers.push({ x: num(x), y: num(y), type, elite: !!elite, mods: { summoned: !!summoned }, t: T, max: T }); } }, 'guest'],

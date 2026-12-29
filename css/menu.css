@@ -296,6 +296,9 @@ input[type='range'] { accent-color: var(--red); width: 100%; }
 .coop-codebox { display: flex; gap: 16px; align-items: center; margin-bottom: 8px; }
 #coop-shown { font-family: var(--f-num); font-size: calc(56px * var(--ui)); line-height: 1; letter-spacing: 8px; color: #ffd04a; user-select: text; -webkit-user-select: text; }
 #coop-status { font-size: calc(16px * var(--ui)); margin-bottom: 12px; }
+.coop-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.coop-list li { padding: 6px 12px; font-family: var(--f-title); font-size: calc(12px * var(--ui)); color: var(--seat); background: #0a0705; border: 2px solid var(--seat); }
+.coop-list li.free { color: var(--muted); border: 2px dashed #54443a; }
 .coop-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 body.coop-guest #btn-restart, body.coop-guest #btn-again { display: none; }
 

@@ -130,7 +130,8 @@
       this.shuffleCounts(counts, n);
 
       // en cooperativo hay más enemigos; al crecer con las oleadas también aparecen más deprisa, para no alargarlas
-      const crowd = this.g.mate ? HF.Coop.crowd(n) : 1, rush = this.g.mate ? crowd / HF.Coop.RULES.crowd : 1;
+      const C = HF.Coop, crowd = C.crowd(n), rush = C.rush(n);
+      C.toughen(mods);
       if (crowd > 1) for (const t in counts) counts[t] = Math.round(counts[t] * crowd);
       const list = [];
       for (const t in counts) for (let i = 0; i < counts[t]; i++) list.push(t);
@@ -144,7 +145,7 @@
         total: list.length + (isBoss ? 1 : 0),
         interval: Math.max(0.8, 2.2 - n * 0.07) * U.rand(0.8, 1.25),
         group: Math.round(Math.min(8, 3 + Math.floor(n / 2.5)) * rush),
-        maxAlive: Math.min(80, 28 + n * 3) + (this.g.mate ? Math.round(15 + 95 * (rush - 1)) : 0),
+        maxAlive: Math.min(C.RULES.maxAlive, Math.min(80, 28 + n * 3) + (C.on ? Math.round(15 + 95 * (rush - 1)) : 0)),
         patterns: n < 3 ? ['groups', 'frontal'] : n < 6 ? ['groups', 'frontal', 'lateral', 'circular'] : ['groups', 'frontal', 'lateral', 'circular', 'surround', 'combined'],
       };
     }
@@ -220,10 +221,9 @@
     }
 
     validPoint(x, y) {
-      const g = this.g, p = g.player, m = g.mate;
+      const g = this.g;
       if (!g.map.isFreeCircle(x, y, 22)) return false;
-      if (U.dist2(x, y, p.x, p.y) < MIN_SPAWN_DIST * MIN_SPAWN_DIST) return false;
-      if (m && U.dist2(x, y, m.x, m.y) < MIN_SPAWN_DIST * MIN_SPAWN_DIST) return false;
+      for (const p of [g.player, ...g.mates]) if (U.dist2(x, y, p.x, p.y) < MIN_SPAWN_DIST * MIN_SPAWN_DIST) return false;
       return g.map.flowDist(x, y) < 65535;
     }
 
